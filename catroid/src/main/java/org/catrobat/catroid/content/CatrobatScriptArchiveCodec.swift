@@ -274,7 +274,7 @@ public enum CatrobatScriptArchiveCodec {
             if let tag = nfc.nfcTag {
                 node.setChild(CatrobatXMLNode(name: "nfcTag", children: [
                     CatrobatXMLNode(name: "name", text: tag.name),
-                    CatrobatXMLNode(name: "nfcTagUid", text: tag.nfcTagUid)
+                    CatrobatXMLNode(name: "uid", text: tag.nfcTagUid)
                 ]))
             } else {
                 node.removeChildren(named: "nfcTag")
