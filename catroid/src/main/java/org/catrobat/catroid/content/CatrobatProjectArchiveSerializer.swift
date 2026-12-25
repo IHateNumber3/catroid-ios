@@ -210,6 +210,9 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
                                 file: file)
             }
             sprite.setLookList(values)
+            if let firstLook = values.first {
+                sprite.look.setLookData(firstLook)
+            }
         }
         if let sounds = node[child: "soundList"] {
             let values = sounds.children.filter { $0.name == "sound" }.compactMap { item -> SoundInfo? in
