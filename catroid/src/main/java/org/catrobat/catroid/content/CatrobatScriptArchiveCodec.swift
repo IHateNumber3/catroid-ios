@@ -146,9 +146,10 @@ public enum CatrobatScriptArchiveCodec {
         return try CatrobatXMLTreeParser.parse(data)
     }
 
-    public static func decodeScriptList(from objectNode: CatrobatXMLNode) -> [Script] {
+    public static func decodeScriptList(from objectNode: CatrobatXMLNode,
+                                        sprite: Sprite? = nil) -> [Script] {
         guard let list = objectNode[child: "scriptList"] else { return [] }
-        return list.children.filter { $0.name == "script" }.map(decodeScript)
+        return list.children.filter { $0.name == "script" }.map { decodeScript($0, sprite: sprite) }
     }
 
     /// Convenience entry point for a real code.xml file and an already-created Sprite model.
@@ -186,7 +187,7 @@ public enum CatrobatScriptArchiveCodec {
 
     public static func restoreScripts(on sprite: Sprite, from objectNode: CatrobatXMLNode) {
         sprite.removeAllScripts()
-        for script in decodeScriptList(from: objectNode) { sprite.addScript(script) }
+        for script in decodeScriptList(from: objectNode, sprite: sprite) { sprite.addScript(script) }
     }
 
     public static func restoreUserDefinedBrickDefinitions(on sprite: Sprite,
@@ -217,6 +218,13 @@ public enum CatrobatScriptArchiveCodec {
         node.setChild(CatrobatXMLNode(name: "brickList", children: script.brickList.map(encodeBrick)))
         node.setText(String(script.commentedOut), forChild: "commentedOut")
         node.setText(script.scriptId.uuidString, forChild: "scriptId")
+        if let condition = script as? WhenConditionScript {
+            node.setChild(encodeFormulaMap(condition.formulaMap,
+                                           archived: node[child: "formulaMap"],
+                                           elementName: "formulaMap",
+                                           preserveUnparsed: true,
+                                           decodedFields: condition.decodedArchiveFormulaFields))
+        }
         return node
     }
 
@@ -265,7 +273,7 @@ public enum CatrobatScriptArchiveCodec {
         return node
     }
 
-    private static func decodeScript(_ node: CatrobatXMLNode) -> Script {
+    private static func decodeScript(_ node: CatrobatXMLNode, sprite: Sprite?) -> Script {
         let typeName = node.attributes["type"] ?? ""
         let script = makeScript(typeName) ?? ArchivedScript()
         if let archived = script as? ArchivedScript { archived.archivedTypeName = typeName }
@@ -276,6 +284,48 @@ public enum CatrobatScriptArchiveCodec {
             .trimmingCharacters(in: .whitespacesAndNewlines)) ?? 0
         if let id = node[child: "scriptId"]?.text.flatMap(UUID.init(uuidString:)) {
             script.scriptId = id
+        }
+        if let broadcast = script as? BroadcastScript {
+            broadcast.broadcastMessage = node[child: "receivedMessage"]?.text
+        }
+        if let gamepad = script as? WhenGamepadButtonScript {
+            gamepad.action = node[child: "action"]?.text
+        }
+        if let raspi = script as? RaspiInterruptScript {
+            raspi.pin = node[child: "pin"]?.text
+            raspi.eventValue = node[child: "eventValue"]?.text
+        }
+        if let bounce = script as? WhenBounceOffScript {
+            bounce.restoreSpriteToBounceOffName(node[child: "spriteToBounceOffName"]?.text)
+        }
+        if let userScript = script as? UserDefinedScript {
+            let id = node[child: "userDefinedBrickID"]?.text.flatMap(UUID.init(uuidString:))
+            let refresh = node[child: "screenRefresh"]?.text
+            userScript.restoreArchiveMetadata(id: id,
+                                              screenRefresh: refresh.map { $0 == "true" || $0 == "1" } ?? true)
+        }
+        if let nfcScript = script as? WhenNfcScript {
+            nfcScript.matchAll = node[child: "matchAll"]?.text.map { $0 == "true" || $0 == "1" } ?? true
+            if let tagNode = node[child: "nfcTag"] {
+                let uid = tagNode[child: "nfcTagUid"]?.text ?? ""
+                nfcScript.nfcTag = sprite?.nfcTagList.first { $0.nfcTagUid == uid } ?? {
+                    let tag = NfcTagData()
+                    tag.name = tagNode[child: "name"]?.text ?? ""
+                    tag.nfcTagUid = uid
+                    return tag
+                }()
+            }
+        }
+        if let backgroundScript = script as? WhenBackgroundChangesScript,
+           let lookNode = node[child: "look"] {
+            let fileName = lookNode.attributes["fileName"] ?? ""
+            backgroundScript.look = sprite?.lookList.first {
+                $0.fileName == fileName || $0.name == (lookNode.attributes["name"] ?? "")
+            }
+        }
+        if let condition = script as? WhenConditionScript {
+            decodeFormulaMap(node[child: "formulaMap"], into: condition.formulaMap,
+                             decodedFields: &condition.decodedArchiveFormulaFields)
         }
         let isCommentedOut = node[child: "commentedOut"]?.text.trimmingCharacters(in: .whitespacesAndNewlines)
         if let brickList = node[child: "brickList"] {
@@ -344,6 +394,13 @@ public enum CatrobatScriptArchiveCodec {
     /// XStreamConcurrentFormulaHashMapConverter writes one <formula> node per field.
     /// Native fields use the "category" attribute; custom brick inputs use "input".
     private static func decodeFormulaList(_ list: CatrobatXMLNode?, into brick: FormulaBrick) {
+        decodeFormulaMap(list, into: brick.formulaMap,
+                         decodedFields: &brick.decodedArchiveFormulaFields)
+    }
+
+    private static func decodeFormulaMap(_ list: CatrobatXMLNode?,
+                                         into map: ConcurrentFormulaHashMap,
+                                         decodedFields: inout Set<FormulaField>) {
         guard let list = list else { return }
         for formulaNode in list.children where formulaNode.name == "formula" {
             let field: FormulaField
@@ -355,10 +412,9 @@ public enum CatrobatScriptArchiveCodec {
             } else {
                 continue
             }
-            guard brick.formulaMap.containsKey(field),
-                  let formula = decodeFormula(formulaNode) else { continue }
-            brick.formulaMap.replace(field, formula)
-            brick.decodedArchiveFormulaFields.insert(field)
+            guard map.containsKey(field), let formula = decodeFormula(formulaNode) else { continue }
+            map.replace(field, formula)
+            decodedFields.insert(field)
         }
     }
 
@@ -419,9 +475,20 @@ public enum CatrobatScriptArchiveCodec {
     private static func encodeFormulaList(_ brick: FormulaBrick,
                                           archived: CatrobatXMLNode?,
                                           preserveUnparsed: Bool) -> CatrobatXMLNode {
-        let list = archived?.deepCopy() ?? CatrobatXMLNode(name: "formulaList")
-        for key in brick.formulaMap.keys {
-            guard let formula = brick.formulaMap.get(key) else { continue }
+        return encodeFormulaMap(brick.formulaMap, archived: archived,
+                                elementName: "formulaList",
+                                preserveUnparsed: preserveUnparsed,
+                                decodedFields: brick.decodedArchiveFormulaFields)
+    }
+
+    private static func encodeFormulaMap(_ map: ConcurrentFormulaHashMap,
+                                         archived: CatrobatXMLNode?,
+                                         elementName: String,
+                                         preserveUnparsed: Bool,
+                                         decodedFields: Set<FormulaField>) -> CatrobatXMLNode {
+        let list = archived?.deepCopy() ?? CatrobatXMLNode(name: elementName)
+        for key in map.keys {
+            guard let formula = map.get(key) else { continue }
             let attributeName: String
             let attributeValue: String
             if let field = key as? BrickField {
@@ -433,26 +500,19 @@ public enum CatrobatScriptArchiveCodec {
             } else {
                 continue
             }
-
             let matchingFormula = list.children.first {
                 $0.name == "formula" && $0.attributes[attributeName] == attributeValue
             }
-            // Keep an unsupported archived formula untouched rather than replacing
-            // it with a default formula created by the brick's initializer.
-            if preserveUnparsed && matchingFormula != nil &&
-                !brick.decodedArchiveFormulaFields.contains(key) {
+            if preserveUnparsed && matchingFormula != nil && !decodedFields.contains(key) {
                 continue
             }
-
             let formulaNode = matchingFormula ?? CatrobatXMLNode(
                 name: "formula", attributes: [attributeName: attributeValue]
             )
             let encodedRoot = encodeFormulaElement(formula.getFormulaTree())
             formulaNode.children = encodedRoot.children
             formulaNode.text = encodedRoot.text
-            if matchingFormula == nil && !preserveUnparsed {
-                list.children.append(formulaNode)
-            }
+            if matchingFormula == nil { list.children.append(formulaNode) }
         }
         return list
     }
