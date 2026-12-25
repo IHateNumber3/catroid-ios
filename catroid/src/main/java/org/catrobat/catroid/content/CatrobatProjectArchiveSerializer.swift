@@ -257,6 +257,7 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
                 sprite.addUserList(decodeUserList(item))
             }
         }
+        CatrobatScriptArchiveCodec.restoreUserDefinedBrickDefinitions(on: sprite, from: node)
         // GroupSprite.setCollapsed consults ProjectManager's active scene.
         // Do not call it while decoding a detached project; its archive node is
         // retained so the original collapsed metadata is not lost.
@@ -270,6 +271,7 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
         node.name = "object"
         node.attributes["name"] = sprite.name
         node.setChild(CatrobatScriptArchiveCodec.encodeScriptList(sprite.scriptList))
+        node.setChild(CatrobatScriptArchiveCodec.encodeUserDefinedBrickDefinitions(sprite.userDefinedBrickList))
 
         let imageDirectory = scene.directory.appendingPathComponent("images", isDirectory: true)
         let soundDirectory = scene.directory.appendingPathComponent("sounds", isDirectory: true)
