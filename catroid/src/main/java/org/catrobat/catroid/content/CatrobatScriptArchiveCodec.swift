@@ -243,9 +243,19 @@ public enum CatrobatScriptArchiveCodec {
             }
             node.setText(String(userScript.screenRefresh), forChild: "screenRefresh")
             let oldInputs = node[child: "userDefinedBrickInputs"]
-            let knownInputs = userScript.userDefinedBrickInputs.compactMap(encodeScriptInput)
-            let knownNames: Set<String> = ["userVariable", "userList", "userDefinedBrickInput"]
-            let unknownInputs = oldInputs?.children.filter { !knownNames.contains($0.name) }.map { $0.deepCopy() } ?? []
+            var remainingArchivedInputs = oldInputs?.children ?? []
+            let knownInputs = userScript.userDefinedBrickInputs.compactMap { value -> CatrobatXMLNode? in
+                guard let fresh = encodeScriptInput(value) else { return nil }
+                guard let matchIndex = remainingArchivedInputs.firstIndex(where: {
+                    Self.sameScriptInputIdentity($0, fresh)
+                }) else { return fresh }
+                let archived = remainingArchivedInputs.remove(at: matchIndex).deepCopy()
+                // Update the editable fields while retaining XStream fields that this
+                // iOS model does not understand (including custom input payload data).
+                for child in fresh.children { archived.setChild(child.deepCopy()) }
+                return archived
+            }
+            let unknownInputs = remainingArchivedInputs.map { $0.deepCopy() }
             node.setChild(CatrobatXMLNode(name: "userDefinedBrickInputs",
                                           children: knownInputs + unknownInputs))
         }
@@ -254,7 +264,7 @@ public enum CatrobatScriptArchiveCodec {
             if let tag = nfc.nfcTag {
                 node.setChild(CatrobatXMLNode(name: "nfcTag", children: [
                     CatrobatXMLNode(name: "name", text: tag.name),
-                    CatrobatXMLNode(name: "uid", text: tag.nfcTagUid)
+                    CatrobatXMLNode(name: "nfcTagUid", text: tag.nfcTagUid)
                 ]))
             } else {
                 node.removeChildren(named: "nfcTag")
@@ -358,6 +368,26 @@ public enum CatrobatScriptArchiveCodec {
             return value
         default:
             return nil
+        }
+    }
+
+    private static func sameScriptInputIdentity(_ lhs: CatrobatXMLNode,
+                                                  _ rhs: CatrobatXMLNode) -> Bool {
+        guard lhs.name == rhs.name else { return false }
+        switch lhs.name {
+        case "userVariable", "userList":
+            return lhs[child: "name"]?.text == rhs[child: "name"]?.text
+        case "userDefinedBrickInput":
+            let leftName = lhs[child: "input"]?.text.isEmpty == false
+                ? lhs[child: "input"]?.text ?? ""
+                : lhs[child: "input"]?[child: "input"]?.text ?? ""
+            let rightName = rhs[child: "input"]?.text.isEmpty == false
+                ? rhs[child: "input"]?.text ?? ""
+                : rhs[child: "input"]?[child: "input"]?.text ?? ""
+            return leftName == rightName
+                && lhs[child: "initialIndex"]?.text == rhs[child: "initialIndex"]?.text
+        default:
+            return false
         }
     }
 
