@@ -284,9 +284,16 @@ public enum CatrobatScriptArchiveCodec {
     private static func decodeFormulaList(_ list: CatrobatXMLNode?, into brick: FormulaBrick) {
         guard let list = list else { return }
         for formulaNode in list.children where formulaNode.name == "formula" {
-            guard let rawField = formulaNode.attributes["category"],
-                  let field = BrickField(rawValue: rawField),
-                  brick.formulaMap.containsKey(field),
+            let field: FormulaField
+            if let rawField = formulaNode.attributes["category"],
+               let nativeField = BrickField(rawValue: rawField) {
+                field = nativeField
+            } else if let inputName = formulaNode.attributes["input"], !inputName.isEmpty {
+                field = InputFormulaField(inputName)
+            } else {
+                continue
+            }
+            guard brick.formulaMap.containsKey(field),
                   let formula = decodeFormula(formulaNode) else { continue }
             brick.formulaMap.replace(field, formula)
             brick.decodedArchiveFormulaFields.insert(field)
@@ -352,20 +359,30 @@ public enum CatrobatScriptArchiveCodec {
                                           preserveUnparsed: Bool) -> CatrobatXMLNode {
         let list = archived?.deepCopy() ?? CatrobatXMLNode(name: "formulaList")
         for key in brick.formulaMap.keys {
-            guard let field = key as? BrickField,
-                  let formula = brick.formulaMap.get(field) else { continue }
-            let matchingFormula = list.children.first {
-                $0.name == "formula" && $0.attributes["category"] == field.rawValue
+            guard let formula = brick.formulaMap.get(key) else { continue }
+            let attributeName: String
+            let attributeValue: String
+            if let field = key as? BrickField {
+                attributeName = "category"
+                attributeValue = field.rawValue
+            } else if let input = key as? InputFormulaField {
+                attributeName = "input"
+                attributeValue = input.input
+            } else {
+                continue
             }
 
-            // If an archived field could not be decoded, leave its original XML
-            // untouched instead of replacing it with the constructor's zero default.
-            if preserveUnparsed && !brick.decodedArchiveFormulaFields.contains(field) {
+            let matchingFormula = list.children.first {
+                $0.name == "formula" && $0.attributes[attributeName] == attributeValue
+            }
+            // Keep an unsupported archived formula untouched rather than replacing
+            // it with a default formula created by the brick's initializer.
+            if preserveUnparsed && !brick.decodedArchiveFormulaFields.contains(key) {
                 continue
             }
 
             let formulaNode = matchingFormula ?? CatrobatXMLNode(
-                name: "formula", attributes: ["category": field.rawValue]
+                name: "formula", attributes: [attributeName: attributeValue]
             )
             let encodedRoot = encodeFormulaElement(formula.getFormulaTree())
             formulaNode.children = encodedRoot.children
