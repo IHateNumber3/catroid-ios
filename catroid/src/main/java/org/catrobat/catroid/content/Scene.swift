@@ -10,6 +10,8 @@ public final class Scene: Nameable, Hashable {
     // transient
     private var physicsWorld: PhysicsWorld?
     public weak var project: Project?
+    /// Original scene XML retained for unknown Catrobat scene properties.
+    public var catrobatXMLArchive: CatrobatXMLNode?
     public var firstStart: Bool = true
 
     private let lock = NSRecursiveLock()
