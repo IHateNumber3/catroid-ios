@@ -235,6 +235,12 @@ public enum CatrobatScriptArchiveCodec {
                 node.setText(id.uuidString, forChild: "userDefinedBrickID")
             }
             node.setText(String(userScript.screenRefresh), forChild: "screenRefresh")
+            let oldInputs = node[child: "userDefinedBrickInputs"]
+            let knownInputs = userScript.userDefinedBrickInputs.compactMap(encodeScriptInput)
+            let knownNames: Set<String> = ["userVariable", "userList", "userDefinedBrickInput"]
+            let unknownInputs = oldInputs?.children.filter { !knownNames.contains($0.name) }.map { $0.deepCopy() } ?? []
+            node.setChild(CatrobatXMLNode(name: "userDefinedBrickInputs",
+                                          children: knownInputs + unknownInputs))
         }
         if let nfc = script as? WhenNfcScript {
             node.setText(String(nfc.matchAll), forChild: "matchAll")
@@ -306,6 +312,55 @@ public enum CatrobatScriptArchiveCodec {
         return node
     }
 
+    private static func decodeScriptInput(_ node: CatrobatXMLNode) -> Any? {
+        switch node.name {
+        case "userVariable":
+            let value = UserVariable(name: node[child: "name"]?.text ?? "")
+            value.initialIndex = Int(node[child: "initialIndex"]?.text ?? "") ?? -1
+            if let key = node[child: "deviceValueKey"]?.text.flatMap(UUID.init(uuidString:)) {
+                value.setDeviceValueKey(key)
+            }
+            return value
+        case "userList":
+            let value = UserList(name: node[child: "name"]?.text ?? "")
+            value.initialIndex = Int(node[child: "initialIndex"]?.text ?? "") ?? -1
+            if let key = node[child: "deviceListKey"]?.text.flatMap(UUID.init(uuidString:)) {
+                value.setDeviceListKey(key)
+            }
+            return value
+        case "userDefinedBrickInput":
+            let value = UserDefinedBrickInput(node[child: "input"]?.text ?? "")
+            value.initialIndex = Int(node[child: "initialIndex"]?.text ?? "") ?? -1
+            return value
+        default:
+            return nil
+        }
+    }
+
+    private static func encodeScriptInput(_ value: Any) -> CatrobatXMLNode? {
+        if let variable = value as? UserVariable {
+            return CatrobatXMLNode(name: "userVariable", children: [
+                CatrobatXMLNode(name: "name", text: variable.name),
+                CatrobatXMLNode(name: "initialIndex", text: String(variable.initialIndex)),
+                CatrobatXMLNode(name: "deviceValueKey", text: variable.deviceValueKey.uuidString)
+            ])
+        }
+        if let list = value as? UserList {
+            return CatrobatXMLNode(name: "userList", children: [
+                CatrobatXMLNode(name: "name", text: list.name),
+                CatrobatXMLNode(name: "initialIndex", text: String(list.initialIndex)),
+                CatrobatXMLNode(name: "deviceListKey", text: list.deviceListKey.uuidString)
+            ])
+        }
+        if let input = value as? UserDefinedBrickInput {
+            return CatrobatXMLNode(name: "userDefinedBrickInput", children: [
+                CatrobatXMLNode(name: "input", text: input.inputName.input),
+                CatrobatXMLNode(name: "initialIndex", text: String(input.initialIndex))
+            ])
+        }
+        return nil
+    }
+
     private static func decodeScript(_ node: CatrobatXMLNode, sprite: Sprite?) -> Script {
         let typeName = node.attributes["type"] ?? ""
         let script = makeScript(typeName) ?? ArchivedScript()
@@ -336,6 +391,9 @@ public enum CatrobatScriptArchiveCodec {
             let refresh = node[child: "screenRefresh"]?.text
             userScript.restoreArchiveMetadata(id: id,
                                               screenRefresh: refresh.map { $0 == "true" || $0 == "1" } ?? true)
+            if let inputs = node[child: "userDefinedBrickInputs"] {
+                userScript.userDefinedBrickInputs = inputs.children.compactMap(decodeScriptInput)
+            }
         }
         if let nfcScript = script as? WhenNfcScript {
             nfcScript.matchAll = node[child: "matchAll"]?.text.map { $0 == "true" || $0 == "1" } ?? true
