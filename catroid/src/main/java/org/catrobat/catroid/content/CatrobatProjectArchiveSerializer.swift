@@ -50,7 +50,7 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
                 if let objects = sceneNode[child: "objectList"] {
                     var sprites: [Sprite] = []
                     for objectNode in objects.children where objectNode.name == "object" {
-                        let sprite = decodeSprite(objectNode, scene: scene)
+                        let sprite = try decodeSprite(objectNode, scene: scene)
                         sprites.append(sprite)
                     }
                     scene.setSpriteList(sprites)
@@ -207,7 +207,7 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
         return node
     }
 
-    private func decodeSprite(_ node: CatrobatXMLNode, scene: Scene) -> Sprite {
+    private func decodeSprite(_ node: CatrobatXMLNode, scene: Scene) throws -> Sprite {
         let archivedClass = (node.attributes["class"] ?? node.attributes["type"] ?? "").lowercased()
         let name = node.attributes["name"] ?? ""
         let sprite: Sprite
@@ -229,11 +229,15 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
         let imageDirectory = scene.directory.appendingPathComponent("images", isDirectory: true)
         let soundDirectory = scene.directory.appendingPathComponent("sounds", isDirectory: true)
         if let looks = node[child: "lookList"] {
-            let values = looks.children.filter { $0.name == "look" }.compactMap { item -> LookData? in
+            let values = try looks.children.filter { $0.name == "look" }.map { item -> LookData in
                 guard let fileName = item.attributes["fileName"] ?? item[child: "fileName"]?.text,
-                      !fileName.isEmpty else { return nil }
+                      !fileName.isEmpty else {
+                    throw ProjectError.loading("A look entry has no file name.")
+                }
                 let file = imageDirectory.appendingPathComponent(fileName)
-                guard FileManager.default.fileExists(atPath: file.path) else { return nil }
+                guard FileManager.default.fileExists(atPath: file.path) else {
+                    throw ProjectError.loading("The project is missing look asset: \\(fileName)")
+                }
                 let look = LookData(name: item.attributes["name"] ?? item[child: "name"]?.text ?? fileName,
                                     file: file)
                 look.isWebRequest = bool(item[child: "isWebRequest"]?.text)
@@ -245,11 +249,15 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
             }
         }
         if let sounds = node[child: "soundList"] {
-            let values = sounds.children.filter { $0.name == "sound" }.compactMap { item -> SoundInfo? in
+            let values = try sounds.children.filter { $0.name == "sound" }.map { item -> SoundInfo in
                 guard let fileName = item.attributes["fileName"] ?? item[child: "fileName"]?.text,
-                      !fileName.isEmpty else { return nil }
+                      !fileName.isEmpty else {
+                    throw ProjectError.loading("A sound entry has no file name.")
+                }
                 let file = soundDirectory.appendingPathComponent(fileName)
-                guard FileManager.default.fileExists(atPath: file.path) else { return nil }
+                guard FileManager.default.fileExists(atPath: file.path) else {
+                    throw ProjectError.loading("The project is missing sound asset: \\(fileName)")
+                }
                 let ext = file.pathExtension.lowercased()
                 let midiText = (item[child: "midiFile"]?.text ?? "").lowercased()
                 let midi = ["true", "1", "yes"].contains(midiText) || ext == "mid" || ext == "midi"
