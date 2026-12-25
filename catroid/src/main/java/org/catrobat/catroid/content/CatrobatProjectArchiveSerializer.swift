@@ -78,7 +78,7 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
             let oldObjects = sceneNode[child: "objectList"]
             var objectNodes: [CatrobatXMLNode] = []
             for sprite in scene.spriteList {
-                let objectNode = encodeSprite(sprite)
+                let objectNode = encodeSprite(sprite, scene: scene)
                 objectNodes.append(objectNode)
             }
             let objectList = oldObjects?.deepCopy() ?? CatrobatXMLNode(name: "objectList")
@@ -92,10 +92,13 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
 
         // Project-level user data is updated while all unrelated XStream fields
         // (settings, multiplayer metadata, remix fields, future additions) remain.
-        root.setChild(encodeVariables(project.userVariables, element: "programVariableList"))
-        root.setChild(encodeLists(project.userLists, element: "programListOfLists"))
-        root.setChild(encodeVariables(project.multiplayerVariables,
-                                      element: "programMultiplayerVariableList"))
+        root.setChild(mergeVariables(project.userVariables, into: root[child: "programVariableList"],
+                                     element: "programVariableList"))
+        root.setChild(mergeLists(project.userLists, into: root[child: "programListOfLists"],
+                                 element: "programListOfLists"))
+        root.setChild(mergeVariables(project.multiplayerVariables,
+                                     into: root[child: "programMultiplayerVariableList"],
+                                     element: "programMultiplayerVariableList"))
 
         let xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n" + root.xmlString()
         let directory = project.directory
@@ -214,13 +217,64 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
         return sprite
     }
 
-    private func encodeSprite(_ sprite: Sprite) -> CatrobatXMLNode {
+    private func encodeSprite(_ sprite: Sprite, scene: Scene) -> CatrobatXMLNode {
         let node = sprite.catrobatXMLArchive?.deepCopy()
             ?? CatrobatXMLNode(name: "object", attributes: ["name": sprite.name])
         node.name = "object"
         node.attributes["name"] = sprite.name
         node.setChild(CatrobatScriptArchiveCodec.encodeScriptList(sprite.scriptList))
+
+        let imageDirectory = scene.directory.appendingPathComponent("images", isDirectory: true)
+        let soundDirectory = scene.directory.appendingPathComponent("sounds", isDirectory: true)
+        try? FileManager.default.createDirectory(at: imageDirectory, withIntermediateDirectories: true)
+        try? FileManager.default.createDirectory(at: soundDirectory, withIntermediateDirectories: true)
+
+        let oldLooks = node[child: "lookList"]
+        let lookNodes = sprite.lookList.compactMap { look -> CatrobatXMLNode? in
+            guard let fileName = look.fileName, !fileName.isEmpty else { return nil }
+            let destination = imageDirectory.appendingPathComponent(fileName)
+            copyResource(from: look.file, to: destination)
+            let archived = oldLooks?.children.first {
+                $0.name == "look" && ($0.attributes["fileName"] == fileName ||
+                                      $0.attributes["name"] == look.name)
+            }?.deepCopy() ?? CatrobatXMLNode(name: "look")
+            archived.attributes["name"] = look.name
+            archived.attributes["fileName"] = fileName
+            return archived
+        }
+        node.setChild(CatrobatXMLNode(name: "lookList", children: lookNodes))
+
+        let oldSounds = node[child: "soundList"]
+        let soundNodes = sprite.soundList.compactMap { sound -> CatrobatXMLNode? in
+            guard let fileName = sound.fileName, !fileName.isEmpty else { return nil }
+            let destination = soundDirectory.appendingPathComponent(fileName)
+            copyResource(from: sound.file, to: destination)
+            let archived = oldSounds?.children.first {
+                $0.name == "sound" && ($0.attributes["fileName"] == fileName ||
+                                       $0.attributes["name"] == sound.name)
+            }?.deepCopy() ?? CatrobatXMLNode(name: "sound")
+            archived.attributes["name"] = sound.name
+            archived.attributes["fileName"] = fileName
+            return archived
+        }
+        node.setChild(CatrobatXMLNode(name: "soundList", children: soundNodes))
         return node
+    }
+
+    private func copyResource(from source: URL?, to destination: URL) {
+        guard let source = source,
+              FileManager.default.fileExists(atPath: source.path),
+              source.standardizedFileURL != destination.standardizedFileURL else { return }
+        do {
+            try FileManager.default.createDirectory(at: destination.deletingLastPathComponent(),
+                                                    withIntermediateDirectories: true)
+            if FileManager.default.fileExists(atPath: destination.path) {
+                try FileManager.default.removeItem(at: destination)
+            }
+            try FileManager.default.copyItem(at: source, to: destination)
+        } catch {
+            print("[CatrobatSerializer] Resource copy failed: \\(error)")
+        }
     }
 
     private func decodeVariable(_ node: CatrobatXMLNode) -> UserVariable {
@@ -235,22 +289,36 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
         return list
     }
 
-    private func encodeVariables(_ variables: [UserVariable], element: String) -> CatrobatXMLNode {
-        CatrobatXMLNode(name: element, children: variables.map { variable in
-            CatrobatXMLNode(name: "userVariable", children: [
-                CatrobatXMLNode(name: "name", text: variable.name),
-                CatrobatXMLNode(name: "initialIndex", text: String(variable.initialIndex))
-            ])
-        })
+    private func mergeVariables(_ variables: [UserVariable],
+                                 into archived: CatrobatXMLNode?,
+                                 element: String) -> CatrobatXMLNode {
+        let list = archived?.deepCopy() ?? CatrobatXMLNode(name: element)
+        let old = list.children.filter { $0.name == "userVariable" }
+        let updated = variables.map { variable -> CatrobatXMLNode in
+            let node = old.first { $0[child: "name"]?.text == variable.name }?.deepCopy()
+                ?? CatrobatXMLNode(name: "userVariable")
+            node.setText(variable.name, forChild: "name")
+            node.setText(String(variable.initialIndex), forChild: "initialIndex")
+            return node
+        }
+        list.children = list.children.filter { $0.name != "userVariable" } + updated
+        return list
     }
 
-    private func encodeLists(_ lists: [UserList], element: String) -> CatrobatXMLNode {
-        CatrobatXMLNode(name: element, children: lists.map { list in
-            CatrobatXMLNode(name: "userList", children: [
-                CatrobatXMLNode(name: "name", text: list.name),
-                CatrobatXMLNode(name: "initialIndex", text: String(list.initialIndex))
-            ])
-        })
+    private func mergeLists(_ lists: [UserList],
+                            into archived: CatrobatXMLNode?,
+                            element: String) -> CatrobatXMLNode {
+        let list = archived?.deepCopy() ?? CatrobatXMLNode(name: element)
+        let old = list.children.filter { $0.name == "userList" }
+        let updated = lists.map { item -> CatrobatXMLNode in
+            let node = old.first { $0[child: "name"]?.text == item.name }?.deepCopy()
+                ?? CatrobatXMLNode(name: "userList")
+            node.setText(item.name, forChild: "name")
+            node.setText(String(item.initialIndex), forChild: "initialIndex")
+            return node
+        }
+        list.children = list.children.filter { $0.name != "userList" } + updated
+        return list
     }
 
     private func bool(_ value: String?) -> Bool {
