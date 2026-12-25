@@ -35,6 +35,8 @@ open class Sprite: Nameable, Hashable {
 
     // MARK: - serialized
     public var name: String
+    /// Original object XML retained for unknown fields and unported resources.
+    public var catrobatXMLArchive: CatrobatXMLNode?
     public internal(set) var scriptList: [Script] = []
     public internal(set) var lookList: [LookData] = []
     public internal(set) var soundList: [SoundInfo] = []
