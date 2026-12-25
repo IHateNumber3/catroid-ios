@@ -391,9 +391,10 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
         let lists = project.userLists
             + project.sceneList.flatMap { $0.spriteList.flatMap { $0.userLists } }
         for list in lists {
-            if let value = listValues[list.deviceListKey.uuidString.lowercased()]
-                ?? listValues[list.deviceListKey.uuidString] as? [Any] {
-                if let items = value as? [Any] { list.value = items }
+            let key = list.deviceListKey.uuidString
+            let stored = listValues[key.lowercased()] ?? listValues[key]
+            if let items = stored as? [Any] {
+                list.value = items
             } else {
                 list.reset()
             }
