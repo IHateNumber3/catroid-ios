@@ -16,6 +16,8 @@ public final class Project {
     // transient
     private var directoryStorage: URL?
     public private(set) var broadcastMessageContainer = BroadcastMessageContainer()
+    /// Original program XML retained for lossless round-tripping of fields not yet modeled.
+    public var catrobatXMLArchive: CatrobatXMLNode?
 
     public init() {}
 
