@@ -218,6 +218,8 @@ public enum CatrobatScriptArchiveCodec {
         // XStreamScriptConverter stores the script's position as XML attributes.
         node.attributes["posX"] = String(script.posX)
         node.attributes["posY"] = String(script.posY)
+        node.removeChildren(named: "posX")
+        node.removeChildren(named: "posY")
         node.setChild(CatrobatXMLNode(name: "brickList", children: script.brickList.map(encodeBrick)))
         node.setText(String(script.commentedOut), forChild: "commentedOut")
         if let broadcast = script as? BroadcastScript {
