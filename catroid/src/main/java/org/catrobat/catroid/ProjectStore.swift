@@ -86,9 +86,7 @@ public enum ProjectStore {
     }
 
     public static func load(_ name: String) -> Project? {
-        guard
-            let serializer = ProjectManager.serializer
-        else {
+        guard ProjectManager.serializer != nil else {
             print("[ProjectStore] Native Catrobat serializer is not registered.")
             return nil
         }
