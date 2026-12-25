@@ -40,6 +40,29 @@ public final class CatrobatXMLNode {
         return "<\(name)\(attrs)>\(body)</\(name)>"
     }
 
+    /// Deep copy used before merging edited model values into an archived XStream node.
+    public func deepCopy() -> CatrobatXMLNode {
+        CatrobatXMLNode(name: name, attributes: attributes, text: text,
+                        children: children.map { $0.deepCopy() })
+    }
+
+    fileprivate func setChild(_ child: CatrobatXMLNode) {
+        if let index = children.firstIndex(where: { $0.name == child.name }) {
+            children[index] = child
+        } else {
+            children.append(child)
+        }
+    }
+
+    fileprivate func setText(_ value: String, forChild name: String) {
+        if let child = self[child: name] {
+            child.text = value
+            child.children.removeAll()
+        } else {
+            children.append(CatrobatXMLNode(name: name, text: value))
+        }
+    }
+
     private static func escape(_ value: String, attribute: Bool) -> String {
         var result = value.replacingOccurrences(of: "&", with: "&amp;")
             .replacingOccurrences(of: "<", with: "&lt;")
@@ -147,22 +170,35 @@ public enum CatrobatScriptArchiveCodec {
     }
 
     public static func encodeScript(_ script: Script) -> CatrobatXMLNode {
-        // The retained XStream subtree is authoritative until field-by-field writers exist.
-        if let original = script.catrobatXMLArchive { return original }
-        let typeName = String(describing: type(of: script))
-        let brickNodes = script.brickList.map(encodeBrick)
-        return CatrobatXMLNode(name: "script", attributes: ["type": typeName], children: [
-            CatrobatXMLNode(name: "posX", text: String(script.posX)),
-            CatrobatXMLNode(name: "posY", text: String(script.posY)),
-            CatrobatXMLNode(name: "commentedOut", text: String(script.commentedOut)),
-            CatrobatXMLNode(name: "brickList", children: brickNodes)
-        ])
+        let node = script.catrobatXMLArchive?.deepCopy()
+            ?? CatrobatXMLNode(name: "script", attributes: ["type": String(describing: type(of: script))])
+        node.attributes["type"] = (script as? ArchivedScript)?.archivedTypeName
+            ?? node.attributes["type"]
+            ?? String(describing: type(of: script))
+        node.setText(String(script.posX), forChild: "posX")
+        node.setText(String(script.posY), forChild: "posY")
+        node.setText(String(script.commentedOut), forChild: "commentedOut")
+        node.setChild(CatrobatXMLNode(name: "brickList", children: script.brickList.map(encodeBrick)))
+        return node
     }
 
     public static func encodeBrick(_ brick: Brick) -> CatrobatXMLNode {
-        if let original = (brick as? BrickBaseType)?.catrobatXMLArchive { return original }
-        let typeName = (brick as? ArchivedBrick)?.archivedTypeName ?? String(describing: type(of: brick))
-        return CatrobatXMLNode(name: "brick", attributes: ["type": typeName])
+        let archived = brick as? BrickBaseType
+        let node = archived?.catrobatXMLArchive?.deepCopy() ?? CatrobatXMLNode(name: "brick")
+        node.attributes["type"] = (brick as? ArchivedBrick)?.archivedTypeName
+            ?? node.attributes["type"]
+            ?? String(describing: type(of: brick))
+        if let base = archived {
+            node.setText(String(base.isCommentedOut), forChild: "commentedOut")
+        }
+        if let composite = brick as? CompositeBrick {
+            node.setChild(CatrobatXMLNode(name: "nestedBricks", children: composite.nestedBricks.map(encodeBrick)))
+            if composite.hasSecondaryList {
+                node.setChild(CatrobatXMLNode(name: "secondaryNestedBricks",
+                                              children: composite.secondaryNestedBricks.map(encodeBrick)))
+            }
+        }
+        return node
     }
 
     private static func decodeScript(_ node: CatrobatXMLNode) -> Script {
