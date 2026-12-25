@@ -108,8 +108,8 @@ public final class ProjectListViewController: UIViewController {
         UserDefaults.standard.set(projects, forKey: projectsKey)
     }
 
-    private func showImportError(_ error: Error) {
-        let alert = UIAlertController(title: "Не удалось импортировать проект",
+    private func showArchiveError(_ error: Error) {
+        let alert = UIAlertController(title: "Не удалось обработать архив",
                                       message: error.localizedDescription,
                                       preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: "ОК", style: .default))
@@ -135,8 +135,7 @@ extension ProjectListViewController: UITableViewDataSource, UITableViewDelegate 
     public func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         tableView.deselectRow(at: indexPath, animated: true)
         let name = projects[indexPath.row]
-        // Reconstruct the in-memory model and pass it to the app's project manager.
-        // Full XML/assets persistence is a separate step; UserDefaults currently stores names only.
+        // Reconstruct the complete model from code.xml and the scene resource folders.
         guard let project = ProjectStore.load(name) else {
             let alert = UIAlertController(title: "Не удалось открыть проект", message: "Файл code.xml отсутствует или повреждён.", preferredStyle: .alert)
             alert.addAction(UIAlertAction(title: "ОК", style: .default))
@@ -162,7 +161,12 @@ extension ProjectListViewController: UITableViewDataSource, UITableViewDelegate 
             let fileName = self.projects[indexPath.row] + ".catrobat"
             let destination = FileManager.default.temporaryDirectory.appendingPathComponent(fileName)
             do {
-                try ProjectStore.exportArchive(self.projects[indexPath.row], to: destination)
+                if let current = ProjectManager.shared.currentProject,
+                   current.name == self.projects[indexPath.row] {
+                    try ProjectStore.exportArchive(current, to: destination)
+                } else {
+                    try ProjectStore.exportArchive(self.projects[indexPath.row], to: destination)
+                }
                 let share = UIActivityViewController(activityItems: [destination], applicationActivities: nil)
                 if let popover = share.popoverPresentationController {
                     popover.sourceView = tableView
@@ -171,7 +175,7 @@ extension ProjectListViewController: UITableViewDataSource, UITableViewDelegate 
                 self.present(share, animated: true)
                 done(true)
             } catch {
-                self.showImportError(error)
+                self.showArchiveError(error)
                 done(false)
             }
         }
