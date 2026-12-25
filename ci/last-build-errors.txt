@@ -1,5 +1,22 @@
-BUILD ERRORS: 0 unique
+BUILD ERRORS: 17 unique
 
 == Missing symbols (count) ==
 
 == First errors ==
+catroid/src/main/java/org/catrobat/catroid/content/CatrobatProjectArchiveSerializer.swift:254:85: error: cannot convert value of type 'Bool' to expected argument type '[Bool]'
+let midi = item[child: "midiFile"]?.text.map(bool) ?? (ext == "mid" || ext == "midi")
+catroid/src/main/java/org/catrobat/catroid/content/CatrobatProjectArchiveSerializer.swift:254:62: error: cannot convert value of type '(String?) -> Bool' to expected argument type '(String.Element) -> Bool' (aka '(Character) -> Bool')
+catroid/src/main/java/org/catrobat/catroid/content/CatrobatProjectArchiveSerializer.swift:447:71: error: cannot convert value of type '(__shared String) -> UUID?' to expected argument type '(String.Element) throws -> UUID?' (aka '(Character) throws -> Optional<UUID>')
+if let key = node[child: "deviceValueKey"]?.text.flatMap(UUID.init(uuidString:)) {
+catroid/src/main/java/org/catrobat/catroid/content/CatrobatProjectArchiveSerializer.swift:456:70: error: cannot convert value of type '(__shared String) -> UUID?' to expected argument type '(String.Element) throws -> UUID?' (aka '(Character) throws -> Optional<UUID>')
+if let key = node[child: "deviceListKey"]?.text.flatMap(UUID.init(uuidString:)) {
+catroid/src/main/java/org/catrobat/catroid/content/CatrobatScriptArchiveCodec.swift:201:40: error: cannot convert value of type 'any Brick' to expected argument type 'UserDefinedBrick'
+catroid/src/main/java/org/catrobat/catroid/content/CatrobatScriptArchiveCodec.swift:339:75: error: cannot convert value of type '(__shared String) -> UUID?' to expected argument type '(String.Element) throws -> UUID?' (aka '(Character) throws -> Optional<UUID>')
+catroid/src/main/java/org/catrobat/catroid/content/CatrobatScriptArchiveCodec.swift:346:74: error: cannot convert value of type '(__shared String) -> UUID?' to expected argument type '(String.Element) throws -> UUID?' (aka '(Character) throws -> Optional<UUID>')
+catroid/src/main/java/org/catrobat/catroid/content/CatrobatScriptArchiveCodec.swift:412:75: error: cannot convert value of type '(__shared String) -> UUID?' to expected argument type '(String.Element) throws -> UUID?' (aka '(Character) throws -> Optional<UUID>')
+let id = node[child: "userDefinedBrickID"]?.text.flatMap(UUID.init(uuidString:))
+catroid/src/main/java/org/catrobat/catroid/content/CatrobatScriptArchiveCodec.swift:421:98: error: binary operator '??' cannot be applied to operands of type '[Bool]?' and 'Bool'
+nfcScript.matchAll = node[child: "matchAll"]?.text.map { $0 == "true" || $0 == "1" } ?? true
+catroid/src/main/java/org/catrobat/catroid/content/CatrobatScriptArchiveCodec.swift:421:73: error: binary operator '==' cannot be applied to operands of type 'String.Element' (aka 'Character') and 'String'
+catroid/src/main/java/org/catrobat/catroid/content/CatrobatScriptArchiveCodec.swift:421:98: error: no '??' candidates produce the expected contextual result type 'Bool'
+catroid/src/main/java/org/catrobat/catroid/content/CatrobatScriptArchiveCodec.swift:488:75: error: cannot convert value of type '(__shared String) -> UUID?' to expected argument type '(String.Element) throws -> UUID?' (aka '(Character) throws -> Optional<UUID>')
