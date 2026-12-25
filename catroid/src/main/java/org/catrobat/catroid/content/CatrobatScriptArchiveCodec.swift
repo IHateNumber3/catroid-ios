@@ -301,7 +301,10 @@ public enum CatrobatScriptArchiveCodec {
     private static func decodeFormulaElement(_ node: CatrobatXMLNode) -> FormulaElement? {
         guard let rawType = node[child: "type"]?.text.trimmingCharacters(in: .whitespacesAndNewlines),
               let type = FormulaElement.ElementType(rawValue: rawType) else { return nil }
-        let value = node[child: "value"]?.text
+        var value = node[child: "value"]?.text
+        if type == .sensor, let legacy = value {
+            value = Self.compatibleSensorName(legacy)
+        }
         let element = FormulaElement(type, value, nil)
 
         if let leftNode = node[child: "leftChild"], let left = decodeFormulaElement(leftNode) {
@@ -318,6 +321,28 @@ public enum CatrobatScriptArchiveCodec {
             }
         }
         return element
+    }
+
+    private static func compatibleSensorName(_ value: String) -> String {
+        let legacyNames: [String: String] = [
+            "LEFT_PINKY_KNUCKLE_X": "LEFT_PINKY_X",
+            "LEFT_PINKY_KNUCKLE_Y": "LEFT_PINKY_Y",
+            "RIGHT_PINKY_KNUCKLE_X": "RIGHT_PINKY_X",
+            "RIGHT_PINKY_KNUCKLE_Y": "RIGHT_PINKY_Y",
+            "LEFT_INDEX_KNUCKLE_X": "LEFT_INDEX_X",
+            "LEFT_INDEX_KNUCKLE_Y": "LEFT_INDEX_Y",
+            "RIGHT_INDEX_KNUCKLE_X": "RIGHT_INDEX_X",
+            "RIGHT_INDEX_KNUCKLE_Y": "RIGHT_INDEX_Y",
+            "LEFT_THUMB_KNUCKLE_X": "LEFT_THUMB_X",
+            "LEFT_THUMB_KNUCKLE_Y": "LEFT_THUMB_Y",
+            "RIGHT_THUMB_KNUCKLE_X": "RIGHT_THUMB_X",
+            "RIGHT_THUMB_KNUCKLE_Y": "RIGHT_THUMB_Y",
+            "FACE_X_POSITION": "FACE_X",
+            "FACE_Y_POSITION": "FACE_Y",
+            "SECOND_FACE_X_POSITION": "SECOND_FACE_X",
+            "SECOND_FACE_Y_POSITION": "FACE_Y"
+        ]
+        return legacyNames[value] ?? value
     }
 
     private static func encodeFormulaList(_ brick: FormulaBrick,
