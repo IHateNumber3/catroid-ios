@@ -95,7 +95,7 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
             let oldObjects = sceneNode[child: "objectList"]
             var objectNodes: [CatrobatXMLNode] = []
             for sprite in scene.spriteList {
-                let objectNode = encodeSprite(sprite, scene: scene)
+                let objectNode = try encodeSprite(sprite, scene: scene)
                 objectNodes.append(objectNode)
             }
             let objectList = oldObjects?.deepCopy() ?? CatrobatXMLNode(name: "objectList")
@@ -278,7 +278,7 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
         return sprite
     }
 
-    private func encodeSprite(_ sprite: Sprite, scene: Scene) -> CatrobatXMLNode {
+    private func encodeSprite(_ sprite: Sprite, scene: Scene) throws -> CatrobatXMLNode {
         let node = sprite.catrobatXMLArchive?.deepCopy()
             ?? CatrobatXMLNode(name: "object", attributes: ["name": sprite.name])
         node.name = "object"
@@ -286,14 +286,14 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
         node.attributes["name"] = sprite.name
         let imageDirectory = scene.directory.appendingPathComponent("images", isDirectory: true)
         let soundDirectory = scene.directory.appendingPathComponent("sounds", isDirectory: true)
-        try? FileManager.default.createDirectory(at: imageDirectory, withIntermediateDirectories: true)
-        try? FileManager.default.createDirectory(at: soundDirectory, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: imageDirectory, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: soundDirectory, withIntermediateDirectories: true)
 
         let oldLooks = node[child: "lookList"]
         let lookNodes = sprite.lookList.compactMap { look -> CatrobatXMLNode? in
             guard let fileName = look.fileName, !fileName.isEmpty else { return nil }
             let destination = imageDirectory.appendingPathComponent(fileName)
-            copyResource(from: look.file, to: destination)
+            try copyResource(from: look.file, to: destination)
             let archived = oldLooks?.children.first {
                 $0.name == "look" && ($0.attributes["fileName"] == fileName ||
                                       $0.attributes["name"] == look.name)
@@ -308,7 +308,7 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
         let soundNodes = sprite.soundList.compactMap { sound -> CatrobatXMLNode? in
             guard let fileName = sound.fileName, !fileName.isEmpty else { return nil }
             let destination = soundDirectory.appendingPathComponent(fileName)
-            copyResource(from: sound.file, to: destination)
+            try copyResource(from: sound.file, to: destination)
             let archived = oldSounds?.children.first {
                 $0.name == "sound" && ($0.attributes["fileName"] == fileName ||
                                        $0.attributes["name"] == sound.name)
@@ -344,20 +344,18 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
         return node
     }
 
-    private func copyResource(from source: URL?, to destination: URL) {
+    private func copyResource(from source: URL?, to destination: URL) throws {
         guard let source = source,
-              FileManager.default.fileExists(atPath: source.path),
-              source.standardizedFileURL != destination.standardizedFileURL else { return }
-        do {
-            try FileManager.default.createDirectory(at: destination.deletingLastPathComponent(),
-                                                    withIntermediateDirectories: true)
-            if FileManager.default.fileExists(atPath: destination.path) {
-                try FileManager.default.removeItem(at: destination)
-            }
-            try FileManager.default.copyItem(at: source, to: destination)
-        } catch {
-            print("[CatrobatSerializer] Resource copy failed: \\(error)")
+              FileManager.default.fileExists(atPath: source.path) else {
+            throw ProjectError.loading("A look or sound file is missing while saving: \\(destination.lastPathComponent)")
         }
+        guard source.standardizedFileURL != destination.standardizedFileURL else { return }
+        try FileManager.default.createDirectory(at: destination.deletingLastPathComponent(),
+                                                withIntermediateDirectories: true)
+        if FileManager.default.fileExists(atPath: destination.path) {
+            try FileManager.default.removeItem(at: destination)
+        }
+        try FileManager.default.copyItem(at: source, to: destination)
     }
 
     private func decodeVariable(_ node: CatrobatXMLNode) -> UserVariable {
