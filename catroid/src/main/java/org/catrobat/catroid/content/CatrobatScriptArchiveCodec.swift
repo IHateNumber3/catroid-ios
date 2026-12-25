@@ -290,7 +290,9 @@ public enum CatrobatScriptArchiveCodec {
             var dataNodes = userBrick.userDefinedBrickDataList.map { item -> CatrobatXMLNode in
                 if let input = item as? UserDefinedBrickInput {
                     return CatrobatXMLNode(name: "userDefinedBrickInput", children: [
-                        CatrobatXMLNode(name: "input", text: input.inputName.input),
+                        CatrobatXMLNode(name: "input", children: [
+                            CatrobatXMLNode(name: "input", text: input.inputName.input)
+                        ]),
                         CatrobatXMLNode(name: "type", text: "INPUT"),
                         CatrobatXMLNode(name: "initialIndex", text: String(input.initialIndex))
                     ])
@@ -375,6 +377,7 @@ public enum CatrobatScriptArchiveCodec {
                 CatrobatXMLNode(name: "input", children: [
                     CatrobatXMLNode(name: "input", text: input.inputName.input)
                 ]),
+                CatrobatXMLNode(name: "type", text: "INPUT"),
                 CatrobatXMLNode(name: "initialIndex", text: String(input.initialIndex))
             ])
         }
