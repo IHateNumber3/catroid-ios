@@ -357,7 +357,9 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
                                      element: "userVariables"))
         node.setChild(mergeLists(sprite.userLists, into: node[child: "userLists"],
                                  element: "userLists"))
-        node.setChild(CatrobatScriptArchiveCodec.encodeUserDefinedBrickDefinitions(sprite.userDefinedBrickList))
+        node.setChild(CatrobatScriptArchiveCodec.encodeUserDefinedBrickDefinitions(
+            sprite.userDefinedBrickList, archived: node[child: "userDefinedBrickList"]
+        ))
         sprite.catrobatXMLArchive = node
         return node
     }
