@@ -198,7 +198,9 @@ public enum CatrobatScriptArchiveCodec {
                                                              from objectNode: CatrobatXMLNode) {
         guard let list = objectNode[child: "userDefinedBrickList"] else { return }
         for node in list.children where node.name == "brick" {
-            sprite.addUserDefinedBrick(decodeBrick(node))
+            if let brick = decodeBrick(node) as? UserDefinedBrick {
+                sprite.addUserDefinedBrick(brick)
+            }
         }
     }
 
@@ -336,14 +338,14 @@ public enum CatrobatScriptArchiveCodec {
         case "userVariable":
             let value = UserVariable(name: node[child: "name"]?.text ?? "")
             value.initialIndex = Int(node[child: "initialIndex"]?.text ?? "") ?? -1
-            if let key = node[child: "deviceValueKey"]?.text.flatMap(UUID.init(uuidString:)) {
+            if let key = UUID(uuidString: node[child: "deviceValueKey"]?.text ?? "") {
                 value.setDeviceValueKey(key)
             }
             return value
         case "userList":
             let value = UserList(name: node[child: "name"]?.text ?? "")
             value.initialIndex = Int(node[child: "initialIndex"]?.text ?? "") ?? -1
-            if let key = node[child: "deviceListKey"]?.text.flatMap(UUID.init(uuidString:)) {
+            if let key = UUID(uuidString: node[child: "deviceListKey"]?.text ?? "") {
                 value.setDeviceListKey(key)
             }
             return value
@@ -409,7 +411,7 @@ public enum CatrobatScriptArchiveCodec {
             bounce.restoreSpriteToBounceOffName(node[child: "spriteToBounceOffName"]?.text)
         }
         if let userScript = script as? UserDefinedScript {
-            let id = node[child: "userDefinedBrickID"]?.text.flatMap(UUID.init(uuidString:))
+            let id = UUID(uuidString: node[child: "userDefinedBrickID"]?.text ?? "")
             let refresh = node[child: "screenRefresh"]?.text
             userScript.restoreArchiveMetadata(id: id,
                                               screenRefresh: refresh.map { $0 == "true" || $0 == "1" } ?? true)
@@ -418,7 +420,9 @@ public enum CatrobatScriptArchiveCodec {
             }
         }
         if let nfcScript = script as? WhenNfcScript {
-            nfcScript.matchAll = node[child: "matchAll"]?.text.map { $0 == "true" || $0 == "1" } ?? true
+            if let rawMatchAll = node[child: "matchAll"]?.text {
+                nfcScript.matchAll = rawMatchAll == "true" || rawMatchAll == "1"
+            }
             if let tagNode = node[child: "nfcTag"] {
                 let uid = tagNode[child: "uid"]?.text ?? tagNode[child: "nfcTagUid"]?.text ?? ""
                 nfcScript.nfcTag = sprite?.nfcTagList.first { $0.nfcTagUid == uid } ?? {
@@ -485,7 +489,7 @@ public enum CatrobatScriptArchiveCodec {
                     }
                 }
             }
-            let id = node[child: "userDefinedBrickID"]?.text.flatMap(UUID.init(uuidString:))
+            let id = UUID(uuidString: node[child: "userDefinedBrickID"]?.text ?? "")
             let calling = node[child: "callingBrick"]?.text.trimmingCharacters(in: .whitespacesAndNewlines)
             userBrick.restoreArchiveData(dataList, id: id,
                                          callingBrick: calling == "true" || calling == "1")
