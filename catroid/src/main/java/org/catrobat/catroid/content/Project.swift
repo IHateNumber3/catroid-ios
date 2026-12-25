@@ -219,6 +219,7 @@ public final class Project {
     public var isCastProject: Bool { return xmlHeader.isCastProject }
 
     public func setXmlHeader(_ header: XmlHeader) { xmlHeader = header }
+    public func setSettings(_ settings: [Setting]) { self.settings = settings }
 
     public func getScreenRectangle() -> CGRect {
         let w = xmlHeader.virtualScreenWidth, h = xmlHeader.virtualScreenHeight
