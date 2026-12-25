@@ -273,6 +273,7 @@ public enum CatrobatScriptArchiveCodec {
                                            preserveUnparsed: true,
                                            decodedFields: condition.decodedArchiveFormulaFields))
         }
+        script.catrobatXMLArchive = node
         return node
     }
 
@@ -322,6 +323,7 @@ public enum CatrobatScriptArchiveCodec {
                                               children: composite.secondaryNestedBricks.map(encodeBrick)))
             }
         }
+        archived?.catrobatXMLArchive = node
         return node
     }
 
