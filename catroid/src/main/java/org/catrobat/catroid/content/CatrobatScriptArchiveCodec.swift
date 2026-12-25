@@ -278,24 +278,23 @@ public enum CatrobatScriptArchiveCodec {
 
     // MARK: - Formula XML
 
-    /// XStream writes FormulaBrick.formulaMap as formulaList/entry/key/value.
-    /// Only fields registered by the concrete native brick are applied; unknown
-    /// fields remain untouched in the retained archive node.
+    /// XStreamConcurrentFormulaHashMapConverter writes one <formula> node per field.
+    /// Native fields use the "category" attribute; custom brick inputs use "input".
     private static func decodeFormulaList(_ list: CatrobatXMLNode?, into brick: FormulaBrick) {
         guard let list = list else { return }
-        for entry in list.children where entry.name == "entry" {
-            guard let keyNode = entry[child: "key"],
-                  let valueNode = entry[child: "value"],
-                  let field = BrickField(rawValue: keyNode.text.trimmingCharacters(in: .whitespacesAndNewlines)),
+        for formulaNode in list.children where formulaNode.name == "formula" {
+            guard let rawField = formulaNode.attributes["category"],
+                  let field = BrickField(rawValue: rawField),
                   brick.formulaMap.containsKey(field),
-                  let formula = decodeFormula(valueNode) else { continue }
+                  let formula = decodeFormula(formulaNode) else { continue }
             brick.formulaMap.replace(field, formula)
         }
     }
 
+    /// A formula node is itself the serialized FormulaElement root (there is no
+    /// intermediate <value> or <formulaTree> wrapper in the Catrobat archive).
     private static func decodeFormula(_ node: CatrobatXMLNode) -> Formula? {
-        let treeNode = node[child: "formulaTree"] ?? node
-        guard let root = decodeFormulaElement(treeNode) else { return nil }
+        guard let root = decodeFormulaElement(node) else { return nil }
         return Formula(root)
     }
 
@@ -327,24 +326,18 @@ public enum CatrobatScriptArchiveCodec {
         for key in brick.formulaMap.keys {
             guard let field = key as? BrickField,
                   let formula = brick.formulaMap.get(field) else { continue }
-            let matchingEntry = list.children.first { entry in
-                entry.name == "entry" &&
-                entry[child: "key"]?.text.trimmingCharacters(in: .whitespacesAndNewlines) == field.rawValue
+            let matchingFormula = list.children.first {
+                $0.name == "formula" && $0.attributes["category"] == field.rawValue
             }
-            let entry = matchingEntry ?? CatrobatXMLNode(name: "entry", children: [
-                CatrobatXMLNode(name: "key", text: field.rawValue),
-                CatrobatXMLNode(name: "value")
-            ])
-            entry.setChild(encodeFormula(formula))
-            if matchingEntry == nil { list.children.append(entry) }
+            let formulaNode = matchingFormula ?? CatrobatXMLNode(
+                name: "formula", attributes: ["category": field.rawValue]
+            )
+            let encodedRoot = encodeFormulaElement(formula.getFormulaTree())
+            formulaNode.children = encodedRoot.children
+            formulaNode.text = encodedRoot.text
+            if matchingFormula == nil { list.children.append(formulaNode) }
         }
         return list
-    }
-
-    private static func encodeFormula(_ formula: Formula) -> CatrobatXMLNode {
-        return CatrobatXMLNode(name: "value", children: [
-            encodeFormulaElement(formula.getFormulaTree(), name: "formulaTree")
-        ])
     }
 
     private static func encodeFormulaElement(_ element: FormulaElement,
