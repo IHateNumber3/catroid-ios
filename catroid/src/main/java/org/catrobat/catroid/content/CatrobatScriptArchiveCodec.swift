@@ -394,8 +394,10 @@ public enum CatrobatScriptArchiveCodec {
             let rightName = rhs[child: "input"]?.text.isEmpty == false
                 ? rhs[child: "input"]?.text ?? ""
                 : rhs[child: "input"]?[child: "input"]?.text ?? ""
+            let leftIndex = lhs[child: "initialIndex"]?.text
+            let rightIndex = rhs[child: "initialIndex"]?.text
             return leftName == rightName
-                && lhs[child: "initialIndex"]?.text == rhs[child: "initialIndex"]?.text
+                && (leftIndex == nil || rightIndex == nil || leftIndex == rightIndex)
         default:
             return false
         }
