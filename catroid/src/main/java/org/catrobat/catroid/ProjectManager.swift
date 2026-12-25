@@ -32,7 +32,7 @@ public final class ProjectManager {
     private static let logger = Logger(subsystem: "org.catrobat.catroid", category: "ProjectManager")
     private static let downloadedProjectsKey = "downloaded_projects"
 
-    public static var serializer: ProjectSerializing?
+    public static var serializer: ProjectSerializing? = CatrobatProjectArchiveSerializer()
     public weak var settingsDelegate: ProjectSettingsDelegate?
 
     private var project: Project?
