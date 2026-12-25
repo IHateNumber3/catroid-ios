@@ -1,4 +1,5 @@
 import UIKit
+import UniformTypeIdentifiers
 
 public final class ProjectListViewController: UIViewController {
     private static let tag = "ProjectListViewController"
@@ -26,9 +27,14 @@ public final class ProjectListViewController: UIViewController {
         navigationItem.leftBarButtonItem = UIBarButtonItem(
             image: UIImage(systemName: "chevron.left"), style: .plain,
             target: self, action: #selector(handleBackAction))
+        let importButton = UIBarButtonItem(
+            title: "Импорт", style: .plain, target: self, action: #selector(handleImportArchiveTapped))
         if !isImportMode {
-            navigationItem.rightBarButtonItem = UIBarButtonItem(
+            let addButton = UIBarButtonItem(
                 barButtonSystemItem: .add, target: self, action: #selector(handleAddProjectTapped))
+            navigationItem.rightBarButtonItems = [addButton, importButton]
+        } else {
+            navigationItem.rightBarButtonItem = importButton
         }
     }
 
@@ -90,8 +96,24 @@ public final class ProjectListViewController: UIViewController {
         present(alert, animated: true)
     }
 
+    @objc private func handleImportArchiveTapped() {
+        let catrobat = UTType(filenameExtension: "catrobat") ?? .zip
+        let picker = UIDocumentPickerViewController(forOpeningContentTypes: [catrobat, .zip],
+                                                    asCopy: true)
+        picker.delegate = self
+        present(picker, animated: true)
+    }
+
     private func persistProjects() {
         UserDefaults.standard.set(projects, forKey: projectsKey)
+    }
+
+    private func showImportError(_ error: Error) {
+        let alert = UIAlertController(title: "Не удалось импортировать проект",
+                                      message: error.localizedDescription,
+                                      preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "ОК", style: .default))
+        present(alert, animated: true)
     }
 }
 
@@ -135,6 +157,46 @@ extension ProjectListViewController: UITableViewDataSource, UITableViewDelegate 
             tableView.deleteRows(at: [indexPath], with: .automatic)
             done(true)
         }
-        return UISwipeActionsConfiguration(actions: [delete])
+        let export = UIContextualAction(style: .normal, title: "Экспорт") { [weak self] _, _, done in
+            guard let self else { done(false); return }
+            let fileName = self.projects[indexPath.row] + ".catrobat"
+            let destination = FileManager.default.temporaryDirectory.appendingPathComponent(fileName)
+            do {
+                try ProjectStore.exportArchive(self.projects[indexPath.row], to: destination)
+                let share = UIActivityViewController(activityItems: [destination], applicationActivities: nil)
+                if let popover = share.popoverPresentationController {
+                    popover.sourceView = tableView
+                    popover.sourceRect = tableView.rectForRow(at: indexPath)
+                }
+                self.present(share, animated: true)
+                done(true)
+            } catch {
+                self.showImportError(error)
+                done(false)
+            }
+        }
+        export.backgroundColor = .systemBlue
+        return UISwipeActionsConfiguration(actions: [delete, export])
+    }
+}
+
+extension ProjectListViewController: UIDocumentPickerDelegate {
+    public func documentPicker(_ controller: UIDocumentPickerViewController,
+                               didPickDocumentsAt urls: [URL]) {
+        guard let archiveURL = urls.first else { return }
+        let didStartAccess = archiveURL.startAccessingSecurityScopedResource()
+        defer {
+            if didStartAccess { archiveURL.stopAccessingSecurityScopedResource() }
+        }
+        do {
+            let project = try ProjectStore.importArchive(at: archiveURL)
+            projects = ProjectStore.projectNames()
+            persistProjects()
+            tableView.reloadData()
+            ProjectManager.shared.setCurrentProject(project)
+            navigationController?.pushViewController(ProjectViewController(), animated: true)
+        } catch {
+            showImportError(error)
+        }
     }
 }
