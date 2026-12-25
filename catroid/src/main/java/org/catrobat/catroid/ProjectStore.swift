@@ -44,12 +44,7 @@ public enum ProjectStore {
             project.directory = directory
             try serializer.saveProject(project)
 
-            let xmlURL = directory.appendingPathComponent("code.xml")
-            guard FileManager.default.fileExists(atPath: xmlURL.path) else {
-                print("[ProjectStore] Serializer did not create code.xml.")
-                return false
-            }
-
+            try validateSerializedProject(project, in: directory)
             return true
         } catch {
             print("[ProjectStore] Save failed: \(error)")
@@ -107,6 +102,36 @@ public enum ProjectStore {
         } catch {
             print("[ProjectStore] Load failed: \(error)")
             return nil
+        }
+    }
+
+    /// Re-parse the generated XML before reporting a save/import as successful.
+    /// This catches malformed output and accidental loss of scenes or objects early.
+    private static func validateSerializedProject(_ project: Project, in directory: URL) throws {
+        let xmlURL = directory.appendingPathComponent("code.xml")
+        guard FileManager.default.fileExists(atPath: xmlURL.path) else {
+            throw ProjectError.loading("The serializer did not create code.xml.")
+        }
+        let root = try CatrobatScriptArchiveCodec.parse(Data(contentsOf: xmlURL))
+        guard root.name == "program",
+              let scenes = root[child: "scenes"] else {
+            throw ProjectError.loading("The saved project has an invalid Catrobat XML root or scene list.")
+        }
+        let sceneNodes = scenes.children.filter { $0.name == "scene" }
+        guard sceneNodes.count == project.sceneList.count else {
+            throw ProjectError.loading("The saved project did not retain all scenes.")
+        }
+        for (sceneNode, scene) in zip(sceneNodes, project.sceneList) {
+            guard let objects = sceneNode[child: "objectList"] else {
+                throw ProjectError.loading("The saved scene is missing its object list.")
+            }
+            let objectNodes = objects.children.filter { $0.name == "object" }
+            guard objectNodes.count == scene.spriteList.count else {
+                throw ProjectError.loading("The saved scene did not retain all objects.")
+            }
+            for objectNode in objectNodes where objectNode[child: "scriptList"] == nil {
+                throw ProjectError.loading("A saved object is missing its script list.")
+            }
         }
     }
 
@@ -227,6 +252,7 @@ public enum ProjectStore {
             // Keep the in-app name and storage directory aligned when resolving a name collision.
             project.xmlHeader.projectName = destination.lastPathComponent
             try serializer.saveProject(project)
+            try validateSerializedProject(project, in: destination)
             return project
         } catch {
             ProjectManager.shared.setCurrentProject(previousProject)
