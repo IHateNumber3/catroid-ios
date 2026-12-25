@@ -46,7 +46,7 @@ public final class CatrobatXMLNode {
                         children: children.map { $0.deepCopy() })
     }
 
-    fileprivate func setChild(_ child: CatrobatXMLNode) {
+    public func setChild(_ child: CatrobatXMLNode) {
         if let index = children.firstIndex(where: { $0.name == child.name }) {
             children[index] = child
         } else {
@@ -54,7 +54,7 @@ public final class CatrobatXMLNode {
         }
     }
 
-    fileprivate func setText(_ value: String, forChild name: String) {
+    public func setText(_ value: String, forChild name: String) {
         if let child = self[child: name] {
             child.text = value
             child.children.removeAll()
