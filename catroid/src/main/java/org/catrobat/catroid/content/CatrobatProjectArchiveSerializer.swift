@@ -21,6 +21,11 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
         project.directory = projectDir
         project.catrobatXMLArchive = root
         project.setXmlHeader(decodeHeader(root[child: "header"]))
+        if let settings = root[child: "settings"] {
+            project.setSettings(settings.children.filter { $0.name == "setting" }.map {
+                ArchivedSetting($0.deepCopy()) as Setting
+            })
+        }
 
         if let variables = root[child: "programVariableList"] {
             for node in variables.children where node.name == "userVariable" {
@@ -67,6 +72,12 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
 
         let header = encodeHeader(project.xmlHeader, archived: root[child: "header"])
         root.setChild(header)
+
+        let settingsNode = CatrobatXMLNode(
+            name: "settings",
+            children: project.settings.compactMap { ($0 as? ArchivedSetting)?.catrobatXMLArchive.deepCopy() }
+        )
+        root.setChild(settingsNode)
 
         var sceneNodes: [CatrobatXMLNode] = []
         for scene in project.sceneList {
