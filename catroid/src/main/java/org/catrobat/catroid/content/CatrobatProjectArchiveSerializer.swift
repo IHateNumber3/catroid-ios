@@ -117,7 +117,7 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
                                      into: root[child: "programMultiplayerVariableList"],
                                      element: "programMultiplayerVariableList"))
 
-        let xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n" + root.xmlString()
+        let xml = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\" ?>\n" + root.xmlString()
         let directory = project.directory
         try FileManager.default.createDirectory(at: directory,
                                                 withIntermediateDirectories: true)
@@ -276,6 +276,7 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
         let node = sprite.catrobatXMLArchive?.deepCopy()
             ?? CatrobatXMLNode(name: "object", attributes: ["name": sprite.name])
         node.name = "object"
+        node.attributes["type"] = String(describing: type(of: sprite))
         node.attributes["name"] = sprite.name
         let imageDirectory = scene.directory.appendingPathComponent("images", isDirectory: true)
         let soundDirectory = scene.directory.appendingPathComponent("sounds", isDirectory: true)
