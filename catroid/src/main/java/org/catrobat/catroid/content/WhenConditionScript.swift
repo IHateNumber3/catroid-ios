@@ -41,6 +41,7 @@ public final class WhenConditionScript: Script {
         super.copyState(from: other)
         if let o = other as? WhenConditionScript {
             formulaMap = o.formulaMap.clone()
+            decodedArchiveFormulaFields = o.decodedArchiveFormulaFields
         }
     }
 }
