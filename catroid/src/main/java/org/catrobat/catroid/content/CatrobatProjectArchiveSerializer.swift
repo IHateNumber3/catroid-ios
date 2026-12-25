@@ -214,6 +214,9 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
             sprite = GroupItemSprite(name: name)
         } else {
             sprite = Sprite(name: name)
+            if !archivedClass.isEmpty && archivedClass != "sprite" && archivedClass != "singlesprite" {
+                sprite.archivedCatrobatTypeName = node.attributes["type"]
+            }
         }
         sprite.catrobatXMLArchive = node
         let isCollapsed = bool(node[child: "collapsed"]?.text)
@@ -279,7 +282,7 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
         let node = sprite.catrobatXMLArchive?.deepCopy()
             ?? CatrobatXMLNode(name: "object", attributes: ["name": sprite.name])
         node.name = "object"
-        node.attributes["type"] = String(describing: type(of: sprite))
+        node.attributes["type"] = sprite.archivedCatrobatTypeName ?? String(describing: type(of: sprite))
         node.attributes["name"] = sprite.name
         let imageDirectory = scene.directory.appendingPathComponent("images", isDirectory: true)
         let soundDirectory = scene.directory.appendingPathComponent("sounds", isDirectory: true)
