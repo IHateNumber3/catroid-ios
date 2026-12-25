@@ -236,6 +236,15 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
             }
             sprite.setSoundList(values)
         }
+        if let tags = node[child: "nfcTagList"] {
+            let restored = tags.children.filter { $0.name == "nfcTag" }.map { item -> NfcTagData in
+                let tag = NfcTagData()
+                tag.name = item[child: "name"]?.text ?? ""
+                tag.nfcTagUid = item[child: "uid"]?.text ?? item[child: "nfcTagUid"]?.text ?? ""
+                return tag
+            }
+            sprite.setNfcTagList(restored)
+        }
         if let variables = node[child: "userVariables"] {
             for item in variables.children where item.name == "userVariable" {
                 sprite.addUserVariable(decodeVariable(item))
@@ -296,6 +305,17 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
             return archived
         }
         node.setChild(CatrobatXMLNode(name: "soundList", children: soundNodes))
+        let oldTags = node[child: "nfcTagList"]
+        let tagNodes = sprite.nfcTagList.map { tag -> CatrobatXMLNode in
+            let archived = oldTags?.children.first {
+                $0.name == "nfcTag" && ($0[child: "uid"]?.text == tag.nfcTagUid ||
+                                       $0[child: "name"]?.text == tag.name)
+            }?.deepCopy() ?? CatrobatXMLNode(name: "nfcTag")
+            archived.setText(tag.name, forChild: "name")
+            archived.setText(tag.nfcTagUid, forChild: "uid")
+            return archived
+        }
+        node.setChild(CatrobatXMLNode(name: "nfcTagList", children: tagNodes))
         node.setChild(mergeVariables(sprite.userVariables, into: node[child: "userVariables"],
                                      element: "userVariables"))
         node.setChild(mergeLists(sprite.userLists, into: node[child: "userLists"],
