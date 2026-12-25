@@ -169,6 +169,14 @@ public enum ProjectStore {
         return project
     }
 
+    /// Exports the current in-memory project, including edits not yet saved to disk.
+    public static func exportArchive(_ project: Project, to archiveURL: URL) throws {
+        guard save(project) else {
+            throw ProjectError.loading("The project could not be saved before export.")
+        }
+        try exportArchive(project.name, to: archiveURL)
+    }
+
     /// Exports a project directory as a standard .catrobat ZIP archive.
     public static func exportArchive(_ name: String, to archiveURL: URL) throws {
         let directory = directoryURL(for: name)
