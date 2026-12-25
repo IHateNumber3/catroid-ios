@@ -79,6 +79,8 @@ public enum CatrobatXMLArchiveError: Error {
     case malformedXML(String)
     case missingScriptList
     case objectNotFound(String)
+    case ambiguousObjectName(String)
+    case invalidObjectIndex(Int)
 }
 
 private final class CatrobatXMLTreeParser: NSObject, XMLParserDelegate {
@@ -152,9 +154,31 @@ public enum CatrobatScriptArchiveCodec {
     /// Convenience entry point for a real code.xml file and an already-created Sprite model.
     public static func restoreScripts(on sprite: Sprite, from codeXML: Data) throws {
         let root = try parse(codeXML)
-        guard let objectNode = root.descendants(named: "object").first(where: {
+        let matchingObjects = root.descendants(named: "object").filter {
             $0.attributes["name"] == sprite.name
-        }) else {
+        }
+        guard let objectNode = matchingObjects.first else {
+            throw CatrobatXMLArchiveError.objectNotFound(sprite.name)
+        }
+        // Object names are not guaranteed to be unique across scenes. Silently taking
+        // the first match can attach another scene's scripts to this sprite.
+        guard matchingObjects.count == 1 else {
+            throw CatrobatXMLArchiveError.ambiguousObjectName(sprite.name)
+        }
+        restoreScripts(on: sprite, from: objectNode)
+    }
+
+    /// Restore from the object's zero-based position in code.xml. This is the
+    /// unambiguous entry point for importers that already preserve object ordering.
+    public static func restoreScripts(on sprite: Sprite, from codeXML: Data,
+                                      objectIndex: Int) throws {
+        let root = try parse(codeXML)
+        let objects = root.descendants(named: "object")
+        guard objects.indices.contains(objectIndex) else {
+            throw CatrobatXMLArchiveError.invalidObjectIndex(objectIndex)
+        }
+        let objectNode = objects[objectIndex]
+        guard objectNode.attributes["name"] == sprite.name else {
             throw CatrobatXMLArchiveError.objectNotFound(sprite.name)
         }
         restoreScripts(on: sprite, from: objectNode)
@@ -214,7 +238,12 @@ public enum CatrobatScriptArchiveCodec {
                 script.addBrick(decodeBrick(brickNode))
             }
         }
-        if let value = isCommentedOut { script.setCommentedOut(value == "true" || value == "1") }
+        // Do not call Script.setCommentedOut here: that API intentionally propagates
+        // the state to every brick for an interactive bulk action. During decoding,
+        // each brick's own commentedOut flag must remain independent.
+        if let value = isCommentedOut {
+            script.commentedOut = value == "true" || value == "1"
+        }
         script.catrobatXMLArchive = node
         script.setParents()
         return script
