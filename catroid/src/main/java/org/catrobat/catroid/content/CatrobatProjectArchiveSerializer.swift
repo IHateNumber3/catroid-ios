@@ -68,10 +68,12 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
         if project.sceneList.isEmpty {
             throw ProjectError.loading("The Catrobat project contains no scenes.")
         }
+        restoreDeviceData(for: project)
         return project
     }
 
     public func saveProject(_ project: Project) throws {
+        persistDeviceData(for: project)
         let root = project.catrobatXMLArchive?.deepCopy()
             ?? CatrobatXMLNode(name: "program")
         root.name = "program"
@@ -363,6 +365,63 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
             try FileManager.default.removeItem(at: destination)
         }
         try FileManager.default.copyItem(at: source, to: destination)
+    }
+
+    /// Catrobat stores runtime variable/list values outside code.xml, keyed by UUID.
+    /// Keep the Android filenames and UUID representation so archives round-trip cross-platform.
+    private func restoreDeviceData(for project: Project) {
+        let variableValues = DeviceUserDataAccessor(
+            project.directory, fileName: Constants.deviceVariableJsonFileName
+        ).readDictionary()
+        let listValues = DeviceUserDataAccessor(
+            project.directory, fileName: Constants.deviceListJsonFileName
+        ).readDictionary()
+
+        let variables = project.userVariables + project.multiplayerVariables
+            + project.sceneList.flatMap { $0.spriteList.flatMap { $0.userVariables } }
+        for variable in variables {
+            if let value = variableValues[variable.deviceValueKey.uuidString.lowercased()]
+                ?? variableValues[variable.deviceValueKey.uuidString] {
+                variable.value = value
+            } else {
+                variable.reset()
+            }
+        }
+
+        let lists = project.userLists
+            + project.sceneList.flatMap { $0.spriteList.flatMap { $0.userLists } }
+        for list in lists {
+            if let value = listValues[list.deviceListKey.uuidString.lowercased()]
+                ?? listValues[list.deviceListKey.uuidString] as? [Any] {
+                if let items = value as? [Any] { list.value = items }
+            } else {
+                list.reset()
+            }
+        }
+    }
+
+    private func persistDeviceData(for project: Project) {
+        let variableAccessor = DeviceUserDataAccessor(
+            project.directory, fileName: Constants.deviceVariableJsonFileName
+        )
+        var variableValues = variableAccessor.readDictionary()
+        let variables = project.userVariables + project.multiplayerVariables
+            + project.sceneList.flatMap { $0.spriteList.flatMap { $0.userVariables } }
+        for variable in variables {
+            variableValues[variable.deviceValueKey.uuidString.lowercased()] = variable.value
+        }
+        variableAccessor.writeDictionary(variableValues)
+
+        let listAccessor = DeviceUserDataAccessor(
+            project.directory, fileName: Constants.deviceListJsonFileName
+        )
+        var listValues = listAccessor.readDictionary()
+        let lists = project.userLists
+            + project.sceneList.flatMap { $0.spriteList.flatMap { $0.userLists } }
+        for list in lists {
+            listValues[list.deviceListKey.uuidString.lowercased()] = list.value
+        }
+        listAccessor.writeDictionary(listValues)
     }
 
     private func decodeVariable(_ node: CatrobatXMLNode) -> UserVariable {
