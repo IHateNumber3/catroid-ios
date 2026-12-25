@@ -1,5 +1,6 @@
 
 import Foundation
+import ZIPFoundation
 
 /// Filesystem storage for native Catrobat projects.
 /// XML serialization and backward compatibility belong to ProjectSerializing.
@@ -108,6 +109,74 @@ public enum ProjectStore {
             print("[ProjectStore] Load failed: \(error)")
             return nil
         }
+    }
+
+    /// Imports a standard .catrobat ZIP archive into Documents/CatroidProjects.
+    /// ZIPFoundation validates extraction paths; the original directory tree is kept intact.
+    public static func importArchive(at archiveURL: URL) throws -> Project {
+        let manager = FileManager.default
+        try manager.createDirectory(at: rootURL, withIntermediateDirectories: true)
+        let staging = rootURL.appendingPathComponent(".import-\(UUID().uuidString)", isDirectory: true)
+        try manager.createDirectory(at: staging, withIntermediateDirectories: true)
+        defer {
+            if manager.fileExists(atPath: staging.path) {
+                try? manager.removeItem(at: staging)
+            }
+        }
+
+        try manager.unzipItem(at: archiveURL, to: staging)
+
+        let rootXML = staging.appendingPathComponent("code.xml")
+        let xmlURL: URL
+        if manager.fileExists(atPath: rootXML.path) {
+            xmlURL = rootXML
+        } else {
+            let enumerator = manager.enumerator(at: staging,
+                                                includingPropertiesForKeys: [.isRegularFileKey],
+                                                options: [.skipsHiddenFiles])
+            guard let found = enumerator?.allObjects.compactMap({ $0 as? URL }).first(where: {
+                $0.lastPathComponent == "code.xml"
+            }) else {
+                throw ProjectError.loading("The archive does not contain code.xml.")
+            }
+            xmlURL = found
+        }
+
+        let root = try CatrobatScriptArchiveCodec.parse(Data(contentsOf: xmlURL))
+        guard root.name == "program" else {
+            throw ProjectError.loading("The archive contains an unsupported project XML.")
+        }
+        let importedName = root[child: "header"]?[child: "programName"]?.text
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let baseName = (importedName?.isEmpty == false ? importedName! : archiveURL.deletingPathExtension().lastPathComponent)
+        var destination = directoryURL(for: baseName)
+        var suffix = 2
+        while manager.fileExists(atPath: destination.path) {
+            destination = directoryURL(for: "\(baseName) (\(suffix))")
+            suffix += 1
+        }
+
+        let sourceDirectory = xmlURL.deletingLastPathComponent()
+        try manager.moveItem(at: sourceDirectory, to: destination)
+        let project = try ProjectManager.serializer?.loadProject(destination)
+            ?? { throw ProjectError.loading("The Catrobat serializer is unavailable.") }()
+        project.directory = destination
+        return project
+    }
+
+    /// Exports a project directory as a standard .catrobat ZIP archive.
+    public static func exportArchive(_ name: String, to archiveURL: URL) throws {
+        let directory = directoryURL(for: name)
+        let xmlURL = directory.appendingPathComponent("code.xml")
+        guard FileManager.default.fileExists(atPath: xmlURL.path) else {
+            throw ProjectError.loading("The project has no code.xml to export.")
+        }
+        if FileManager.default.fileExists(atPath: archiveURL.path) {
+            try FileManager.default.removeItem(at: archiveURL)
+        }
+        try FileManager.default.zipItem(at: directory, to: archiveURL,
+                                        shouldKeepParent: false,
+                                        compressionMethod: .deflate)
     }
 
     public static func delete(_ name: String) {
