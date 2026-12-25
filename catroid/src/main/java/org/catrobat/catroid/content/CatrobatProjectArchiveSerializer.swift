@@ -274,7 +274,7 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
                       !fileName.isEmpty else {
                     throw ProjectError.loading("A look entry has no file name.")
                 }
-                let file = imageDirectory.appendingPathComponent(fileName)
+                let file = try validatedAssetURL(fileName, in: imageDirectory, kind: "look")
                 guard FileManager.default.fileExists(atPath: file.path) else {
                     throw ProjectError.loading("The project is missing look asset: \\(fileName)")
                 }
@@ -294,7 +294,7 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
                       !fileName.isEmpty else {
                     throw ProjectError.loading("A sound entry has no file name.")
                 }
-                let file = soundDirectory.appendingPathComponent(fileName)
+                let file = try validatedAssetURL(fileName, in: soundDirectory, kind: "sound")
                 guard FileManager.default.fileExists(atPath: file.path) else {
                     throw ProjectError.loading("The project is missing sound asset: \\(fileName)")
                 }
@@ -402,6 +402,22 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
         ))
         sprite.catrobatXMLArchive = node
         return node
+    }
+
+    private func validatedAssetURL(_ fileName: String, in directory: URL,
+                                   kind: String) throws -> URL {
+        guard !fileName.isEmpty, fileName != ".", fileName != "..",
+              !fileName.contains("/"), !fileName.contains("\\\\"),
+              !fileName.contains("\\0"),
+              URL(fileURLWithPath: fileName).lastPathComponent == fileName else {
+            throw ProjectError.loading("The project contains an unsafe \\(kind) filename.")
+        }
+        let base = directory.standardizedFileURL
+        let file = base.appendingPathComponent(fileName).standardizedFileURL
+        guard file.path.hasPrefix(base.path.hasSuffix("/") ? base.path : base.path + "/") else {
+            throw ProjectError.loading("The project contains an unsafe \\(kind) path.")
+        }
+        return file
     }
 
     private func copyResource(from source: URL?, to destination: URL) throws {
