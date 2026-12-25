@@ -344,7 +344,10 @@ public enum CatrobatScriptArchiveCodec {
             }
             return value
         case "userDefinedBrickInput":
-            let value = UserDefinedBrickInput(node[child: "input"]?.text ?? "")
+            let inputName = node[child: "input"]?.text.isEmpty == false
+                ? node[child: "input"]?.text ?? ""
+                : node[child: "input"]?[child: "input"]?.text ?? ""
+            let value = UserDefinedBrickInput(inputName)
             value.initialIndex = Int(node[child: "initialIndex"]?.text ?? "") ?? -1
             return value
         default:
@@ -369,7 +372,9 @@ public enum CatrobatScriptArchiveCodec {
         }
         if let input = value as? UserDefinedBrickInput {
             return CatrobatXMLNode(name: "userDefinedBrickInput", children: [
-                CatrobatXMLNode(name: "input", text: input.inputName.input),
+                CatrobatXMLNode(name: "input", children: [
+                    CatrobatXMLNode(name: "input", text: input.inputName.input)
+                ]),
                 CatrobatXMLNode(name: "initialIndex", text: String(input.initialIndex))
             ])
         }
@@ -462,7 +467,10 @@ public enum CatrobatScriptArchiveCodec {
                 for item in archivedData.children {
                     switch item.name {
                     case "userDefinedBrickInput":
-                        let input = UserDefinedBrickInput(item[child: "input"]?.text ?? "")
+                        let inputName = item[child: "input"]?.text.isEmpty == false
+                            ? item[child: "input"]?.text ?? ""
+                            : item[child: "input"]?[child: "input"]?.text ?? ""
+                        let input = UserDefinedBrickInput(inputName)
                         input.initialIndex = Int(item[child: "initialIndex"]?.text ?? "") ?? -1
                         dataList.append(input)
                     case "userDefinedBrickLabel":
