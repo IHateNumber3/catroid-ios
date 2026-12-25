@@ -213,6 +213,16 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
             }
             sprite.setSoundList(values)
         }
+        if let variables = node[child: "userVariables"] {
+            for item in variables.children where item.name == "userVariable" {
+                sprite.addUserVariable(decodeVariable(item))
+            }
+        }
+        if let lists = node[child: "userLists"] {
+            for item in lists.children where item.name == "userList" {
+                sprite.addUserList(decodeUserList(item))
+            }
+        }
         sprite.restoreCatrobatScripts(from: node)
         return sprite
     }
@@ -258,6 +268,10 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
             return archived
         }
         node.setChild(CatrobatXMLNode(name: "soundList", children: soundNodes))
+        node.setChild(mergeVariables(sprite.userVariables, into: node[child: "userVariables"],
+                                     element: "userVariables"))
+        node.setChild(mergeLists(sprite.userLists, into: node[child: "userLists"],
+                                 element: "userLists"))
         return node
     }
 
