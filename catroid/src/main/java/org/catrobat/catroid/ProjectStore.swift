@@ -178,25 +178,31 @@ public enum ProjectStore {
         }
 
         let rootXML = staging.appendingPathComponent("code.xml")
-        let xmlURL: URL
-        if manager.fileExists(atPath: rootXML.path) {
-            xmlURL = rootXML
-        } else {
-            let enumerator = manager.enumerator(at: staging,
-                                                includingPropertiesForKeys: [.isRegularFileKey],
-                                                options: [.skipsHiddenFiles])
-            guard let found = enumerator?.allObjects.compactMap({ $0 as? URL }).first(where: {
-                $0.lastPathComponent == "code.xml"
-            }) else {
-                throw ProjectError.loading("The archive does not contain code.xml.")
+        var candidates: [URL] = []
+        if manager.fileExists(atPath: rootXML.path) { candidates.append(rootXML) }
+        let enumerator = manager.enumerator(at: staging,
+                                            includingPropertiesForKeys: [.isRegularFileKey],
+                                            options: [.skipsHiddenFiles])
+        for case let url as URL in enumerator ?? FileManager.default.enumerator(
+            at: staging, includingPropertiesForKeys: nil
+        ) ?? FileManager.default.contentsOfDirectory(at: staging, includingPropertiesForKeys: nil) as NSArray {
+            if url.lastPathComponent == "code.xml",
+               !candidates.contains(where: { $0.standardizedFileURL == url.standardizedFileURL }) {
+                candidates.append(url)
             }
-            xmlURL = found
         }
-
+        let validCandidates = candidates.filter { url in
+            guard let data = try? Data(contentsOf: url),
+                  let parsed = try? CatrobatScriptArchiveCodec.parse(data) else { return false }
+            return parsed.name == "program"
+        }
+        guard validCandidates.count == 1, let xmlURL = validCandidates.first else {
+            let reason = validCandidates.isEmpty
+                ? "The archive does not contain a valid code.xml project."
+                : "The archive contains more than one project code.xml."
+            throw ProjectError.loading(reason)
+        }
         let root = try CatrobatScriptArchiveCodec.parse(Data(contentsOf: xmlURL))
-        guard root.name == "program" else {
-            throw ProjectError.loading("The archive contains an unsupported project XML.")
-        }
         let importedName = root[child: "header"]?[child: "programName"]?.text
             .trimmingCharacters(in: .whitespacesAndNewlines)
         let baseName = (importedName?.isEmpty == false ? importedName! : archiveURL.deletingPathExtension().lastPathComponent)
