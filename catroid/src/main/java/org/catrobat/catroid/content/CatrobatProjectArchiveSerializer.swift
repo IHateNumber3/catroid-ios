@@ -101,6 +101,7 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
             let objectList = oldObjects?.deepCopy() ?? CatrobatXMLNode(name: "objectList")
             objectList.children = objectNodes
             sceneNode.setChild(objectList)
+            scene.catrobatXMLArchive = sceneNode
             sceneNodes.append(sceneNode)
         }
         let scenes = root[child: "scenes"]?.deepCopy() ?? CatrobatXMLNode(name: "scenes")
@@ -346,6 +347,7 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
         node.setChild(mergeLists(sprite.userLists, into: node[child: "userLists"],
                                  element: "userLists"))
         node.setChild(CatrobatScriptArchiveCodec.encodeUserDefinedBrickDefinitions(sprite.userDefinedBrickList))
+        sprite.catrobatXMLArchive = node
         return node
     }
 
