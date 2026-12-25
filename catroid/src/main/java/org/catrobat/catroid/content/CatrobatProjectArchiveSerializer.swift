@@ -161,12 +161,15 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
                                      element: "programMultiplayerVariableList"))
 
         let xml = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\" ?>\n" + root.xmlString()
+        let xmlData = Data(xml.utf8)
+        // Validate the complete document before replacing the last good archive.
+        _ = try CatrobatScriptArchiveCodec.parse(xmlData)
         let directory = project.directory
         try FileManager.default.createDirectory(at: directory,
                                                 withIntermediateDirectories: true)
         let temporaryURL = directory.appendingPathComponent("code.xml.tmp")
         let destinationURL = directory.appendingPathComponent("code.xml")
-        try Data(xml.utf8).write(to: temporaryURL, options: .atomic)
+        try xmlData.write(to: temporaryURL, options: .atomic)
         if FileManager.default.fileExists(atPath: destinationURL.path) {
             _ = try FileManager.default.replaceItemAt(destinationURL, withItemAt: temporaryURL)
         } else {
