@@ -180,15 +180,14 @@ public enum ProjectStore {
         let rootXML = staging.appendingPathComponent("code.xml")
         var candidates: [URL] = []
         if manager.fileExists(atPath: rootXML.path) { candidates.append(rootXML) }
-        let enumerator = manager.enumerator(at: staging,
-                                            includingPropertiesForKeys: [.isRegularFileKey],
-                                            options: [.skipsHiddenFiles])
-        for case let url as URL in enumerator ?? FileManager.default.enumerator(
-            at: staging, includingPropertiesForKeys: nil
-        ) ?? FileManager.default.contentsOfDirectory(at: staging, includingPropertiesForKeys: nil) as NSArray {
-            if url.lastPathComponent == "code.xml",
-               !candidates.contains(where: { $0.standardizedFileURL == url.standardizedFileURL }) {
-                candidates.append(url)
+        if let enumerator = manager.enumerator(at: staging,
+                                                includingPropertiesForKeys: [.isRegularFileKey],
+                                                options: [.skipsHiddenFiles]) {
+            while let url = enumerator.nextObject() as? URL {
+                if url.lastPathComponent == "code.xml",
+                   !candidates.contains(where: { $0.standardizedFileURL == url.standardizedFileURL }) {
+                    candidates.append(url)
+                }
             }
         }
         let validCandidates = candidates.filter { url in
