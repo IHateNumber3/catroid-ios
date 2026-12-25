@@ -677,11 +677,51 @@ public enum CatrobatScriptArchiveCodec {
                 name: "formula", attributes: [attributeName: attributeValue]
             )
             let encodedRoot = encodeFormulaElement(formula.getFormulaTree())
-            formulaNode.children = encodedRoot.children
+            mergeFormulaElementChildren(encodedRoot.children, into: formulaNode)
             formulaNode.text = encodedRoot.text
             if matchingFormula == nil { list.children.append(formulaNode) }
         }
         return list
+    }
+
+    /// Update known FormulaElement fields without discarding fields introduced by
+    /// newer Catrobat versions. Unknown children survive at every tree depth.
+    private static func mergeFormulaElementChildren(_ encodedChildren: [CatrobatXMLNode],
+                                                    into archived: CatrobatXMLNode) {
+        let knownNames: Set<String> = ["type", "value", "leftChild", "rightChild", "additionalChildren"]
+        let oldChildren = archived.children
+        let merged = encodedChildren.map { encoded in
+            let old = oldChildren.first { $0.name == encoded.name }
+            return mergeFormulaElementNode(encoded, archived: old)
+        }
+        let unknown = oldChildren.filter { !knownNames.contains($0.name) }.map { $0.deepCopy() }
+        archived.children = merged + unknown
+    }
+
+    private static func mergeFormulaElementNode(_ encoded: CatrobatXMLNode,
+                                                archived: CatrobatXMLNode?) -> CatrobatXMLNode {
+        let result = archived?.deepCopy() ?? CatrobatXMLNode(name: encoded.name)
+        result.name = encoded.name
+        result.text = encoded.text
+
+        if encoded.name == "additionalChildren" {
+            let oldChildren = result.children
+            result.children = encoded.children.enumerated().map { index, child in
+                let old = oldChildren.indices.contains(index) ? oldChildren[index] : nil
+                return mergeFormulaElementNode(child, archived: old)
+            }
+            return result
+        }
+
+        let knownNames: Set<String> = ["type", "value", "leftChild", "rightChild", "additionalChildren"]
+        let oldChildren = result.children
+        let merged = encoded.children.map { child in
+            let old = oldChildren.first { $0.name == child.name }
+            return mergeFormulaElementNode(child, archived: old)
+        }
+        let unknown = oldChildren.filter { !knownNames.contains($0.name) }.map { $0.deepCopy() }
+        result.children = merged + unknown
+        return result
     }
 
     private static func encodeFormulaElement(_ element: FormulaElement,
