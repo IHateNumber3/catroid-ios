@@ -158,9 +158,14 @@ public enum ProjectStore {
 
         let sourceDirectory = xmlURL.deletingLastPathComponent()
         try manager.moveItem(at: sourceDirectory, to: destination)
-        let project = try ProjectManager.serializer?.loadProject(destination)
-            ?? { throw ProjectError.loading("The Catrobat serializer is unavailable.") }()
+        guard let serializer = ProjectManager.serializer else {
+            throw ProjectError.loading("The Catrobat serializer is unavailable.")
+        }
+        let project = try serializer.loadProject(destination)
         project.directory = destination
+        // Keep the in-app name and storage directory aligned when resolving a name collision.
+        project.xmlHeader.projectName = destination.lastPathComponent
+        try serializer.saveProject(project)
         return project
     }
 
