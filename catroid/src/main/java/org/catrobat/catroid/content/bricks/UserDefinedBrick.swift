@@ -51,6 +51,16 @@ open class UserDefinedBrick: FormulaBrick {
 
     public func setCallingBrick(_ callingBrick: Bool) { isCallingBrick = callingBrick }
 
+    /// Restores the serialized definition and identity before its input formulas are decoded.
+    public func restoreArchiveData(_ dataList: [UserDefinedBrickData],
+                                   id: UUID?,
+                                   callingBrick: Bool) {
+        userDefinedBrickDataList = dataList
+        if let id = id { userDefinedBrickID = id }
+        isCallingBrick = callingBrick
+        if callingBrick { ensureInputFormulaFields() }
+    }
+
     /// В Java поля формул создаёт getView(); для не-UI контекстов — явно
     public func ensureInputFormulaFields() {
         for input in getUserDefinedBrickInputs() { addAllowedBrickField(input.inputFormulaField) }
