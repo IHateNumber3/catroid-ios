@@ -124,6 +124,27 @@ public enum ProjectStore {
             }
         }
 
+        // Reject archive bombs, symlinks and traversal paths before extraction.
+        let archive = try Archive(url: archiveURL, accessMode: .read)
+        var entryCount = 0
+        var totalUncompressedSize: UInt64 = 0
+        for entry in archive {
+            entryCount += 1
+            guard entryCount <= 20_000 else {
+                throw ProjectError.loading("The archive contains too many files.")
+            }
+            let normalizedPath = entry.path.replacingOccurrences(of: "\\", with: "/")
+            let components = normalizedPath.split(separator: "/", omittingEmptySubsequences: true)
+            guard !normalizedPath.hasPrefix("/"), !components.contains(".."),
+                  entry.type != .symlink else {
+                throw ProjectError.loading("The archive contains an unsafe file path.")
+            }
+            let (newSize, overflow) = totalUncompressedSize.addingReportingOverflow(entry.uncompressedSize)
+            guard !overflow, newSize <= 2_147_483_648 else {
+                throw ProjectError.loading("The uncompressed project archive is too large.")
+            }
+            totalUncompressedSize = newSize
+        }
         try manager.unzipItem(at: archiveURL, to: staging)
 
         let rootXML = staging.appendingPathComponent("code.xml")
