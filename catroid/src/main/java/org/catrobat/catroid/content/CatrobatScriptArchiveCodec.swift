@@ -211,10 +211,12 @@ public enum CatrobatScriptArchiveCodec {
         node.attributes["type"] = (script as? ArchivedScript)?.archivedTypeName
             ?? node.attributes["type"]
             ?? String(describing: type(of: script))
-        node.setText(String(script.posX), forChild: "posX")
-        node.setText(String(script.posY), forChild: "posY")
-        node.setText(String(script.commentedOut), forChild: "commentedOut")
+        // XStreamScriptConverter stores the script's position as XML attributes.
+        node.attributes["posX"] = String(script.posX)
+        node.attributes["posY"] = String(script.posY)
         node.setChild(CatrobatXMLNode(name: "brickList", children: script.brickList.map(encodeBrick)))
+        node.setText(String(script.commentedOut), forChild: "commentedOut")
+        node.setText(script.scriptId.uuidString, forChild: "scriptId")
         return node
     }
 
@@ -268,8 +270,13 @@ public enum CatrobatScriptArchiveCodec {
         let script = makeScript(typeName) ?? ArchivedScript()
         if let archived = script as? ArchivedScript { archived.archivedTypeName = typeName }
         script.catrobatXMLArchive = node
-        script.posX = Float(node[child: "posX"]?.text.trimmingCharacters(in: .whitespacesAndNewlines) ?? "0") ?? 0
-        script.posY = Float(node[child: "posY"]?.text.trimmingCharacters(in: .whitespacesAndNewlines) ?? "0") ?? 0
+        script.posX = Float((node.attributes["posX"] ?? node[child: "posX"]?.text ?? "0")
+            .trimmingCharacters(in: .whitespacesAndNewlines)) ?? 0
+        script.posY = Float((node.attributes["posY"] ?? node[child: "posY"]?.text ?? "0")
+            .trimmingCharacters(in: .whitespacesAndNewlines)) ?? 0
+        if let id = node[child: "scriptId"]?.text.flatMap(UUID.init(uuidString:)) {
+            script.scriptId = id
+        }
         let isCommentedOut = node[child: "commentedOut"]?.text.trimmingCharacters(in: .whitespacesAndNewlines)
         if let brickList = node[child: "brickList"] {
             for brickNode in brickList.children where brickNode.name == "brick" {
