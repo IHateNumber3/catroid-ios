@@ -3,6 +3,7 @@ import Foundation
 public final class WhenConditionScript: Script {
 
     public private(set) var formulaMap = ConcurrentFormulaHashMap()
+    public internal(set) var decodedArchiveFormulaFields: Set<FormulaField> = []
 
     public required init() {
         super.init()
