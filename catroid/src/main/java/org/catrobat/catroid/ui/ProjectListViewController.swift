@@ -200,7 +200,7 @@ extension ProjectListViewController: UIDocumentPickerDelegate {
             ProjectManager.shared.setCurrentProject(project)
             navigationController?.pushViewController(ProjectViewController(), animated: true)
         } catch {
-            showImportError(error)
+            showArchiveError(error)
         }
     }
 }
