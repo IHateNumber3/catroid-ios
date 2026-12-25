@@ -105,6 +105,11 @@ private final class CatrobatXMLTreeParser: NSObject, XMLParserDelegate {
         stack.last?.text += string
     }
 
+    func parser(_ parser: XMLParser, foundCDATA CDATABlock: Data) {
+        guard let string = String(data: CDATABlock, encoding: .utf8) else { return }
+        stack.last?.text += string
+    }
+
     func parser(_ parser: XMLParser, didEndElement elementName: String,
                 namespaceURI: String?, qualifiedName qName: String?) {
         if !stack.isEmpty { stack.removeLast() }
