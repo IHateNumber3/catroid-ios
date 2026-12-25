@@ -30,6 +30,11 @@ public final class GroupSprite: Sprite {
         getGroupItems().forEach { $0.setCollapsed(collapsed) }
     }
 
+    /// Archive restoration must not query ProjectManager's active scene.
+    public func restoreCollapsedState(_ collapsed: Bool) {
+        self.collapsed = collapsed
+    }
+
     public var numberOfItems: Int { return getGroupItems().count }
 
     public static func getSpritesFromGroup(withGroupName groupName: String, sprites: [Sprite]) -> [Sprite] {
