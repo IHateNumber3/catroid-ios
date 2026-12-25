@@ -189,6 +189,18 @@ public enum CatrobatScriptArchiveCodec {
         for script in decodeScriptList(from: objectNode) { sprite.addScript(script) }
     }
 
+    public static func restoreUserDefinedBrickDefinitions(on sprite: Sprite,
+                                                             from objectNode: CatrobatXMLNode) {
+        guard let list = objectNode[child: "userDefinedBrickList"] else { return }
+        for node in list.children where node.name == "brick" {
+            sprite.addUserDefinedBrick(decodeBrick(node))
+        }
+    }
+
+    public static func encodeUserDefinedBrickDefinitions(_ bricks: [Brick]) -> CatrobatXMLNode {
+        return CatrobatXMLNode(name: "userDefinedBrickList", children: bricks.map(encodeBrick))
+    }
+
     public static func encodeScriptList(_ scripts: [Script]) -> CatrobatXMLNode {
         return CatrobatXMLNode(name: "scriptList", children: scripts.map(encodeScript))
     }
