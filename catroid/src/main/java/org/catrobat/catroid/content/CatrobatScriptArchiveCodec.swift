@@ -204,8 +204,18 @@ public enum CatrobatScriptArchiveCodec {
         }
     }
 
-    public static func encodeUserDefinedBrickDefinitions(_ bricks: [Brick]) -> CatrobatXMLNode {
-        return CatrobatXMLNode(name: "userDefinedBrickList", children: bricks.map(encodeBrick))
+    public static func encodeUserDefinedBrickDefinitions(_ bricks: [Brick],
+                                                              archived: CatrobatXMLNode? = nil) -> CatrobatXMLNode {
+        let encoded = bricks.map(encodeBrick)
+        // Definitions whose class is not implemented on iOS are not added to
+        // Sprite.userDefinedBrickList during decoding. Keep those raw entries,
+        // but do not resurrect a supported definition that the user deleted.
+        let knownDefinitionTypes: Set<String> = ["UserDefinedBrick", "UserDefinedReceiverBrick"]
+        let unported = archived?.children.filter { child in
+            guard child.name == "brick" else { return false }
+            return !knownDefinitionTypes.contains(child.attributes["type"] ?? "")
+        }.map { $0.deepCopy() } ?? []
+        return CatrobatXMLNode(name: "userDefinedBrickList", children: encoded + unported)
     }
 
     public static func encodeScriptList(_ scripts: [Script]) -> CatrobatXMLNode {
