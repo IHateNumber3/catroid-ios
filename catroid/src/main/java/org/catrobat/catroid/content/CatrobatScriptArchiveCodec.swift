@@ -215,6 +215,28 @@ public enum CatrobatScriptArchiveCodec {
         if let base = archived {
             node.setText(String(base.isCommentedOut), forChild: "commentedOut")
         }
+        if let userBrick = brick as? UserDefinedBrick {
+            let oldData = node[child: "userDefinedBrickDataList"]
+            var dataNodes = userBrick.userDefinedBrickDataList.map { item -> CatrobatXMLNode in
+                if let input = item as? UserDefinedBrickInput {
+                    return CatrobatXMLNode(name: "userDefinedBrickInput", children: [
+                        CatrobatXMLNode(name: "input", text: input.inputName.input),
+                        CatrobatXMLNode(name: "initialIndex", text: String(input.initialIndex))
+                    ])
+                }
+                if let label = item as? UserDefinedBrickLabel {
+                    return CatrobatXMLNode(name: "userDefinedBrickLabel", children: [
+                        CatrobatXMLNode(name: "label", text: label.label)
+                    ])
+                }
+                return CatrobatXMLNode(name: "unknownUserDefinedBrickData")
+            }
+            let knownNames: Set<String> = ["userDefinedBrickInput", "userDefinedBrickLabel"]
+            dataNodes.append(contentsOf: oldData?.children.filter { !knownNames.contains($0.name) }.map { $0.deepCopy() } ?? [])
+            node.setChild(CatrobatXMLNode(name: "userDefinedBrickDataList", children: dataNodes))
+            node.setText(userBrick.userDefinedBrickID.uuidString, forChild: "userDefinedBrickID")
+            node.setText(String(userBrick.isCallingBrick), forChild: "callingBrick")
+        }
         if let formulaBrick = brick as? FormulaBrick {
             node.setChild(encodeFormulaList(formulaBrick, archived: node[child: "formulaList"],
                                             preserveUnparsed: archived?.catrobatXMLArchive != nil))
@@ -261,6 +283,27 @@ public enum CatrobatScriptArchiveCodec {
         base.catrobatXMLArchive = node
         if let value = node[child: "commentedOut"]?.text.trimmingCharacters(in: .whitespacesAndNewlines) {
             base.setCommentedOut(value == "true" || value == "1")
+        }
+        if let userBrick = brick as? UserDefinedBrick {
+            var dataList: [UserDefinedBrickData] = []
+            if let archivedData = node[child: "userDefinedBrickDataList"] {
+                for item in archivedData.children {
+                    switch item.name {
+                    case "userDefinedBrickInput":
+                        let input = UserDefinedBrickInput(item[child: "input"]?.text ?? "")
+                        input.initialIndex = Int(item[child: "initialIndex"]?.text ?? "") ?? -1
+                        dataList.append(input)
+                    case "userDefinedBrickLabel":
+                        dataList.append(UserDefinedBrickLabel(item[child: "label"]?.text ?? ""))
+                    default:
+                        continue
+                    }
+                }
+            }
+            let id = node[child: "userDefinedBrickID"]?.text.flatMap(UUID.init(uuidString:))
+            let calling = node[child: "callingBrick"]?.text.trimmingCharacters(in: .whitespacesAndNewlines)
+            userBrick.restoreArchiveData(dataList, id: id,
+                                         callingBrick: calling == "true" || calling == "1")
         }
         if let formulaBrick = brick as? FormulaBrick {
             decodeFormulaList(node[child: "formulaList"], into: formulaBrick)
