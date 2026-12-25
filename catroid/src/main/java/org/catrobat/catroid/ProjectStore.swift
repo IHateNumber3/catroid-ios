@@ -183,7 +183,8 @@ public enum ProjectStore {
             }
             let normalizedPath = entry.path.replacingOccurrences(of: "\\", with: "/")
             let components = normalizedPath.split(separator: "/", omittingEmptySubsequences: true)
-            let canonicalPath = components.joined(separator: "/")
+                .filter { $0 != "." }
+            let canonicalPath = components.joined(separator: "/").lowercased()
             guard !normalizedPath.hasPrefix("/"), !components.contains(".."),
                   !canonicalPath.isEmpty, seenEntryPaths.insert(canonicalPath).inserted,
                   entry.type != .symlink else {
