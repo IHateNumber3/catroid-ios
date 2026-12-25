@@ -186,7 +186,16 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
     }
 
     private func decodeSprite(_ node: CatrobatXMLNode, scene: Scene) -> Sprite {
-        let sprite = Sprite(name: node.attributes["name"] ?? "")
+        let archivedClass = (node.attributes["class"] ?? node.attributes["type"] ?? "").lowercased()
+        let name = node.attributes["name"] ?? ""
+        let sprite: Sprite
+        if archivedClass.contains("groupsprite") {
+            sprite = GroupSprite(name: name)
+        } else if archivedClass.contains("groupitemsprite") {
+            sprite = GroupItemSprite(name: name)
+        } else {
+            sprite = Sprite(name: name)
+        }
         sprite.catrobatXMLArchive = node
 
         let imageDirectory = scene.directory.appendingPathComponent("images", isDirectory: true)
@@ -222,6 +231,11 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
             for item in lists.children where item.name == "userList" {
                 sprite.addUserList(decodeUserList(item))
             }
+        }
+        if let group = sprite as? GroupSprite {
+            group.setCollapsed(bool(node[child: "collapsed"]?.text))
+        } else if let groupItem = sprite as? GroupItemSprite {
+            groupItem.setCollapsed(bool(node[child: "collapsed"]?.text))
         }
         sprite.restoreCatrobatScripts(from: node)
         return sprite
