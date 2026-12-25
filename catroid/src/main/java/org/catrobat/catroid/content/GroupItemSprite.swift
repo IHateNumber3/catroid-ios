@@ -13,4 +13,8 @@ public final class GroupItemSprite: Sprite {
     public func setCollapsed(_ collapsed: Bool) {
         self.collapsed = collapsed
     }
+
+    public func restoreCollapsedState(_ collapsed: Bool) {
+        self.collapsed = collapsed
+    }
 }
