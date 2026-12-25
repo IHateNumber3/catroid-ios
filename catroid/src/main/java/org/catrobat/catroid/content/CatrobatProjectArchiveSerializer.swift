@@ -54,6 +54,9 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
                         sprites.append(sprite)
                     }
                     scene.setSpriteList(sprites)
+                    // Language versions before 0.999 stored per-object variables
+                    // and lists in a scene-level legacy data container.
+                    restoreLegacySpriteData(sceneNode[child: "data"], sprites: sprites)
                     for sprite in sprites {
                         for script in sprite.scriptList {
                             (script as? WhenBounceOffScript)?.updateSpriteToCollideWith(scene: scene)
