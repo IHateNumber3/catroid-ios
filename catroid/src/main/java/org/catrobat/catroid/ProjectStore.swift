@@ -127,6 +127,7 @@ public enum ProjectStore {
         let archive = try Archive(url: archiveURL, accessMode: .read)
         var entryCount = 0
         var totalUncompressedSize: UInt64 = 0
+        var seenEntryPaths = Set<String>()
         for entry in archive {
             entryCount += 1
             guard entryCount <= 20_000 else {
@@ -134,7 +135,9 @@ public enum ProjectStore {
             }
             let normalizedPath = entry.path.replacingOccurrences(of: "\\", with: "/")
             let components = normalizedPath.split(separator: "/", omittingEmptySubsequences: true)
+            let canonicalPath = components.joined(separator: "/")
             guard !normalizedPath.hasPrefix("/"), !components.contains(".."),
+                  !canonicalPath.isEmpty, seenEntryPaths.insert(canonicalPath).inserted,
                   entry.type != .symlink else {
                 throw ProjectError.loading("The archive contains an unsafe file path.")
             }
@@ -209,6 +212,7 @@ public enum ProjectStore {
         guard let serializer = ProjectManager.serializer else {
             throw ProjectError.loading("The Catrobat serializer is unavailable.")
         }
+        let previousProject = ProjectManager.shared.currentProject
         do {
             try ProjectManager.shared.loadProject(destination)
             guard let project = ProjectManager.shared.currentProject else {
@@ -220,6 +224,7 @@ public enum ProjectStore {
             try serializer.saveProject(project)
             return project
         } catch {
+            ProjectManager.shared.setCurrentProject(previousProject)
             try? manager.removeItem(at: destination)
             throw error
         }
