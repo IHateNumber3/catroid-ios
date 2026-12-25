@@ -161,12 +161,17 @@ public enum ProjectStore {
         guard let serializer = ProjectManager.serializer else {
             throw ProjectError.loading("The Catrobat serializer is unavailable.")
         }
-        let project = try serializer.loadProject(destination)
-        project.directory = destination
-        // Keep the in-app name and storage directory aligned when resolving a name collision.
-        project.xmlHeader.projectName = destination.lastPathComponent
-        try serializer.saveProject(project)
-        return project
+        do {
+            let project = try serializer.loadProject(destination)
+            project.directory = destination
+            // Keep the in-app name and storage directory aligned when resolving a name collision.
+            project.xmlHeader.projectName = destination.lastPathComponent
+            try serializer.saveProject(project)
+            return project
+        } catch {
+            try? manager.removeItem(at: destination)
+            throw error
+        }
     }
 
     /// Exports the current in-memory project, including edits not yet saved to disk.
