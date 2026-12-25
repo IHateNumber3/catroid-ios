@@ -136,6 +136,24 @@ public enum ProjectStore {
                       scripts.children.filter({ $0.name == "script" }).count == sprite.scriptList.count else {
                     throw ProjectError.loading("The saved object did not retain its scripts.")
                 }
+                let imageDirectory = scene.directory.appendingPathComponent(Constants.imageDirectoryName)
+                let soundDirectory = scene.directory.appendingPathComponent(Constants.soundDirectoryName)
+                for look in objectNode[child: "lookList"]?.children ?? [] where look.name == "look" {
+                    guard let fileName = look.attributes["fileName"],
+                          imageDirectory.appendingPathComponent(fileName).standardizedFileURL.path
+                            .hasPrefix(imageDirectory.standardizedFileURL.path + "/"),
+                          FileManager.default.fileExists(atPath: imageDirectory.appendingPathComponent(fileName).path) else {
+                        throw ProjectError.loading("A saved look is missing its media file.")
+                    }
+                }
+                for sound in objectNode[child: "soundList"]?.children ?? [] where sound.name == "sound" {
+                    guard let fileName = sound.attributes["fileName"],
+                          soundDirectory.appendingPathComponent(fileName).standardizedFileURL.path
+                            .hasPrefix(soundDirectory.standardizedFileURL.path + "/"),
+                          FileManager.default.fileExists(atPath: soundDirectory.appendingPathComponent(fileName).path) else {
+                        throw ProjectError.loading("A saved sound is missing its media file.")
+                    }
+                }
             }
         }
     }
