@@ -216,7 +216,6 @@ public enum CatrobatScriptArchiveCodec {
         node.attributes["posY"] = String(script.posY)
         node.setChild(CatrobatXMLNode(name: "brickList", children: script.brickList.map(encodeBrick)))
         node.setText(String(script.commentedOut), forChild: "commentedOut")
-        node.setText(script.scriptId.uuidString, forChild: "scriptId")
         if let broadcast = script as? BroadcastScript {
             node.setText(broadcast.broadcastMessage ?? "", forChild: "receivedMessage")
         }
@@ -370,9 +369,6 @@ public enum CatrobatScriptArchiveCodec {
             .trimmingCharacters(in: .whitespacesAndNewlines)) ?? 0
         script.posY = Float((node.attributes["posY"] ?? node[child: "posY"]?.text ?? "0")
             .trimmingCharacters(in: .whitespacesAndNewlines)) ?? 0
-        if let id = node[child: "scriptId"]?.text.flatMap(UUID.init(uuidString:)) {
-            script.scriptId = id
-        }
         if let broadcast = script as? BroadcastScript {
             broadcast.broadcastMessage = node[child: "receivedMessage"]?.text
         }
