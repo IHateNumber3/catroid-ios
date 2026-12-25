@@ -1,4 +1,8 @@
 name: Catroid
+packages:
+  ZIPFoundation:
+    url: https://github.com/weichsel/ZIPFoundation.git
+    from: 0.9.21
 options:
   bundleIdPrefix: org.catrobat
   deploymentTarget:
@@ -22,6 +26,8 @@ targets:
   Catroid:
     type: application
     platform: iOS
+    dependencies:
+      - package: ZIPFoundation
     sources:
       # Explicit Swift entry point. Keep this file in the application target.
       - path: ios/App/main.swift
