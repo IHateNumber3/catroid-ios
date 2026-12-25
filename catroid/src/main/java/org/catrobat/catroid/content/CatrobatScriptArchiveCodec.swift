@@ -281,12 +281,14 @@ public enum CatrobatScriptArchiveCodec {
                 if let input = item as? UserDefinedBrickInput {
                     return CatrobatXMLNode(name: "userDefinedBrickInput", children: [
                         CatrobatXMLNode(name: "input", text: input.inputName.input),
+                        CatrobatXMLNode(name: "type", text: "INPUT"),
                         CatrobatXMLNode(name: "initialIndex", text: String(input.initialIndex))
                     ])
                 }
                 if let label = item as? UserDefinedBrickLabel {
                     return CatrobatXMLNode(name: "userDefinedBrickLabel", children: [
-                        CatrobatXMLNode(name: "label", text: label.label)
+                        CatrobatXMLNode(name: "label", text: label.label),
+                        CatrobatXMLNode(name: "type", text: "LABEL")
                     ])
                 }
                 return CatrobatXMLNode(name: "unknownUserDefinedBrickData")
