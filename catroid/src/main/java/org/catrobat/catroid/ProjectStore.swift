@@ -102,7 +102,8 @@ public enum ProjectStore {
         }
 
         do {
-            let project = try serializer.loadProject(directory)
+            try ProjectManager.shared.loadProject(directory)
+            guard let project = ProjectManager.shared.currentProject else { return nil }
             project.directory = directory
             return project
         } catch {
@@ -211,7 +212,10 @@ public enum ProjectStore {
             throw ProjectError.loading("The Catrobat serializer is unavailable.")
         }
         do {
-            let project = try serializer.loadProject(destination)
+            try ProjectManager.shared.loadProject(destination)
+            guard let project = ProjectManager.shared.currentProject else {
+                throw ProjectError.loading("The imported project could not be initialized.")
+            }
             project.directory = destination
             // Keep the in-app name and storage directory aligned when resolving a name collision.
             project.xmlHeader.projectName = destination.lastPathComponent
