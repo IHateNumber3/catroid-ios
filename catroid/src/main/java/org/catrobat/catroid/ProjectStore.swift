@@ -122,15 +122,20 @@ public enum ProjectStore {
             throw ProjectError.loading("The saved project did not retain all scenes.")
         }
         for (sceneNode, scene) in zip(sceneNodes, project.sceneList) {
-            guard let objects = sceneNode[child: "objectList"] else {
-                throw ProjectError.loading("The saved scene is missing its object list.")
+            guard sceneNode[child: "name"]?.text == scene.name,
+                  let objects = sceneNode[child: "objectList"] else {
+                throw ProjectError.loading("The saved scene is missing its name or object list.")
             }
             let objectNodes = objects.children.filter { $0.name == "object" }
             guard objectNodes.count == scene.spriteList.count else {
                 throw ProjectError.loading("The saved scene did not retain all objects.")
             }
-            for objectNode in objectNodes where objectNode[child: "scriptList"] == nil {
-                throw ProjectError.loading("A saved object is missing its script list.")
+            for (objectNode, sprite) in zip(objectNodes, scene.spriteList) {
+                guard objectNode.attributes["name"] == sprite.name,
+                      let scripts = objectNode[child: "scriptList"],
+                      scripts.children.filter({ $0.name == "script" }).count == sprite.scriptList.count else {
+                    throw ProjectError.loading("The saved object did not retain its scripts.")
+                }
             }
         }
     }
