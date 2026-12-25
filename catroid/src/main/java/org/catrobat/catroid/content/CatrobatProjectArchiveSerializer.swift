@@ -410,12 +410,19 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
     }
 
     private func persistDeviceData(for project: Project) {
+        let scriptInputs = project.sceneList.flatMap { scene in
+            scene.spriteList.flatMap { sprite in
+                sprite.scriptList.compactMap { $0 as? UserDefinedScript }
+                    .flatMap { $0.userDefinedBrickInputs }
+            }
+        }
         let variableAccessor = DeviceUserDataAccessor(
             project.directory, fileName: Constants.deviceVariableJsonFileName
         )
         var variableValues = variableAccessor.readDictionary()
         let variables = project.userVariables + project.multiplayerVariables
             + project.sceneList.flatMap { $0.spriteList.flatMap { $0.userVariables } }
+            + scriptInputs.compactMap { $0 as? UserVariable }
         for variable in variables {
             variableValues[variable.deviceValueKey.uuidString.lowercased()] = variable.value
         }
@@ -427,6 +434,7 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
         var listValues = listAccessor.readDictionary()
         let lists = project.userLists
             + project.sceneList.flatMap { $0.spriteList.flatMap { $0.userLists } }
+            + scriptInputs.compactMap { $0 as? UserList }
         for list in lists {
             listValues[list.deviceListKey.uuidString.lowercased()] = list.value
         }
