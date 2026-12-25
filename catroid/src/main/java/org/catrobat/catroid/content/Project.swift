@@ -72,8 +72,15 @@ public final class Project {
     // MARK: - Scenes
 
     public func getSceneNames() -> [String] { return sceneList.map { $0.name } }
-    public func addScene(_ scene: Scene) { sceneList.append(scene) }
-    public func removeScene(_ scene: Scene) { sceneList.removeAll { $0 === scene } }
+    public func addScene(_ scene: Scene) {
+        guard !sceneList.contains(where: { $0 === scene }) else { return }
+        scene.setProject(self)
+        sceneList.append(scene)
+    }
+    public func removeScene(_ scene: Scene) {
+        sceneList.removeAll { $0 === scene }
+        if scene.project === self { scene.setProject(nil) }
+    }
     public func hasScene() -> Bool { return !sceneList.isEmpty }
     public var defaultScene: Scene { return sceneList[0] }
     public func getSceneByName(_ name: String) -> Scene? { return sceneList.first { $0.name == name } }
