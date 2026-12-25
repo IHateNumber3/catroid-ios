@@ -82,6 +82,7 @@ open class Sprite: Nameable, Hashable {
 
     public func setLookList(_ list: [LookData]) { lookList = list }
     public func setSoundList(_ list: [SoundInfo]) { soundList = list }
+    public func setNfcTagList(_ list: [NfcTagData]) { nfcTagList = list }
 
     // MARK: - Hashable (== по имени)
 
