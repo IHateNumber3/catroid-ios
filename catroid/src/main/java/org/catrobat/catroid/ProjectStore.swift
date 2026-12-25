@@ -154,8 +154,8 @@ public enum ProjectStore {
             let entryPath = entry.path
             let components = entryPath.split(separator: "/", omittingEmptySubsequences: false)
             guard !entryPath.hasPrefix("/"),
-                  !entryPath.contains("\\\\"),
-                  !entryPath.contains("\\0"),
+                  !entryPath.contains("\\"),
+                  !entryPath.contains("\0"),
                   !components.contains("..") else {
                 throw ProjectError.loading("The archive contains an unsafe file path.")
             }
