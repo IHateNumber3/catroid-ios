@@ -294,8 +294,8 @@ public enum CatrobatScriptArchiveCodec {
     }
 
     private static func decodeFormula(_ node: CatrobatXMLNode) -> Formula? {
-        guard let treeNode = node[child: "formulaTree"] ?? Optional(node),
-              let root = decodeFormulaElement(treeNode) else { return nil }
+        let treeNode = node[child: "formulaTree"] ?? node
+        guard let root = decodeFormulaElement(treeNode) else { return nil }
         return Formula(root)
     }
 
@@ -427,7 +427,6 @@ public enum CatrobatScriptArchiveCodec {
         case "SetMassBrick": return SetMassBrick()
         case "SetTempoBrick": return SetTempoBrick()
         case "ChangeTempoByNBrick": return ChangeTempoByNBrick()
-        case "SetRotationStyleBrick": return SetRotationStyleBrick()
         case "ResetTimerBrick": return ResetTimerBrick()
         case "StopAllSoundsBrick": return StopAllSoundsBrick()
         case "SpeakBrick": return SpeakBrick()
@@ -436,14 +435,13 @@ public enum CatrobatScriptArchiveCodec {
         case "ThinkForBubbleBrick": return ThinkForBubbleBrick()
         case "SetVolumeToBrick": return SetVolumeToBrick()
         case "ChangeVolumeByNBrick": return ChangeVolumeByNBrick()
-        case "SetBrightnessBrick": return SetBrightnessBrick()
+
         case "ChangeBrightnessByNBrick": return ChangeBrightnessByNBrick()
         case "SetTransparencyBrick": return SetTransparencyBrick()
         case "ChangeTransparencyByNBrick": return ChangeTransparencyByNBrick()
         case "SetColorBrick": return SetColorBrick()
         case "ChangeColorByNBrick": return ChangeColorByNBrick()
         case "PointInDirectionBrick": return PointInDirectionBrick()
-        case "PointToBrick": return PointToBrick()
         case "TurnLeftSpeedBrick": return TurnLeftSpeedBrick()
         case "TurnRightSpeedBrick": return TurnRightSpeedBrick()
         case "IfOnEdgeBounceBrick": return IfOnEdgeBounceBrick()
