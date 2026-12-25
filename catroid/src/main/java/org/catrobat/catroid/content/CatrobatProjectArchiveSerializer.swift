@@ -377,8 +377,15 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
             project.directory, fileName: Constants.deviceListJsonFileName
         ).readDictionary()
 
+        let scriptInputs = project.sceneList.flatMap { scene in
+            scene.spriteList.flatMap { sprite in
+                sprite.scriptList.compactMap { $0 as? UserDefinedScript }
+                    .flatMap { $0.userDefinedBrickInputs }
+            }
+        }
         let variables = project.userVariables + project.multiplayerVariables
             + project.sceneList.flatMap { $0.spriteList.flatMap { $0.userVariables } }
+            + scriptInputs.compactMap { $0 as? UserVariable }
         for variable in variables {
             if let value = variableValues[variable.deviceValueKey.uuidString.lowercased()]
                 ?? variableValues[variable.deviceValueKey.uuidString] {
@@ -390,6 +397,7 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
 
         let lists = project.userLists
             + project.sceneList.flatMap { $0.spriteList.flatMap { $0.userLists } }
+            + scriptInputs.compactMap { $0 as? UserList }
         for list in lists {
             let key = list.deviceListKey.uuidString
             let stored = listValues[key.lowercased()] ?? listValues[key]
