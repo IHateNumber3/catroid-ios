@@ -233,8 +233,9 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
                       !fileName.isEmpty else { return nil }
                 let file = soundDirectory.appendingPathComponent(fileName)
                 guard FileManager.default.fileExists(atPath: file.path) else { return nil }
+                let ext = file.pathExtension.lowercased()
                 return SoundInfo(name: item.attributes["name"] ?? item[child: "name"]?.text ?? fileName,
-                                 file: file)
+                                 file: file, midiFile: ext == "mid" || ext == "midi")
             }
             sprite.setSoundList(values)
         }
@@ -270,9 +271,6 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
             ?? CatrobatXMLNode(name: "object", attributes: ["name": sprite.name])
         node.name = "object"
         node.attributes["name"] = sprite.name
-        node.setChild(CatrobatScriptArchiveCodec.encodeScriptList(sprite.scriptList))
-        node.setChild(CatrobatScriptArchiveCodec.encodeUserDefinedBrickDefinitions(sprite.userDefinedBrickList))
-
         let imageDirectory = scene.directory.appendingPathComponent("images", isDirectory: true)
         let soundDirectory = scene.directory.appendingPathComponent("sounds", isDirectory: true)
         try? FileManager.default.createDirectory(at: imageDirectory, withIntermediateDirectories: true)
@@ -307,6 +305,8 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
             return archived
         }
         node.setChild(CatrobatXMLNode(name: "soundList", children: soundNodes))
+        // Preserve XStream's Sprite field order for newly created objects.
+        node.setChild(CatrobatScriptArchiveCodec.encodeScriptList(sprite.scriptList))
         let oldTags = node[child: "nfcTagList"]
         let tagNodes = sprite.nfcTagList.map { tag -> CatrobatXMLNode in
             let archived = oldTags?.children.first {
@@ -322,6 +322,7 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
                                      element: "userVariables"))
         node.setChild(mergeLists(sprite.userLists, into: node[child: "userLists"],
                                  element: "userLists"))
+        node.setChild(CatrobatScriptArchiveCodec.encodeUserDefinedBrickDefinitions(sprite.userDefinedBrickList))
         return node
     }
 
