@@ -216,7 +216,8 @@ public enum CatrobatScriptArchiveCodec {
             node.setText(String(base.isCommentedOut), forChild: "commentedOut")
         }
         if let formulaBrick = brick as? FormulaBrick {
-            node.setChild(encodeFormulaList(formulaBrick, archived: node[child: "formulaList"]))
+            node.setChild(encodeFormulaList(formulaBrick, archived: node[child: "formulaList"],
+                                            preserveUnparsed: archived?.catrobatXMLArchive != nil))
         }
         if let composite = brick as? CompositeBrick {
             node.setChild(CatrobatXMLNode(name: "nestedBricks", children: composite.nestedBricks.map(encodeBrick)))
@@ -288,6 +289,7 @@ public enum CatrobatScriptArchiveCodec {
                   brick.formulaMap.containsKey(field),
                   let formula = decodeFormula(formulaNode) else { continue }
             brick.formulaMap.replace(field, formula)
+            brick.decodedArchiveFormulaFields.insert(field)
         }
     }
 
@@ -346,7 +348,8 @@ public enum CatrobatScriptArchiveCodec {
     }
 
     private static func encodeFormulaList(_ brick: FormulaBrick,
-                                          archived: CatrobatXMLNode?) -> CatrobatXMLNode {
+                                          archived: CatrobatXMLNode?,
+                                          preserveUnparsed: Bool) -> CatrobatXMLNode {
         let list = archived?.deepCopy() ?? CatrobatXMLNode(name: "formulaList")
         for key in brick.formulaMap.keys {
             guard let field = key as? BrickField,
@@ -354,13 +357,22 @@ public enum CatrobatScriptArchiveCodec {
             let matchingFormula = list.children.first {
                 $0.name == "formula" && $0.attributes["category"] == field.rawValue
             }
+
+            // If an archived field could not be decoded, leave its original XML
+            // untouched instead of replacing it with the constructor's zero default.
+            if preserveUnparsed && !brick.decodedArchiveFormulaFields.contains(field) {
+                continue
+            }
+
             let formulaNode = matchingFormula ?? CatrobatXMLNode(
                 name: "formula", attributes: ["category": field.rawValue]
             )
             let encodedRoot = encodeFormulaElement(formula.getFormulaTree())
             formulaNode.children = encodedRoot.children
             formulaNode.text = encodedRoot.text
-            if matchingFormula == nil { list.children.append(formulaNode) }
+            if matchingFormula == nil && !preserveUnparsed {
+                list.children.append(formulaNode)
+            }
         }
         return list
     }
