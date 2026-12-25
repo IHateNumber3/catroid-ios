@@ -523,6 +523,16 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
             }
             try manager.copyItem(at: source, to: destination)
         }
+        for fileName in [Constants.screenshotAutomaticFileName, Constants.screenshotManualFileName] {
+            let source = projectDirectory.appendingPathComponent(fileName)
+            guard manager.fileExists(atPath: source.path) else { continue }
+            try manager.createDirectory(at: sceneDirectory, withIntermediateDirectories: true)
+            let destination = sceneDirectory.appendingPathComponent(fileName)
+            if manager.fileExists(atPath: destination.path) {
+                try manager.removeItem(at: destination)
+            }
+            try manager.copyItem(at: source, to: destination)
+        }
     }
 
     private func restoreLegacySpriteData(_ data: CatrobatXMLNode?, sprites: [Sprite]) {
