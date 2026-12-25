@@ -54,6 +54,12 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
                         sprites.append(sprite)
                     }
                     scene.setSpriteList(sprites)
+                    // Resolve bounce targets only after every object in this scene exists.
+                    for sprite in sprites {
+                        for script in sprite.scriptList {
+                            (script as? WhenBounceOffScript)?.updateSpriteToCollideWith(scene: scene)
+                        }
+                    }
                 }
                 project.addScene(scene)
             }
