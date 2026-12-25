@@ -6,6 +6,11 @@ public final class UserDefinedScript: Script {
     public var userDefinedBrickInputs: [Any] = []
     public var screenRefresh: Bool = true
 
+    public func restoreArchiveMetadata(id: UUID?, screenRefresh: Bool) {
+        if let id = id { userDefinedBrickID = id }
+        self.screenRefresh = screenRefresh
+    }
+
     public convenience init(userDefinedBrickID: UUID) {
         self.init()
         self.userDefinedBrickID = userDefinedBrickID
