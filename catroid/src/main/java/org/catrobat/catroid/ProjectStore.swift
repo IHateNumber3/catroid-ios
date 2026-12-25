@@ -145,7 +145,35 @@ public enum ProjectStore {
             }
             totalUncompressedSize = newSize
         }
-        try manager.unzipItem(at: archiveURL, to: staging)
+        guard let archive = Archive(url: archiveURL, accessMode: .read) else {
+            throw ProjectError.loading("The selected file is not a readable ZIP archive.")
+        }
+        let stagingPath = staging.standardizedFileURL.path
+        let stagingPrefix = stagingPath.hasSuffix("/") ? stagingPath : stagingPath + "/"
+        for entry in archive {
+            let entryPath = entry.path
+            let components = entryPath.split(separator: "/", omittingEmptySubsequences: false)
+            guard !entryPath.hasPrefix("/"),
+                  !entryPath.contains("\\\\"),
+                  !entryPath.contains("\\0"),
+                  !components.contains("..") else {
+                throw ProjectError.loading("The archive contains an unsafe file path.")
+            }
+            guard entry.type != .symlink else {
+                throw ProjectError.loading("The archive contains a symbolic link.")
+            }
+            let target = staging.appendingPathComponent(entryPath).standardizedFileURL
+            guard target.path.hasPrefix(stagingPrefix) else {
+                throw ProjectError.loading("The archive entry escapes the import folder.")
+            }
+            if entry.type == .directory {
+                try manager.createDirectory(at: target, withIntermediateDirectories: true)
+            } else {
+                try manager.createDirectory(at: target.deletingLastPathComponent(),
+                                            withIntermediateDirectories: true)
+                try archive.extract(entry, to: target)
+            }
+        }
 
         let rootXML = staging.appendingPathComponent("code.xml")
         let xmlURL: URL
