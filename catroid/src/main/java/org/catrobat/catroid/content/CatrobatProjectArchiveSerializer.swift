@@ -231,8 +231,10 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
                       !fileName.isEmpty else { return nil }
                 let file = imageDirectory.appendingPathComponent(fileName)
                 guard FileManager.default.fileExists(atPath: file.path) else { return nil }
-                return LookData(name: item.attributes["name"] ?? item[child: "name"]?.text ?? fileName,
-                                file: file)
+                let look = LookData(name: item.attributes["name"] ?? item[child: "name"]?.text ?? fileName,
+                                    file: file)
+                look.isWebRequest = bool(item[child: "isWebRequest"]?.text)
+                return look
             }
             sprite.setLookList(values)
             if let firstLook = values.first {
@@ -246,8 +248,9 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
                 let file = soundDirectory.appendingPathComponent(fileName)
                 guard FileManager.default.fileExists(atPath: file.path) else { return nil }
                 let ext = file.pathExtension.lowercased()
+                let midi = item[child: "midiFile"]?.text.map(bool) ?? (ext == "mid" || ext == "midi")
                 return SoundInfo(name: item.attributes["name"] ?? item[child: "name"]?.text ?? fileName,
-                                 file: file, midiFile: ext == "mid" || ext == "midi")
+                                 file: file, midiFile: midi)
             }
             sprite.setSoundList(values)
         }
@@ -300,6 +303,7 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
             }?.deepCopy() ?? CatrobatXMLNode(name: "look")
             archived.attributes["name"] = look.name
             archived.attributes["fileName"] = fileName
+            archived.setText(String(look.isWebRequest), forChild: "isWebRequest")
             return archived
         }
         node.setChild(CatrobatXMLNode(name: "lookList", children: lookNodes))
@@ -315,6 +319,7 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
             }?.deepCopy() ?? CatrobatXMLNode(name: "sound")
             archived.attributes["name"] = sound.name
             archived.attributes["fileName"] = fileName
+            archived.setText(String(sound.isMidiFile), forChild: "midiFile")
             return archived
         }
         node.setChild(CatrobatXMLNode(name: "soundList", children: soundNodes))
