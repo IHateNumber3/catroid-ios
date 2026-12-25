@@ -352,12 +352,18 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
     private func decodeVariable(_ node: CatrobatXMLNode) -> UserVariable {
         let variable = UserVariable(name: node[child: "name"]?.text ?? "")
         variable.initialIndex = Int(node[child: "initialIndex"]?.text ?? "") ?? -1
+        if let key = node[child: "deviceValueKey"]?.text.flatMap(UUID.init(uuidString:)) {
+            variable.setDeviceValueKey(key)
+        }
         return variable
     }
 
     private func decodeUserList(_ node: CatrobatXMLNode) -> UserList {
         let list = UserList(name: node[child: "name"]?.text ?? "")
         list.initialIndex = Int(node[child: "initialIndex"]?.text ?? "") ?? -1
+        if let key = node[child: "deviceListKey"]?.text.flatMap(UUID.init(uuidString:)) {
+            list.setDeviceListKey(key)
+        }
         return list
     }
 
@@ -371,6 +377,7 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
                 ?? CatrobatXMLNode(name: "userVariable")
             node.setText(variable.name, forChild: "name")
             node.setText(String(variable.initialIndex), forChild: "initialIndex")
+            node.setText(variable.deviceValueKey.uuidString, forChild: "deviceValueKey")
             return node
         }
         list.children = list.children.filter { $0.name != "userVariable" } + updated
@@ -387,6 +394,7 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
                 ?? CatrobatXMLNode(name: "userList")
             node.setText(item.name, forChild: "name")
             node.setText(String(item.initialIndex), forChild: "initialIndex")
+            node.setText(item.deviceListKey.uuidString, forChild: "deviceListKey")
             return node
         }
         list.children = list.children.filter { $0.name != "userList" } + updated
