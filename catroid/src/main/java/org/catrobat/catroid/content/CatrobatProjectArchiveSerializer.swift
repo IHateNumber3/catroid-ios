@@ -178,7 +178,7 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
         node.setText(header.mediaLicense, forChild: "mediaLicense")
         node.setText(header.programLicense, forChild: "programLicense")
         node.setText(header.tags.joined(separator: ","), forChild: "tags")
-        node.setText(String(describing: header.screenMode), forChild: "screenMode")
+        node.setText(header.screenMode.rawValue, forChild: "screenMode")
         return node
     }
 
