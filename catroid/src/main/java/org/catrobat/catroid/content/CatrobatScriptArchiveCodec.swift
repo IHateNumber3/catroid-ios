@@ -297,6 +297,9 @@ public enum CatrobatScriptArchiveCodec {
             node.setText(userBrick.userDefinedBrickID.uuidString, forChild: "userDefinedBrickID")
             node.setText(String(userBrick.isCallingBrick), forChild: "callingBrick")
         }
+        if let motorBrick = brick as? LegoEv3MotorTurnAngleBrick {
+            node.setText(motorBrick.motor.rawValue, forChild: "motor")
+        }
         if let formulaBrick = brick as? FormulaBrick {
             node.setChild(encodeFormulaList(formulaBrick, archived: node[child: "formulaList"],
                                             preserveUnparsed: archived?.catrobatXMLArchive != nil))
@@ -460,6 +463,11 @@ public enum CatrobatScriptArchiveCodec {
             let calling = node[child: "callingBrick"]?.text.trimmingCharacters(in: .whitespacesAndNewlines)
             userBrick.restoreArchiveData(dataList, id: id,
                                          callingBrick: calling == "true" || calling == "1")
+        }
+        if let motorBrick = brick as? LegoEv3MotorTurnAngleBrick {
+            motorBrick.motor = LegoEv3MotorTurnAngleBrick.Motor(
+                rawValue: node[child: "motor"]?.text.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            ) ?? .MOTOR_A
         }
         if let formulaBrick = brick as? FormulaBrick {
             decodeFormulaList(node[child: "formulaList"], into: formulaBrick)
@@ -697,6 +705,7 @@ public enum CatrobatScriptArchiveCodec {
         case "SewUpBrick": return SewUpBrick()
         case "LegoNxtPlayToneBrick": return LegoNxtPlayToneBrick()
         case "LegoEv3PlayToneBrick": return LegoEv3PlayToneBrick()
+        case "LegoEv3MotorTurnAngleBrick": return LegoEv3MotorTurnAngleBrick()
         case "ArduinoSendDigitalValueBrick": return ArduinoSendDigitalValueBrick()
         case "DroneMoveForwardBrick": return DroneMoveForwardBrick()
         case "DroneMoveBackwardBrick": return DroneMoveBackwardBrick()
