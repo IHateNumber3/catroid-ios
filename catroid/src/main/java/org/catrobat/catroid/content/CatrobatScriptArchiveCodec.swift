@@ -218,6 +218,41 @@ public enum CatrobatScriptArchiveCodec {
         node.setChild(CatrobatXMLNode(name: "brickList", children: script.brickList.map(encodeBrick)))
         node.setText(String(script.commentedOut), forChild: "commentedOut")
         node.setText(script.scriptId.uuidString, forChild: "scriptId")
+        if let broadcast = script as? BroadcastScript {
+            node.setText(broadcast.broadcastMessage ?? "", forChild: "receivedMessage")
+        }
+        if let gamepad = script as? WhenGamepadButtonScript {
+            node.setText(gamepad.action ?? "", forChild: "action")
+        }
+        if let raspi = script as? RaspiInterruptScript {
+            node.setText(raspi.pin ?? "", forChild: "pin")
+            node.setText(raspi.eventValue ?? "", forChild: "eventValue")
+        }
+        if let bounce = script as? WhenBounceOffScript {
+            node.setText(bounce.spriteToBounceOffName ?? "", forChild: "spriteToBounceOffName")
+        }
+        if let userScript = script as? UserDefinedScript {
+            if let id = userScript.userDefinedBrickID {
+                node.setText(id.uuidString, forChild: "userDefinedBrickID")
+            }
+            node.setText(String(userScript.screenRefresh), forChild: "screenRefresh")
+        }
+        if let nfc = script as? WhenNfcScript {
+            node.setText(String(nfc.matchAll), forChild: "matchAll")
+            if let tag = nfc.nfcTag {
+                node.setChild(CatrobatXMLNode(name: "nfcTag", children: [
+                    CatrobatXMLNode(name: "name", text: tag.name),
+                    CatrobatXMLNode(name: "nfcTagUid", text: tag.nfcTagUid)
+                ]))
+            }
+        }
+        if let background = script as? WhenBackgroundChangesScript,
+           let look = background.look {
+            let archivedLook = node[child: "look"]?.deepCopy() ?? CatrobatXMLNode(name: "look")
+            archivedLook.attributes["name"] = look.name
+            if let fileName = look.fileName { archivedLook.attributes["fileName"] = fileName }
+            node.setChild(archivedLook)
+        }
         if let condition = script as? WhenConditionScript {
             node.setChild(encodeFormulaMap(condition.formulaMap,
                                            archived: node[child: "formulaMap"],
