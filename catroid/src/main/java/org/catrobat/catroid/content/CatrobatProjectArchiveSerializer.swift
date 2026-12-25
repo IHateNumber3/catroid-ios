@@ -251,7 +251,8 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
                 let file = soundDirectory.appendingPathComponent(fileName)
                 guard FileManager.default.fileExists(atPath: file.path) else { return nil }
                 let ext = file.pathExtension.lowercased()
-                let midi = item[child: "midiFile"]?.text.map(bool) ?? (ext == "mid" || ext == "midi")
+                let midiText = (item[child: "midiFile"]?.text ?? "").lowercased()
+                let midi = ["true", "1", "yes"].contains(midiText) || ext == "mid" || ext == "midi"
                 return SoundInfo(name: item.attributes["name"] ?? item[child: "name"]?.text ?? fileName,
                                  file: file, midiFile: midi)
             }
@@ -444,7 +445,7 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
     private func decodeVariable(_ node: CatrobatXMLNode) -> UserVariable {
         let variable = UserVariable(name: node[child: "name"]?.text ?? "")
         variable.initialIndex = Int(node[child: "initialIndex"]?.text ?? "") ?? -1
-        if let key = node[child: "deviceValueKey"]?.text.flatMap(UUID.init(uuidString:)) {
+        if let key = UUID(uuidString: node[child: "deviceValueKey"]?.text ?? "") {
             variable.setDeviceValueKey(key)
         }
         return variable
@@ -453,7 +454,7 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
     private func decodeUserList(_ node: CatrobatXMLNode) -> UserList {
         let list = UserList(name: node[child: "name"]?.text ?? "")
         list.initialIndex = Int(node[child: "initialIndex"]?.text ?? "") ?? -1
-        if let key = node[child: "deviceListKey"]?.text.flatMap(UUID.init(uuidString:)) {
+        if let key = UUID(uuidString: node[child: "deviceListKey"]?.text ?? "") {
             list.setDeviceListKey(key)
         }
         return list
