@@ -432,7 +432,8 @@ public enum CatrobatScriptArchiveCodec {
             }
             // Keep an unsupported archived formula untouched rather than replacing
             // it with a default formula created by the brick's initializer.
-            if preserveUnparsed && !brick.decodedArchiveFormulaFields.contains(key) {
+            if preserveUnparsed && matchingFormula != nil &&
+                !brick.decodedArchiveFormulaFields.contains(key) {
                 continue
             }
 
