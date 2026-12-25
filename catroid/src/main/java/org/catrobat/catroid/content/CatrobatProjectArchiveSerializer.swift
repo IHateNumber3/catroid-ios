@@ -331,7 +331,7 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
         let oldTags = node[child: "nfcTagList"]
         let tagNodes = sprite.nfcTagList.map { tag -> CatrobatXMLNode in
             let archived = oldTags?.children.first {
-                $0.name == "nfcTag" && (($0[child: "uid"]?.text ?? $0[child: "nfcTagUid"]?.text) == tag.nfcTagUid ||
+                $0.name == "nfcTag" && (($0[child: "nfcTagUid"]?.text ?? $0[child: "uid"]?.text) == tag.nfcTagUid ||
                                        $0[child: "name"]?.text == tag.name)
             }?.deepCopy() ?? CatrobatXMLNode(name: "nfcTag")
             archived.setText(tag.name, forChild: "name")
