@@ -63,6 +63,10 @@ public final class CatrobatXMLNode {
         }
     }
 
+    public func removeChildren(named name: String) {
+        children.removeAll { $0.name == name }
+    }
+
     private static func escape(_ value: String, attribute: Bool) -> String {
         var result = value.replacingOccurrences(of: "&", with: "&amp;")
             .replacingOccurrences(of: "<", with: "&lt;")
@@ -248,14 +252,19 @@ public enum CatrobatScriptArchiveCodec {
                     CatrobatXMLNode(name: "name", text: tag.name),
                     CatrobatXMLNode(name: "nfcTagUid", text: tag.nfcTagUid)
                 ]))
+            } else {
+                node.removeChildren(named: "nfcTag")
             }
         }
-        if let background = script as? WhenBackgroundChangesScript,
-           let look = background.look {
-            let archivedLook = node[child: "look"]?.deepCopy() ?? CatrobatXMLNode(name: "look")
-            archivedLook.attributes["name"] = look.name
-            if let fileName = look.fileName { archivedLook.attributes["fileName"] = fileName }
-            node.setChild(archivedLook)
+        if let background = script as? WhenBackgroundChangesScript {
+            if let look = background.look {
+                let archivedLook = node[child: "look"]?.deepCopy() ?? CatrobatXMLNode(name: "look")
+                archivedLook.attributes["name"] = look.name
+                if let fileName = look.fileName { archivedLook.attributes["fileName"] = fileName }
+                node.setChild(archivedLook)
+            } else {
+                node.removeChildren(named: "look")
+            }
         }
         if let condition = script as? WhenConditionScript {
             node.setChild(encodeFormulaMap(condition.formulaMap,
