@@ -1,0 +1,260 @@
+import Foundation
+
+/// Native Catrobat project serializer.
+///
+/// It builds the editable scene/object/script model while retaining the original
+/// XML nodes at program, scene and object level. Unknown fields therefore survive
+/// import/export even when this iOS build does not yet have a Swift model for them.
+public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
+
+    public init() {}
+
+    public func loadProject(_ projectDir: URL) throws -> Project {
+        let xmlURL = projectDir.appendingPathComponent("code.xml")
+        let data = try Data(contentsOf: xmlURL)
+        let root = try CatrobatScriptArchiveCodec.parse(data)
+        guard root.name == "program" else {
+            throw ProjectError.loading("Unsupported Catrobat root element: \(root.name)")
+        }
+
+        let project = Project()
+        project.directory = projectDir
+        project.catrobatXMLArchive = root
+        project.setXmlHeader(decodeHeader(root[child: "header"]))
+
+        if let variables = root[child: "programVariableList"] {
+            for node in variables.children where node.name == "userVariable" {
+                project.addUserVariable(decodeVariable(node))
+            }
+        }
+        if let lists = root[child: "programListOfLists"] {
+            for node in lists.children where node.name == "userList" {
+                project.addUserList(decodeUserList(node))
+            }
+        }
+        if let variables = root[child: "programMultiplayerVariableList"] {
+            for node in variables.children where node.name == "userVariable" {
+                project.addMultiplayerVariable(decodeVariable(node))
+            }
+        }
+
+        if let scenes = root[child: "scenes"] {
+            for sceneNode in scenes.children where sceneNode.name == "scene" {
+                let scene = Scene(name: sceneNode[child: "name"]?.text ?? "", project: project)
+                scene.catrobatXMLArchive = sceneNode
+                if let objects = sceneNode[child: "objectList"] {
+                    var sprites: [Sprite] = []
+                    for objectNode in objects.children where objectNode.name == "object" {
+                        let sprite = decodeSprite(objectNode, scene: scene)
+                        sprites.append(sprite)
+                    }
+                    scene.setSpriteList(sprites)
+                }
+                project.addScene(scene)
+            }
+        }
+
+        if project.sceneList.isEmpty {
+            throw ProjectError.loading("The Catrobat project contains no scenes.")
+        }
+        return project
+    }
+
+    public func saveProject(_ project: Project) throws {
+        let root = project.catrobatXMLArchive?.deepCopy()
+            ?? CatrobatXMLNode(name: "program")
+        root.name = "program"
+
+        let header = encodeHeader(project.xmlHeader, archived: root[child: "header"])
+        root.setChild(header)
+
+        var sceneNodes: [CatrobatXMLNode] = []
+        for scene in project.sceneList {
+            let sceneNode = scene.catrobatXMLArchive?.deepCopy()
+                ?? CatrobatXMLNode(name: "scene")
+            sceneNode.name = "scene"
+            sceneNode.setText(scene.name, forChild: "name")
+
+            let oldObjects = sceneNode[child: "objectList"]
+            var objectNodes: [CatrobatXMLNode] = []
+            for sprite in scene.spriteList {
+                let objectNode = encodeSprite(sprite)
+                objectNodes.append(objectNode)
+            }
+            let objectList = oldObjects?.deepCopy() ?? CatrobatXMLNode(name: "objectList")
+            objectList.children = objectNodes
+            sceneNode.setChild(objectList)
+            sceneNodes.append(sceneNode)
+        }
+        let scenes = root[child: "scenes"]?.deepCopy() ?? CatrobatXMLNode(name: "scenes")
+        scenes.children = sceneNodes
+        root.setChild(scenes)
+
+        // Project-level user data is updated while all unrelated XStream fields
+        // (settings, multiplayer metadata, remix fields, future additions) remain.
+        root.setChild(encodeVariables(project.userVariables, element: "programVariableList"))
+        root.setChild(encodeLists(project.userLists, element: "programListOfLists"))
+        root.setChild(encodeVariables(project.multiplayerVariables,
+                                      element: "programMultiplayerVariableList"))
+
+        let xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n" + root.xmlString()
+        let directory = project.directory
+        try FileManager.default.createDirectory(at: directory,
+                                                withIntermediateDirectories: true)
+        let temporaryURL = directory.appendingPathComponent("code.xml.tmp")
+        let destinationURL = directory.appendingPathComponent("code.xml")
+        try Data(xml.utf8).write(to: temporaryURL, options: .atomic)
+        if FileManager.default.fileExists(atPath: destinationURL.path) {
+            _ = try FileManager.default.replaceItemAt(destinationURL, withItemAt: temporaryURL)
+        } else {
+            try FileManager.default.moveItem(at: temporaryURL, to: destinationURL)
+        }
+    }
+
+    private func decodeHeader(_ node: CatrobatXMLNode?) -> XmlHeader {
+        let header = XmlHeader()
+        guard let node = node else { return header }
+        func value(_ key: String) -> String? {
+            node[child: key]?.text.trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        header.projectName = value("programName") ?? value("name")
+        header.description = value("description")
+        header.notesAndCredits = value("notesAndCredits")
+        header.virtualScreenWidth = Int(value("screenWidth") ?? value("virtualScreenWidth") ?? "") ?? 0
+        header.virtualScreenHeight = Int(value("screenHeight") ?? value("virtualScreenHeight") ?? "") ?? 0
+        header.catrobatLanguageVersion = Double(value("catrobatLanguageVersion") ?? "") ?? 0
+        header.landscapeMode = bool(value("landscapeMode"))
+        header.isCastProject = bool(value("isCastProject"))
+        header.scenesEnabled = value("scenesEnabled").map(bool) ?? true
+        header.listeningLanguageTag = value("listeningLanguageTag") ?? ""
+        header.projectUuid = value("projectUuid") ?? ""
+        header.applicationBuildName = value("applicationBuildName") ?? ""
+        header.applicationBuildNumber = Int(value("applicationBuildNumber") ?? "") ?? 0
+        header.applicationName = value("applicationName") ?? ""
+        header.applicationVersion = value("applicationVersion") ?? ""
+        header.applicationBuildType = value("applicationBuildType") ?? ""
+        header.deviceName = value("deviceName") ?? ""
+        header.platform = value("platform") ?? ""
+        header.platformVersion = value("platformVersion") ?? ""
+        header.remixGrandparentsUrlString = value("remixOf") ?? ""
+        header.remixParentsUrlString = value("url") ?? ""
+        header.userHandle = value("userHandle") ?? ""
+        header.dateTimeUpload = value("dateTimeUpload") ?? ""
+        header.mediaLicense = value("mediaLicense") ?? ""
+        header.programLicense = value("programLicense") ?? ""
+        header.tags = (value("tags") ?? "").split(separator: ",").map(String.init)
+        if let raw = value("screenMode"), let mode = ScreenModes(rawValue: raw) {
+            header.screenMode = mode
+        }
+        return header
+    }
+
+    private func encodeHeader(_ header: XmlHeader, archived: CatrobatXMLNode?) -> CatrobatXMLNode {
+        let node = archived?.deepCopy() ?? CatrobatXMLNode(name: "header")
+        node.name = "header"
+        node.setText(header.projectName ?? "", forChild: "programName")
+        node.setText(header.description ?? "", forChild: "description")
+        node.setText(header.notesAndCredits ?? "", forChild: "notesAndCredits")
+        node.setText(String(header.virtualScreenWidth), forChild: "screenWidth")
+        node.setText(String(header.virtualScreenHeight), forChild: "screenHeight")
+        node.setText(String(header.catrobatLanguageVersion), forChild: "catrobatLanguageVersion")
+        node.setText(String(header.landscapeMode), forChild: "landscapeMode")
+        node.setText(String(header.isCastProject), forChild: "isCastProject")
+        node.setText(String(header.scenesEnabled), forChild: "scenesEnabled")
+        node.setText(header.listeningLanguageTag, forChild: "listeningLanguageTag")
+        node.setText(header.projectUuid, forChild: "projectUuid")
+        node.setText(header.applicationBuildName, forChild: "applicationBuildName")
+        node.setText(String(header.applicationBuildNumber), forChild: "applicationBuildNumber")
+        node.setText(header.applicationName, forChild: "applicationName")
+        node.setText(header.applicationVersion, forChild: "applicationVersion")
+        node.setText(header.applicationBuildType, forChild: "applicationBuildType")
+        node.setText(header.deviceName, forChild: "deviceName")
+        node.setText(header.platform, forChild: "platform")
+        node.setText(header.platformVersion, forChild: "platformVersion")
+        node.setText(header.remixGrandparentsUrlString, forChild: "remixOf")
+        node.setText(header.remixParentsUrlString, forChild: "url")
+        node.setText(header.userHandle, forChild: "userHandle")
+        node.setText(header.dateTimeUpload, forChild: "dateTimeUpload")
+        node.setText(header.mediaLicense, forChild: "mediaLicense")
+        node.setText(header.programLicense, forChild: "programLicense")
+        node.setText(header.tags.joined(separator: ","), forChild: "tags")
+        node.setText(String(describing: header.screenMode), forChild: "screenMode")
+        return node
+    }
+
+    private func decodeSprite(_ node: CatrobatXMLNode, scene: Scene) -> Sprite {
+        let sprite = Sprite(name: node.attributes["name"] ?? "")
+        sprite.catrobatXMLArchive = node
+
+        let imageDirectory = scene.directory.appendingPathComponent("images", isDirectory: true)
+        let soundDirectory = scene.directory.appendingPathComponent("sounds", isDirectory: true)
+        if let looks = node[child: "lookList"] {
+            let values = looks.children.filter { $0.name == "look" }.compactMap { item -> LookData? in
+                guard let fileName = item.attributes["fileName"] ?? item[child: "fileName"]?.text,
+                      !fileName.isEmpty else { return nil }
+                let file = imageDirectory.appendingPathComponent(fileName)
+                guard FileManager.default.fileExists(atPath: file.path) else { return nil }
+                return LookData(name: item.attributes["name"] ?? item[child: "name"]?.text ?? fileName,
+                                file: file)
+            }
+            sprite.setLookList(values)
+        }
+        if let sounds = node[child: "soundList"] {
+            let values = sounds.children.filter { $0.name == "sound" }.compactMap { item -> SoundInfo? in
+                guard let fileName = item.attributes["fileName"] ?? item[child: "fileName"]?.text,
+                      !fileName.isEmpty else { return nil }
+                let file = soundDirectory.appendingPathComponent(fileName)
+                guard FileManager.default.fileExists(atPath: file.path) else { return nil }
+                return SoundInfo(name: item.attributes["name"] ?? item[child: "name"]?.text ?? fileName,
+                                 file: file)
+            }
+            sprite.setSoundList(values)
+        }
+        sprite.restoreCatrobatScripts(from: node)
+        return sprite
+    }
+
+    private func encodeSprite(_ sprite: Sprite) -> CatrobatXMLNode {
+        let node = sprite.catrobatXMLArchive?.deepCopy()
+            ?? CatrobatXMLNode(name: "object", attributes: ["name": sprite.name])
+        node.name = "object"
+        node.attributes["name"] = sprite.name
+        node.setChild(CatrobatScriptArchiveCodec.encodeScriptList(sprite.scriptList))
+        return node
+    }
+
+    private func decodeVariable(_ node: CatrobatXMLNode) -> UserVariable {
+        let variable = UserVariable(name: node[child: "name"]?.text ?? "")
+        variable.initialIndex = Int(node[child: "initialIndex"]?.text ?? "") ?? -1
+        return variable
+    }
+
+    private func decodeUserList(_ node: CatrobatXMLNode) -> UserList {
+        let list = UserList(name: node[child: "name"]?.text ?? "")
+        list.initialIndex = Int(node[child: "initialIndex"]?.text ?? "") ?? -1
+        return list
+    }
+
+    private func encodeVariables(_ variables: [UserVariable], element: String) -> CatrobatXMLNode {
+        CatrobatXMLNode(name: element, children: variables.map { variable in
+            CatrobatXMLNode(name: "userVariable", children: [
+                CatrobatXMLNode(name: "name", text: variable.name),
+                CatrobatXMLNode(name: "initialIndex", text: String(variable.initialIndex))
+            ])
+        })
+    }
+
+    private func encodeLists(_ lists: [UserList], element: String) -> CatrobatXMLNode {
+        CatrobatXMLNode(name: element, children: lists.map { list in
+            CatrobatXMLNode(name: "userList", children: [
+                CatrobatXMLNode(name: "name", text: list.name),
+                CatrobatXMLNode(name: "initialIndex", text: String(list.initialIndex))
+            ])
+        })
+    }
+
+    private func bool(_ value: String?) -> Bool {
+        guard let value = value?.lowercased() else { return false }
+        return value == "true" || value == "1"
+    }
+}
