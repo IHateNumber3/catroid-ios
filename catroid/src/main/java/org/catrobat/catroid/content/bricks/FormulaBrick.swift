@@ -7,7 +7,7 @@ open class FormulaBrick: BrickBaseType {
     /// Fields successfully decoded from the retained XML archive. This prevents
     /// an unsupported/malformed archived formula from being overwritten by the
     /// brick's constructor default during a later save.
-    public internal(set) var decodedArchiveFormulaFields: Set<BrickField> = []
+    public internal(set) var decodedArchiveFormulaFields: Set<FormulaField> = []
 
     public required init() { super.init() }
 
