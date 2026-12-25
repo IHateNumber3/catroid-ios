@@ -250,7 +250,7 @@ public enum CatrobatScriptArchiveCodec {
             if let tag = nfc.nfcTag {
                 node.setChild(CatrobatXMLNode(name: "nfcTag", children: [
                     CatrobatXMLNode(name: "name", text: tag.name),
-                    CatrobatXMLNode(name: "nfcTagUid", text: tag.nfcTagUid)
+                    CatrobatXMLNode(name: "uid", text: tag.nfcTagUid)
                 ]))
             } else {
                 node.removeChildren(named: "nfcTag")
@@ -408,7 +408,7 @@ public enum CatrobatScriptArchiveCodec {
         if let nfcScript = script as? WhenNfcScript {
             nfcScript.matchAll = node[child: "matchAll"]?.text.map { $0 == "true" || $0 == "1" } ?? true
             if let tagNode = node[child: "nfcTag"] {
-                let uid = tagNode[child: "nfcTagUid"]?.text ?? ""
+                let uid = tagNode[child: "uid"]?.text ?? tagNode[child: "nfcTagUid"]?.text ?? ""
                 nfcScript.nfcTag = sprite?.nfcTagList.first { $0.nfcTagUid == uid } ?? {
                     let tag = NfcTagData()
                     tag.name = tagNode[child: "name"]?.text ?? ""
