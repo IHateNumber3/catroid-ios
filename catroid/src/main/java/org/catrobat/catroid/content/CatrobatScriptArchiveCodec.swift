@@ -335,6 +335,8 @@ public enum CatrobatScriptArchiveCodec {
         case "PointInDirectionBrick": return PointInDirectionBrick()
         case "IfOnEdgeBounceBrick": return IfOnEdgeBounceBrick()
         case "StampBrick": return StampBrick()
+        case "DeleteThisCloneBrick": return DeleteThisCloneBrick()
+        case "ClearGraphicEffectBrick": return ClearGraphicEffectBrick()
         case "VibrationBrick": return VibrationBrick()
         default: return nil
         }
