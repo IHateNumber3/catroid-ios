@@ -4,6 +4,10 @@ import Foundation
 open class FormulaBrick: BrickBaseType {
 
     public internal(set) var formulaMap = ConcurrentFormulaHashMap()
+    /// Fields successfully decoded from the retained XML archive. This prevents
+    /// an unsupported/malformed archived formula from being overwritten by the
+    /// brick's constructor default during a later save.
+    public internal(set) var decodedArchiveFormulaFields: Set<BrickField> = []
 
     public required init() { super.init() }
 
@@ -71,7 +75,10 @@ open class FormulaBrick: BrickBaseType {
 
     open override func copyState(from other: BrickBaseType) {
         super.copyState(from: other)
-        if let o = other as? FormulaBrick { formulaMap = o.formulaMap.clone() }
+        if let o = other as? FormulaBrick {
+            formulaMap = o.formulaMap.clone()
+            decodedArchiveFormulaFields = o.decodedArchiveFormulaFields
+        }
     }
 
     open func updateUserDataReference(oldName: String, newName: String, item: UserData, renameAll: Bool) {
