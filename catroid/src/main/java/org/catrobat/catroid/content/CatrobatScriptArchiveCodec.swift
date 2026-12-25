@@ -215,6 +215,9 @@ public enum CatrobatScriptArchiveCodec {
         if let base = archived {
             node.setText(String(base.isCommentedOut), forChild: "commentedOut")
         }
+        if let formulaBrick = brick as? FormulaBrick {
+            node.setChild(encodeFormulaList(formulaBrick, archived: node[child: "formulaList"]))
+        }
         if let composite = brick as? CompositeBrick {
             node.setChild(CatrobatXMLNode(name: "nestedBricks", children: composite.nestedBricks.map(encodeBrick)))
             if composite.hasSecondaryList {
@@ -258,6 +261,9 @@ public enum CatrobatScriptArchiveCodec {
         if let value = node[child: "commentedOut"]?.text.trimmingCharacters(in: .whitespacesAndNewlines) {
             base.setCommentedOut(value == "true" || value == "1")
         }
+        if let formulaBrick = brick as? FormulaBrick {
+            decodeFormulaList(node[child: "formulaList"], into: formulaBrick)
+        }
         if let composite = brick as? CompositeBrick {
             if let nested = node[child: "nestedBricks"] {
                 composite.nestedBricks = nested.children.filter { $0.name == "brick" }.map(decodeBrick)
@@ -268,6 +274,96 @@ public enum CatrobatScriptArchiveCodec {
             for child in composite.nestedBricks + composite.secondaryNestedBricks { child.setParent(brick) }
         }
         return brick
+    }
+
+    // MARK: - Formula XML
+
+    /// XStream writes FormulaBrick.formulaMap as formulaList/entry/key/value.
+    /// Only fields registered by the concrete native brick are applied; unknown
+    /// fields remain untouched in the retained archive node.
+    private static func decodeFormulaList(_ list: CatrobatXMLNode?, into brick: FormulaBrick) {
+        guard let list = list else { return }
+        for entry in list.children where entry.name == "entry" {
+            guard let keyNode = entry[child: "key"],
+                  let valueNode = entry[child: "value"],
+                  let field = BrickField(rawValue: keyNode.text.trimmingCharacters(in: .whitespacesAndNewlines)),
+                  brick.formulaMap.containsKey(field),
+                  let formula = decodeFormula(valueNode) else { continue }
+            brick.formulaMap.replace(field, formula)
+        }
+    }
+
+    private static func decodeFormula(_ node: CatrobatXMLNode) -> Formula? {
+        guard let treeNode = node[child: "formulaTree"] ?? Optional(node),
+              let root = decodeFormulaElement(treeNode) else { return nil }
+        return Formula(root)
+    }
+
+    private static func decodeFormulaElement(_ node: CatrobatXMLNode) -> FormulaElement? {
+        guard let rawType = node[child: "type"]?.text.trimmingCharacters(in: .whitespacesAndNewlines),
+              let type = FormulaElement.ElementType(rawValue: rawType) else { return nil }
+        let value = node[child: "value"]?.text
+        let element = FormulaElement(type, value, nil)
+
+        if let leftNode = node[child: "leftChild"], let left = decodeFormulaElement(leftNode) {
+            element.setLeftChild(left)
+        }
+        if let rightNode = node[child: "rightChild"], let right = decodeFormulaElement(rightNode) {
+            element.setRightChild(right)
+        }
+        if let additional = node[child: "additionalChildren"] {
+            for child in additional.children {
+                if let decoded = decodeFormulaElement(child) {
+                    element.addAdditionalChild(decoded)
+                }
+            }
+        }
+        return element
+    }
+
+    private static func encodeFormulaList(_ brick: FormulaBrick,
+                                          archived: CatrobatXMLNode?) -> CatrobatXMLNode {
+        let list = archived?.deepCopy() ?? CatrobatXMLNode(name: "formulaList")
+        for key in brick.formulaMap.keys {
+            guard let field = key as? BrickField,
+                  let formula = brick.formulaMap.get(field) else { continue }
+            let matchingEntry = list.children.first { entry in
+                entry.name == "entry" &&
+                entry[child: "key"]?.text.trimmingCharacters(in: .whitespacesAndNewlines) == field.rawValue
+            }
+            let entry = matchingEntry ?? CatrobatXMLNode(name: "entry", children: [
+                CatrobatXMLNode(name: "key", text: field.rawValue),
+                CatrobatXMLNode(name: "value")
+            ])
+            entry.setChild(encodeFormula(formula))
+            if matchingEntry == nil { list.children.append(entry) }
+        }
+        return list
+    }
+
+    private static func encodeFormula(_ formula: Formula) -> CatrobatXMLNode {
+        return CatrobatXMLNode(name: "value", children: [
+            encodeFormulaElement(formula.getFormulaTree(), name: "formulaTree")
+        ])
+    }
+
+    private static func encodeFormulaElement(_ element: FormulaElement,
+                                             name: String = "FormulaElement") -> CatrobatXMLNode {
+        var children = [
+            CatrobatXMLNode(name: "type", text: element.elementType.rawValue),
+            CatrobatXMLNode(name: "value", text: element.rawValue ?? "")
+        ]
+        if let left = element.leftChild {
+            children.append(encodeFormulaElement(left, name: "leftChild"))
+        }
+        if let right = element.rightChild {
+            children.append(encodeFormulaElement(right, name: "rightChild"))
+        }
+        if !element.additionalChildren.isEmpty {
+            children.append(CatrobatXMLNode(name: "additionalChildren", children:
+                element.additionalChildren.compactMap { $0 }.map { encodeFormulaElement($0) }))
+        }
+        return CatrobatXMLNode(name: name, children: children)
     }
 
     private static func makeScript(_ name: String) -> Script? {
