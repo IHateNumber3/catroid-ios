@@ -57,6 +57,7 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
                     // Language versions before 0.999 stored per-object variables
                     // and lists in a scene-level legacy data container.
                     restoreLegacySpriteData(sceneNode[child: "data"], sprites: sprites)
+                    sceneNode.removeChildren(named: "data")
                     for sprite in sprites {
                         for script in sprite.scriptList {
                             (script as? WhenBounceOffScript)?.updateSpriteToCollideWith(scene: scene)
@@ -92,6 +93,10 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
             }
             scene.setSpriteList(sprites)
             restoreLegacySpriteData(legacyData, sprites: sprites)
+            // These fields belong to the pre-scene schema. Their contents have
+            // been moved into the new scene and project-level model collections.
+            root.removeChildren(named: "objectList")
+            root.removeChildren(named: "data")
             for sprite in sprites {
                 for script in sprite.scriptList {
                     (script as? WhenBounceOffScript)?.updateSpriteToCollideWith(scene: scene)
