@@ -43,7 +43,7 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
             }
         }
 
-        if let scenes = root[child: "scenes"] {
+        if let scenes = root[child: "scenes"], scenes.children.contains(where: { $0.name == "scene" }) {
             for sceneNode in scenes.children where sceneNode.name == "scene" {
                 let scene = Scene(name: sceneNode[child: "name"]?.text ?? "", project: project)
                 scene.catrobatXMLArchive = sceneNode
@@ -54,7 +54,6 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
                         sprites.append(sprite)
                     }
                     scene.setSpriteList(sprites)
-                    // Resolve bounce targets only after every object in this scene exists.
                     for sprite in sprites {
                         for script in sprite.scriptList {
                             (script as? WhenBounceOffScript)?.updateSpriteToCollideWith(scene: scene)
@@ -63,10 +62,43 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
                 }
                 project.addScene(scene)
             }
+        } else {
+            // Before scenes were introduced, objects and project data lived directly
+            // under <program>. Convert that layout into a single native scene.
+            let legacyData = root[child: "data"]
+            if let variables = legacyData?[child: "programVariableList"] {
+                for node in variables.descendants(named: "userVariable") {
+                    project.addUserVariable(decodeVariable(node))
+                }
+            }
+            if let lists = legacyData?[child: "programListOfLists"] {
+                for node in lists.descendants(named: "userList") {
+                    project.addUserList(decodeUserList(node))
+                }
+            }
+
+            let scene = Scene(name: NSLocalizedString("default_scene_name", value: "Scene", comment: ""),
+                              project: project)
+            try copyLegacyResources(from: projectDir, to: scene.directory)
+            var sprites: [Sprite] = []
+            if let objects = root[child: "objectList"] {
+                for objectNode in objects.children where objectNode.name == "object" {
+                    let sprite = try decodeSprite(objectNode, scene: scene)
+                    sprites.append(sprite)
+                }
+            }
+            scene.setSpriteList(sprites)
+            restoreLegacySpriteData(legacyData, sprites: sprites)
+            for sprite in sprites {
+                for script in sprite.scriptList {
+                    (script as? WhenBounceOffScript)?.updateSpriteToCollideWith(scene: scene)
+                }
+            }
+            project.addScene(scene)
         }
 
         if project.sceneList.isEmpty {
-            throw ProjectError.loading("The Catrobat project contains no scenes.")
+            throw ProjectError.loading("The Catrobat project contains no scenes or objects.")
         }
         restoreDeviceData(for: project)
         return project
@@ -450,6 +482,51 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
             listValues[list.deviceListKey.uuidString.lowercased()] = list.value
         }
         listAccessor.writeDictionary(listValues)
+    }
+
+    private func copyLegacyResources(from projectDirectory: URL, to sceneDirectory: URL) throws {
+        let manager = FileManager.default
+        for directoryName in [Constants.imageDirectoryName, Constants.soundDirectoryName] {
+            let source = projectDirectory.appendingPathComponent(directoryName, isDirectory: true)
+            guard manager.fileExists(atPath: source.path) else { continue }
+            let destination = sceneDirectory.appendingPathComponent(directoryName, isDirectory: true)
+            try manager.createDirectory(at: sceneDirectory, withIntermediateDirectories: true)
+            if manager.fileExists(atPath: destination.path) {
+                try manager.removeItem(at: destination)
+            }
+            try manager.copyItem(at: source, to: destination)
+        }
+    }
+
+    private func restoreLegacySpriteData(_ data: CatrobatXMLNode?, sprites: [Sprite]) {
+        guard let data = data else { return }
+        func spriteName(from key: CatrobatXMLNode?) -> String? {
+            guard let key = key else { return nil }
+            if let name = key.attributes["name"] { return name }
+            if let object = key.descendants(named: "object").first {
+                return object.attributes["name"]
+            }
+            return key.children.first(where: { $0.name == "object" })?.attributes["name"]
+        }
+        func entries(_ map: CatrobatXMLNode?, valueName: String) -> [(String, [CatrobatXMLNode])] {
+            guard let map = map else { return [] }
+            return map.children.compactMap { entry in
+                guard entry.name == "entry",
+                      let name = spriteName(from: entry[child: "key"]),
+                      let value = entry[child: "value"] else { return nil }
+                let values = value.descendants(named: valueName)
+                return (name, values)
+            }
+        }
+
+        for (name, values) in entries(data[child: "objectVariableList"], valueName: "userVariable") {
+            guard let sprite = sprites.first(where: { $0.name == name }) else { continue }
+            for value in values { sprite.addUserVariable(decodeVariable(value)) }
+        }
+        for (name, values) in entries(data[child: "objectListOfList"], valueName: "userList") {
+            guard let sprite = sprites.first(where: { $0.name == name }) else { continue }
+            for value in values { sprite.addUserList(decodeUserList(value)) }
+        }
     }
 
     private func decodeVariable(_ node: CatrobatXMLNode) -> UserVariable {
