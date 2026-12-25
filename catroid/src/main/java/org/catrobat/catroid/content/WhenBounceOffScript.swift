@@ -19,6 +19,11 @@ public final class WhenBounceOffScript: Script {
         }
     }
 
+    /// Sets the serialized target name without consulting ProjectManager's active scene.
+    public func restoreSpriteToBounceOffName(_ name: String?) {
+        nameStorage = name ?? ""
+    }
+
     public func updateSpriteToCollideWith(scene: Scene) {
         guard !nameStorage.isEmpty else { return }
         spriteToBounceOff = scene.getSprite(nameStorage)
