@@ -216,6 +216,9 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
             sprite = Sprite(name: name)
         }
         sprite.catrobatXMLArchive = node
+        let isCollapsed = bool(node[child: "collapsed"]?.text)
+        (sprite as? GroupSprite)?.restoreCollapsedState(isCollapsed)
+        (sprite as? GroupItemSprite)?.restoreCollapsedState(isCollapsed)
 
         let imageDirectory = scene.directory.appendingPathComponent("images", isDirectory: true)
         let soundDirectory = scene.directory.appendingPathComponent("sounds", isDirectory: true)
@@ -317,7 +320,7 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
         let oldTags = node[child: "nfcTagList"]
         let tagNodes = sprite.nfcTagList.map { tag -> CatrobatXMLNode in
             let archived = oldTags?.children.first {
-                $0.name == "nfcTag" && ($0[child: "uid"]?.text == tag.nfcTagUid ||
+                $0.name == "nfcTag" && (($0[child: "nfcTagUid"]?.text ?? $0[child: "uid"]?.text) == tag.nfcTagUid ||
                                        $0[child: "name"]?.text == tag.name)
             }?.deepCopy() ?? CatrobatXMLNode(name: "nfcTag")
             archived.setText(tag.name, forChild: "name")
@@ -325,6 +328,11 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
             return archived
         }
         node.setChild(CatrobatXMLNode(name: "nfcTagList", children: tagNodes))
+        if let group = sprite as? GroupSprite {
+            node.setText(String(group.isCollapsed), forChild: "collapsed")
+        } else if let item = sprite as? GroupItemSprite {
+            node.setText(String(item.isCollapsed), forChild: "collapsed")
+        }
         node.setChild(mergeVariables(sprite.userVariables, into: node[child: "userVariables"],
                                      element: "userVariables"))
         node.setChild(mergeLists(sprite.userLists, into: node[child: "userLists"],
