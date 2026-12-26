@@ -225,7 +225,11 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         let bricks = getBricks()
         guard sender.tag >= 0, sender.tag < bricks.count else { return }
         let brick = bricks[sender.tag]
-        if let composite = brick as? CompositeBrick,
+        if let parameterized = brick as? ParameterizedBrick {
+            presentParameterizedOptions(parameterized)
+        } else if let parameterizedEnd = brick as? ParameterizedEndBrick {
+            chooseExpectedList(for: parameterizedEnd)
+        } else if let composite = brick as? CompositeBrick,
            let variableBrick = brick as? UserVariableSelectableBrick {
             presentCompositeOptions(brick, composite: composite, variableBrick: variableBrick)
         } else if let composite = brick as? CompositeBrick {
@@ -251,7 +255,11 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
               let id = UUID(uuidString: identifier),
               let parent = getBricks().first(where: { ($0 as? CompositeBrick)?.nestedBricks.contains(where: { $0.brickID == id }) == true }) as? CompositeBrick,
               let child = parent.nestedBricks.first(where: { $0.brickID == id }) else { return }
-        if let composite = child as? CompositeBrick,
+        if let parameterized = child as? ParameterizedBrick {
+            presentParameterizedOptions(parameterized)
+        } else if let parameterizedEnd = child as? ParameterizedEndBrick {
+            chooseExpectedList(for: parameterizedEnd)
+        } else if let composite = child as? CompositeBrick,
            let variableBrick = child as? UserVariableSelectableBrick {
             presentCompositeOptions(child, composite: composite, variableBrick: variableBrick)
         } else if let composite = child as? CompositeBrick {
@@ -269,6 +277,92 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         let editor = PocketCodeBlockEditorViewController(sprite: sprite, script: script,
             title: title(for: brick), get: { composite.nestedBricks }, set: { composite.nestedBricks = $0 })
         navigationController?.pushViewController(editor, animated: true)
+    }
+
+    private func presentParameterizedOptions(_ brick: ParameterizedBrick) {
+        let selected = brick.userLists.map(\.name).joined(separator: ", ")
+        let sheet = UIAlertController(
+            title: title(for: brick),
+            message: "Списки: \(selected.isEmpty ? "не выбраны" : selected)\nВложенных блоков: \(brick.nestedBricks.count)",
+            preferredStyle: .actionSheet
+        )
+        sheet.addAction(UIAlertAction(title: "Выбрать списки…", style: .default) { [weak self] _ in
+            self?.chooseLists(for: brick)
+        })
+        sheet.addAction(UIAlertAction(title: "Открыть вложенные блоки…", style: .default) { [weak self] _ in
+            self?.openNested(brick, composite: brick)
+        })
+        sheet.addAction(UIAlertAction(title: "Отмена", style: .cancel))
+        if let pop = sheet.popoverPresentationController {
+            pop.sourceView = view
+            pop.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.maxY - 24, width: 1, height: 1)
+        }
+        present(sheet, animated: true)
+    }
+
+    private func chooseLists(for brick: ParameterizedBrick) {
+        let projectLists = ProjectManager.shared.currentProject?.userLists ?? []
+        var available: [UserList] = []
+        for list in sprite.userLists + projectLists where !available.contains(where: { $0.name == list.name }) {
+            available.append(list)
+        }
+        guard !available.isEmpty else {
+            let alert = UIAlertController(title: "Нет списков", message: "Сначала создай хотя бы один список в разделе «Данные».", preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: "Понятно", style: .default))
+            present(alert, animated: true)
+            return
+        }
+        let selectedNames = Set(brick.userLists.map(\.name))
+        let sheet = UIAlertController(title: "Списки параметров", message: "Нажимай на списки, чтобы включать или исключать их.", preferredStyle: .actionSheet)
+        for list in available {
+            let checked = selectedNames.contains(list.name)
+            sheet.addAction(UIAlertAction(title: (checked ? "✓ " : "") + list.name, style: .default) { [weak self] _ in
+                guard let self else { return }
+                var updated = brick.userLists
+                if let index = updated.firstIndex(where: { $0.name == list.name }) {
+                    updated.remove(at: index)
+                } else {
+                    updated.append(list)
+                }
+                brick.onUserListSelected(updated, sprite: self.sprite)
+                self.saveProject()
+                self.rebuild()
+                self.chooseLists(for: brick)
+            })
+        }
+        sheet.addAction(UIAlertAction(title: "Готово", style: .cancel) { [weak self] _ in
+            self?.saveProject()
+            self?.rebuild()
+        })
+        if let pop = sheet.popoverPresentationController {
+            pop.sourceView = view
+            pop.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.maxY - 24, width: 1, height: 1)
+        }
+        present(sheet, animated: true)
+    }
+
+    private func chooseExpectedList(for brick: ParameterizedEndBrick) {
+        let projectLists = ProjectManager.shared.currentProject?.userLists ?? []
+        var available: [UserList] = []
+        for list in sprite.userLists + projectLists where !available.contains(where: { $0.name == list.name }) {
+            available.append(list)
+        }
+        let sheet = UIAlertController(title: "Ожидаемый список", message: "Выбери список для проверки результата.", preferredStyle: .actionSheet)
+        for list in available {
+            sheet.addAction(UIAlertAction(title: list.name, style: .default) { [weak self] _ in
+                guard let self else { return }
+                brick.userList = list
+                self.saveProject()
+                self.rebuild()
+                if brick.hasEditableFormulaField { self.editFormula(brick) }
+            })
+        }
+        sheet.addAction(UIAlertAction(title: "Отмена", style: .cancel))
+        if let pop = sheet.popoverPresentationController {
+            pop.sourceView = view
+            pop.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.maxY - 24, width: 1, height: 1)
+        }
+        present(sheet, animated: true)
     }
 
     private func presentCompositeOptions(_ brick: Brick,
@@ -482,6 +576,8 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
 
     private func title(for brick: Brick) -> String {
         if let compatible = brick as? AndroidCompatibleBrick { return compatible.displayTitle }
+        if brick is ParameterizedBrick { return "Для каждого элемента списка" }
+        if brick is ParameterizedEndBrick { return "Проверить результат" }
         if brick is MoveNStepsBrick { return "Двигаться на шагов" }
         if brick is TurnLeftBrick { return "Повернуть влево" }
         if brick is TurnRightBrick { return "Повернуть вправо" }
@@ -537,6 +633,12 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
     }
 
     private func detail(for brick: Brick) -> String {
+        if let parameterized = brick as? ParameterizedBrick {
+            return "Списков: \(parameterized.userLists.count) · вложено блоков: \(parameterized.nestedBricks.count)"
+        }
+        if let parameterizedEnd = brick as? ParameterizedEndBrick {
+            return parameterizedEnd.userList?.name ?? "Нажми, чтобы выбрать ожидаемый список"
+        }
         if let composite = brick as? CompositeBrick {
             if let variableBrick = brick as? UserVariableSelectableBrick {
                 let variableName = variableBrick.userVariable?.name ?? "выбери переменную"
