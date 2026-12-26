@@ -13,8 +13,13 @@ open class ChangeVariableBrick: FormulaBrick {
     }
 
     open override func addActionToSequence(sprite: Sprite, sequence: ScriptSequenceAction) {
+        let selectedName = getFormulaWithBrickField(.variableChange).root?.getValue()
+        let project = ProjectManager.shared.currentProject
+        let allVariables = sprite.userVariables + (project?.userVariables ?? []) + (project?.multiplayerVariables ?? [])
         let variable: UserVariable
-        if let existing = sprite.userVariables.first {
+        if let selected = allVariables.first(where: { $0.name == selectedName }) {
+            variable = selected
+        } else if let existing = sprite.userVariables.first {
             variable = existing
         } else {
             variable = UserVariable(name: "Переменная")
