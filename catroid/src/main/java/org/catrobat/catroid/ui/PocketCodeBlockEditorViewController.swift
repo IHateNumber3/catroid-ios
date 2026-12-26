@@ -234,9 +234,10 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
                 self.saveProject()
                 self.rebuild()
             }
-        } else if let variableBrick = brick as? UserVariableBrickWithFormula,
-                  !(brick is AndroidCompatibleBrick) || (brick as? AndroidCompatibleBrick)?.requiresVariableSelection == true {
+        } else if let variableBrick = brick as? UserVariableBrickWithFormula {
             chooseVariable(for: variableBrick)
+        } else if let compatibleBrick = brick as? AndroidCompatibleBrick, compatibleBrick.requiresVariableSelection {
+            chooseVariable(for: compatibleBrick)
         } else if let formula = brick as? FormulaBrick {
             editFormula(formula)
         }
@@ -251,9 +252,10 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
             let editor = PocketCodeBlockEditorViewController(sprite: sprite, script: script,
                 title: title(for: child), get: { composite.nestedBricks }, set: { composite.nestedBricks = $0 })
             navigationController?.pushViewController(editor, animated: true)
-        } else if let variableBrick = child as? UserVariableBrickWithFormula,
-                  !(child is AndroidCompatibleBrick) || (child as? AndroidCompatibleBrick)?.requiresVariableSelection == true {
+        } else if let variableBrick = child as? UserVariableBrickWithFormula {
             chooseVariable(for: variableBrick)
+        } else if let compatibleBrick = child as? AndroidCompatibleBrick, compatibleBrick.requiresVariableSelection {
+            chooseVariable(for: compatibleBrick)
         } else if let formula = child as? FormulaBrick {
             editFormula(formula)
         }
@@ -319,6 +321,52 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
             let variable = UserVariable(name: name)
             self.sprite.addUserVariable(variable)
             brick.setUserVariable(variable)
+            self.saveProject()
+            self.rebuild()
+            self.editFormula(brick)
+        })
+        present(alert, animated: true)
+    }
+
+    private func chooseVariable(for brick: AndroidCompatibleBrick) {
+        let project = ProjectManager.shared.currentProject
+        let variables = sprite.userVariables + (project?.userVariables ?? []) + (project?.multiplayerVariables ?? [])
+        let sheet = UIAlertController(title: "Переменная блока", message: "Выбери переменную для этого блока.", preferredStyle: .actionSheet)
+        for variable in variables {
+            sheet.addAction(UIAlertAction(title: variable.name, style: .default) { [weak self] _ in
+                guard let self else { return }
+                brick.selectedUserVariable = variable
+                self.saveProject()
+                self.rebuild()
+                self.editFormula(brick)
+            })
+        }
+        sheet.addAction(UIAlertAction(title: "＋ Создать переменную…", style: .default) { [weak self] _ in
+            self?.createVariable(for: brick)
+        })
+        sheet.addAction(UIAlertAction(title: "Отмена", style: .cancel))
+        if let pop = sheet.popoverPresentationController {
+            pop.sourceView = view
+            pop.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.maxY - 24, width: 1, height: 1)
+        }
+        present(sheet, animated: true)
+    }
+
+    private func createVariable(for brick: AndroidCompatibleBrick) {
+        let alert = UIAlertController(title: "Новая переменная", message: "Она будет создана для текущего объекта.", preferredStyle: .alert)
+        alert.addTextField { $0.placeholder = "Например, Счёт" }
+        alert.addAction(UIAlertAction(title: "Отмена", style: .cancel))
+        alert.addAction(UIAlertAction(title: "Создать", style: .default) { [weak self, weak alert] _ in
+            guard let self,
+                  let name = alert?.textFields?.first?.text?.trimmingCharacters(in: .whitespacesAndNewlines),
+                  !name.isEmpty else { return }
+            guard !self.sprite.userVariables.contains(where: { $0.name == name }) else {
+                self.showFormulaError("Переменная с таким именем уже существует.")
+                return
+            }
+            let variable = UserVariable(name: name)
+            self.sprite.addUserVariable(variable)
+            brick.selectedUserVariable = variable
             self.saveProject()
             self.rebuild()
             self.editFormula(brick)
