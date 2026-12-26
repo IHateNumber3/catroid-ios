@@ -1,7 +1,8 @@
 import UIKit
+import UniformTypeIdentifiers
 
 /// Экран объекта в стиле Pocket Code: три независимые рабочие области.
-public final class SpriteViewController: UIViewController {
+public final class SpriteViewController: UIViewController, UIDocumentPickerDelegate {
     private let sprite: Sprite
     private let tabs = UISegmentedControl(items: ["Скрипты", "Образы", "Звуки"])
     private let tableView = UITableView(frame: .zero, style: .insetGrouped)
@@ -51,8 +52,8 @@ public final class SpriteViewController: UIViewController {
     @objc private func addTapped() {
         switch selectedTab {
         case 0: addScript()
-        case 1: showInfo("Образы", message: "Добавление образов подключим к системному выбору изображений. Существующие образы уже доступны здесь.")
-        default: showInfo("Звуки", message: "Звуковые файлы проекта отображаются здесь. Импорт звука будет добавлен отдельным действием.")
+        case 1: presentMediaPicker(contentType: .image)
+        default: presentMediaPicker(contentType: .audio)
         }
     }
 
@@ -80,6 +81,62 @@ public final class SpriteViewController: UIViewController {
         if !ProjectStore.save(project) { showInfo("Ошибка сохранения", message: "Изменения пока находятся в памяти и не удалось записать их в проект.") }
         tableView.reloadData()
         refreshTitle()
+    }
+
+    private func presentMediaPicker(contentType: UTType) {
+        let picker = UIDocumentPickerViewController(forOpeningContentTypes: [contentType], asCopy: true)
+        picker.delegate = self
+        picker.allowsMultipleSelection = false
+        present(picker, animated: true)
+    }
+
+    public func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+        guard let source = urls.first,
+              let scene = ProjectManager.shared.currentlyEditedScene,
+              ProjectManager.shared.currentProject != nil else {
+            showInfo("Нет активного проекта", message: "Сначала открой проект и сцену.")
+            return
+        }
+
+        let isImage = selectedTab == 1
+        let directory = scene.directory.appendingPathComponent(
+            isImage ? Constants.imageDirectoryName : Constants.soundDirectoryName,
+            isDirectory: true
+        )
+        let accessed = source.startAccessingSecurityScopedResource()
+        defer { if accessed { source.stopAccessingSecurityScopedResource() } }
+
+        do {
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            let destination = uniqueMediaDestination(for: source, in: directory)
+            try FileManager.default.copyItem(at: source, to: destination)
+            let baseName = destination.deletingPathExtension().lastPathComponent
+            if isImage {
+                let look = LookData(name: baseName, file: destination)
+                sprite.setLookList(sprite.lookList + [look])
+            } else {
+                let sound = SoundInfo(name: baseName, file: destination)
+                sprite.setSoundList(sprite.soundList + [sound])
+            }
+            save()
+        } catch {
+            showInfo("Не удалось импортировать файл", message: error.localizedDescription)
+        }
+    }
+
+    private func uniqueMediaDestination(for source: URL, in directory: URL) -> URL {
+        let manager = FileManager.default
+        let base = source.deletingPathExtension().lastPathComponent
+        let ext = source.pathExtension
+        var candidate = directory.appendingPathComponent(source.lastPathComponent)
+        var index = 2
+        while manager.fileExists(atPath: candidate.path) {
+            let suffix = "_\(index)"
+            let filename = ext.isEmpty ? base + suffix : base + suffix + "." + ext
+            candidate = directory.appendingPathComponent(filename)
+            index += 1
+        }
+        return candidate
     }
 
     private func showInfo(_ title: String, message: String) {
