@@ -1,4 +1,5 @@
 import UIKit
+import AVFoundation
 import UniformTypeIdentifiers
 
 /// Экран объекта в стиле Pocket Code: три независимые рабочие области.
@@ -7,6 +8,7 @@ public final class SpriteViewController: UIViewController, UIDocumentPickerDeleg
     private let tabs = UISegmentedControl(items: ["Скрипты", "Образы", "Звуки"])
     private let tableView = UITableView(frame: .zero, style: .insetGrouped)
     private var selectedTab = 0
+    private var audioPlayer: AVAudioPlayer?
 
     public init(sprite: Sprite) { self.sprite = sprite; super.init(nibName: nil, bundle: nil) }
     required init?(coder: NSCoder) { return nil }
@@ -198,8 +200,27 @@ extension SpriteViewController: UITableViewDataSource, UITableViewDelegate {
 
     public func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         tableView.deselectRow(at: indexPath, animated: true)
-        guard selectedTab == 0 else { return }
-        open(sprite.scriptList[indexPath.row])
+        switch selectedTab {
+        case 0:
+            open(sprite.scriptList[indexPath.row])
+        case 1:
+            let look = sprite.lookList[indexPath.row]
+            guard let image = UIImage(contentsOfFile: look.file.path) else {
+                showInfo("Образ недоступен", message: "Файл изображения не удалось открыть.")
+                return
+            }
+            let preview = LookPreviewViewController(image: image, title: look.name)
+            navigationController?.pushViewController(preview, animated: true)
+        default:
+            let sound = sprite.soundList[indexPath.row]
+            do {
+                audioPlayer = try AVAudioPlayer(contentsOf: sound.file)
+                audioPlayer?.prepareToPlay()
+                audioPlayer?.play()
+            } catch {
+                showInfo("Звук недоступен", message: error.localizedDescription)
+            }
+        }
     }
 
     public func tableView(_ tableView: UITableView, canEditRowAt indexPath: IndexPath) -> Bool { true }
@@ -240,6 +261,31 @@ extension SpriteViewController: UITableViewDataSource, UITableViewDelegate {
                      "ChangeXByN": "Изменить X", "ChangeYByN": "Изменить Y",
                      "Show": "Показать", "Hide": "Скрыть", "Forever": "Всегда"]
         return names[name] ?? name
+    }
+}
+
+/// Просмотр образа объекта в масштабе, с сохранением пропорций исходного файла.
+private final class LookPreviewViewController: UIViewController {
+    private let image: UIImage
+    init(image: UIImage, title: String) {
+        self.image = image
+        super.init(nibName: nil, bundle: nil)
+        self.title = title
+    }
+    required init?(coder: NSCoder) { return nil }
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = .black
+        let imageView = UIImageView(image: image)
+        imageView.translatesAutoresizingMaskIntoConstraints = false
+        imageView.contentMode = .scaleAspectFit
+        view.addSubview(imageView)
+        NSLayoutConstraint.activate([
+            imageView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 12),
+            imageView.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -12),
+            imageView.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 12),
+            imageView.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -12)
+        ])
     }
 }
 
