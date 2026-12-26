@@ -507,16 +507,21 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
 
     private func detail(for brick: Brick) -> String {
         if let composite = brick as? CompositeBrick { return "Вложено блоков: \(composite.nestedBricks.count) · нажми, чтобы открыть" }
-        if let variableBrick = brick as? UserVariableBrickWithFormula,
-           !(brick is AndroidCompatibleBrick) || (brick as? AndroidCompatibleBrick)?.requiresVariableSelection == true {
+        if let variableBrick = brick as? UserVariableBrickWithFormula {
             return variableBrick.userVariable?.name ?? "Нажми, чтобы выбрать переменную"
+        }
+        if let compatible = brick as? AndroidCompatibleBrick, compatible.requiresVariableSelection {
+            return compatible.selectedUserVariable?.name ?? "Нажми, чтобы выбрать переменную"
         }
         if let soundBrick = brick as? PlaySoundBrick {
             return soundBrick.sound?.name ?? "Нажми, чтобы выбрать звук"
         }
-        if let formula = brick as? FormulaBrick {
-            let field = formula.defaultBrickField
-            let value = formula.formulaWithBrickField(field)?.root?.getValue() ?? ""
+        if let compatible = brick as? AndroidCompatibleBrick, let field = compatible.defaultAndroidFormulaField {
+            let value = compatible.getFormulaWithBrickField(field).root?.getValue() ?? ""
+            return value.isEmpty ? "Нажми, чтобы изменить значение" : value
+        }
+        if let formula = brick as? FormulaBrick, formula.hasEditableFormulaField {
+            let value = formula.formulaWithBrickField(formula.defaultBrickField)?.root?.getValue() ?? ""
             return value.isEmpty ? "Нажми, чтобы изменить значение" : value
         }
         return "Нажми для настройки"
