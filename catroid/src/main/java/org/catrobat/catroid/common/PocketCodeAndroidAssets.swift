@@ -67,9 +67,10 @@ public enum PocketCodeAndroidAssets {
         case "Дрон": return 0xaea626
         case "LEGO", "LEGO NXT", "LEGO EV3": return 0xfccb41
         case "Вышивка": return 0xcf7aa6
-        case "Phiro": return 0x26a6ae
-        case "Chromecast": return 0x866a4e
-        case "Мои блоки": return 0x395cab
+        case "Phiro", "Bluetooth": return 0x26a6ae
+        case "Chromecast", "Cast": return 0x866a4e
+        case "Мои блоки", "Userbrick": return 0x395cab
+        case "Недавно использованные", "Recently Used": return 0xaaaaaa
         default: return nil
         }
     }
@@ -265,9 +266,10 @@ public enum PocketCodeAndroidAssets {
         case "Дрон": return "olive"
         case "LEGO", "LEGO NXT", "LEGO EV3": return "yellow"
         case "Вышивка": return "pink"
-        case "Phiro": return "cyan"
-        case "Chromecast": return "brown"
-        case "Мои блоки": return "darkblue"
+        case "Phiro", "Bluetooth": return "cyan"
+        case "Chromecast", "Cast": return "brown"
+        case "Мои блоки", "Userbrick": return "darkblue"
+        case "Недавно использованные", "Recently Used": return "grey"
         default: return nil
         }
     }
