@@ -17,12 +17,12 @@ public enum TouchUtil {
         touches[index] = CGPoint(x: CGFloat(x), y: CGFloat(y))
     }
 
-    public static func touchDown(x: Float, y: Float, pointer: Int) {
+    public static func touchDown(x: Float, y: Float, pointer: Int, fireBackgroundEvent: Bool = true) {
         if pointerToTouchIndex[pointer] != nil { return }
         pointerToTouchIndex[pointer] = touches.count
         touches.append(CGPoint(x: CGFloat(x), y: CGFloat(y)))
         touching.append(true)
-        fireTouchEvent()
+        if fireBackgroundEvent { fireTouchEvent() }
     }
 
     public static func touchUp(pointer: Int) {
