@@ -1,6 +1,6 @@
 import UIKit
 
-/// Экран сцены: предпросмотр сцены сверху, затем отдельные группы Background и Actors.
+/// Список фона и объектов сцены по Android view_holder_background_sprite и view_holder_sprite_group_item.
 public final class SceneEditorViewController: UIViewController {
     private let scene: Scene
     private let tableView = UITableView(frame: .zero, style: .insetGrouped)
@@ -81,6 +81,7 @@ private final class SceneObjectPreviewCell: UITableViewCell {
     private let preview = UIImageView()
     private let nameLabel = UILabel()
     private let subtitleLabel = UILabel()
+    private var previewLeadingConstraint: NSLayoutConstraint!
 
     override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
         super.init(style: style, reuseIdentifier: reuseIdentifier)
@@ -120,8 +121,9 @@ private final class SceneObjectPreviewCell: UITableViewCell {
         labels.translatesAutoresizingMaskIntoConstraints = false
         contentView.addSubview(previewFrame)
         contentView.addSubview(labels)
+        previewLeadingConstraint = previewFrame.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 40)
         NSLayoutConstraint.activate([
-            previewFrame.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 40),
+            previewLeadingConstraint,
             previewFrame.centerYAnchor.constraint(equalTo: contentView.centerYAnchor),
             previewFrame.widthAnchor.constraint(equalToConstant: 72),
             previewFrame.heightAnchor.constraint(equalToConstant: 65),
@@ -139,6 +141,7 @@ private final class SceneObjectPreviewCell: UITableViewCell {
     func configure(name: String, subtitle: String, image: UIImage?, isBackground: Bool) {
         nameLabel.text = name
         subtitleLabel.text = subtitle
+        previewLeadingConstraint.constant = isBackground ? 16 : 40
         preview.image = image
         preview.contentMode = .scaleAspectFill
         accessibilityLabel = "\(isBackground ? "Фон" : "Объект"), \(name), \(subtitle)"
@@ -152,13 +155,13 @@ extension SceneEditorViewController: UITableViewDataSource, UITableViewDelegate 
         return max(0, scene.spriteList.count - 1)
     }
     public func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {
-        return section == 0 ? nil : "Спрайты"
+        return section == 0 ? nil : "Актеры и объекты"
     }
     public func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let sprite = indexPath.section == 0 ? scene.spriteList[indexPath.row] : scene.spriteList[indexPath.row + 1]
         let cell = SceneObjectPreviewCell(style: .default, reuseIdentifier: "SceneObjectPreview")
         let image = sprite.lookList.first.flatMap { UIImage(contentsOfFile: $0.file.path) }
-        cell.configure(name: sprite.name, subtitle: "\(sprite.scriptList.count) скриптов  ·  \(sprite.lookList.count) образов  ·  \(sprite.soundList.count) звуков", image: image, isBackground: indexPath.section == 0)
+        cell.configure(name: sprite.name, subtitle: "Блоков: \(sprite.numberOfScripts + sprite.numberOfBricks), образов: \(sprite.lookList.count), звуков: \(sprite.soundList.count)", image: image, isBackground: indexPath.section == 0)
         CatroidMaterial3.styleCell(cell)
         let overflow = UIButton(type: .system)
         overflow.setImage(PocketCodeAndroidAssets.overflowIcon(tint: CatroidMaterial3.onSurfaceVariant), for: .normal)
