@@ -591,7 +591,9 @@ enum CatrobatBlockPalette {
             ("Когда объект нажат", { WhenTouchDownBrick() }),
             ("Когда объект создан как клон", { WhenClonedBrick() }),
             ("Когда объект отскакивает", { WhenBounceOffBrick() }),
-            ("Когда меняется фон", { WhenBackgroundChangesBrick() })
+            ("Когда меняется фон", { WhenBackgroundChangesBrick() }),
+            ("Отправить сообщение", { BroadcastBrick("сообщение1") }),
+            ("Отправить сообщение и ждать", { BroadcastWaitBrick("сообщение1") })
         ]),
         ("Движение", [
             ("Двигаться на 10 шагов", { MoveNStepsBrick(10) }),
@@ -786,6 +788,8 @@ private final class NestedBrickStackViewController: UIViewController, UITableVie
         if brick is ThinkForBubbleBrick { return "Подумать и ждать" }
         if brick is ThinkBubbleBrick { return "Подумать" }
         if brick is WhenBounceOffBrick { return "Когда объект отскакивает" }
+        if brick is BroadcastWaitBrick { return "Отправить сообщение и ждать" }
+        if brick is BroadcastBrick { return "Отправить сообщение" }
         if brick is RunningStitchBrick { return "Проложить прямой стежок" }
         if brick is SewUpBrick { return "Закрепить стежок" }
         if brick is StopRunningStitchBrick { return "Остановить вышивание" }
@@ -817,6 +821,21 @@ private final class NestedBrickStackViewController: UIViewController, UITableVie
         }
         if brick is WaitBrick { return UIColor(red: 0.94, green: 0.62, blue: 0.16, alpha: 1) }
         return .secondaryLabel
+    }
+
+    private func editBroadcastMessage(_ brick: BroadcastBrick) {
+        let alert = UIAlertController(title: title(for: brick), message: "Имя сообщения для других объектов", preferredStyle: .alert)
+        alert.addTextField { field in
+            field.placeholder = "Например: дверьОткрыта"
+            field.text = brick.broadcastMessage
+        }
+        alert.addAction(UIAlertAction(title: "Отмена", style: .cancel))
+        alert.addAction(UIAlertAction(title: "Сохранить", style: .default) { [weak self, weak alert] _ in
+            guard let self, let value = alert?.textFields?.first?.text, !value.isEmpty else { return }
+            brick.broadcastMessage = value
+            self.changed()
+        })
+        present(alert, animated: true)
     }
 
     private func editFormula(_ brick: FormulaBrick) {
@@ -911,6 +930,8 @@ private final class NestedBrickStackViewController: UIViewController, UITableVie
             openComposite(brick, composite: composite)
         } else if let soundBrick = brick as? PlaySoundBrick {
             presentSoundPicker(from: self, brick: soundBrick) { [weak self] in self?.changed() }
+        } else if let broadcast = brick as? BroadcastBrick {
+            editBroadcastMessage(broadcast)
         } else if let formula = brick as? FormulaBrick {
             editFormula(formula)
         }
