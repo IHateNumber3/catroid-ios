@@ -98,12 +98,13 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
 
     private func rebuildItems() {
         let normalized = query.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
-        visibleItems = CatrobatBlockPalette.groups.flatMap { group, items in
-            guard selectedCategory == "Все" || selectedCategory == group else { return [] }
-            return items.compactMap { title, factory in
+        visibleItems.removeAll(keepingCapacity: true)
+        for (group, items) in CatrobatBlockPalette.groups {
+            guard selectedCategory == "Все" || selectedCategory == group else { continue }
+            for (title, factory) in items {
                 let haystack = (group + " " + title).folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
-                guard normalized.isEmpty || haystack.contains(normalized) else { return nil }
-                return (group, title, factory)
+                guard normalized.isEmpty || haystack.contains(normalized) else { continue }
+                visibleItems.append((category: group, title: title, factory: factory))
             }
         }
         tableView.reloadData()
