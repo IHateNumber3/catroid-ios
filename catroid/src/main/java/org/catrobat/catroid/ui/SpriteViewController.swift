@@ -202,25 +202,7 @@ public final class ScriptEditorViewController: UIViewController {
 
     @objc private func addBlock() {
         let sheet = UIAlertController(title: "Блоки", message: "Выбери категорию и команду.", preferredStyle: .actionSheet)
-        let groups: [(String, [(String, () -> Brick)])] = [
-            ("Движение", [
-                ("Двигаться на 10 шагов", { MoveNStepsBrick(10) }),
-                ("Повернуть влево на 15°", { TurnLeftBrick(15) }),
-                ("Повернуть вправо на 15°", { TurnRightBrick(15) }),
-                ("Установить X в 0", { SetXBrick(0) }),
-                ("Установить Y в 0", { SetYBrick(0) }),
-                ("Изменить X на 10", { ChangeXByNBrick(10) }),
-                ("Изменить Y на 10", { ChangeYByNBrick(10) })
-            ]),
-            ("Управление", [
-                ("Ждать 1 секунду", { WaitBrick(1000) }),
-                ("Всегда", { ForeverBrick() })
-            ]),
-            ("Внешний вид", [
-                ("Показать", { ShowBrick() }),
-                ("Скрыть", { HideBrick() })
-            ])
-        ]
+        let groups = CatrobatBlockPalette.groups
         for (group, blocks) in groups {
             for (label, factory) in blocks {
                 sheet.addAction(UIAlertAction(title: "\(group) · \(label)", style: .default) { [weak self] _ in
@@ -311,6 +293,11 @@ extension ScriptEditorViewController: UITableViewDataSource, UITableViewDelegate
         let brick = script.brickList[indexPath.row - 1]
         var c = cell.defaultContentConfiguration()
         c.text = blockTitle(brick)
+        if let composite = brick as? CompositeBrick {
+            let count = composite.nestedBricks.count + (composite.hasSecondaryList ? composite.secondaryNestedBricks.count : 0)
+            c.secondaryText = composite.hasSecondaryList ? "Ветви if / else · \(count) блоков" : "Внутри: \(count) блоков · нажми, чтобы открыть"
+            c.secondaryTextProperties.color = UIColor.white.withAlphaComponent(0.82)
+        }
         c.textProperties.color = .white
         c.textProperties.font = .systemFont(ofSize: 16, weight: .medium)
         c.image = UIImage(systemName: "circle.grid.2x2.fill")
@@ -326,7 +313,41 @@ extension ScriptEditorViewController: UITableViewDataSource, UITableViewDelegate
     public func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         tableView.deselectRow(at: indexPath, animated: true)
         guard indexPath.row > 0 else { return }
-        editFormula(for: script.brickList[indexPath.row - 1])
+        let brick = script.brickList[indexPath.row - 1]
+        if let composite = brick as? CompositeBrick {
+            openComposite(composite, brick: brick)
+        } else {
+            editFormula(for: brick)
+        }
+    }
+
+    private func openComposite(_ composite: CompositeBrick, brick: Brick) {
+        if let conditional = brick as? IfLogicBeginBrick {
+            let sheet = UIAlertController(title: "Условие", message: "Какую ветку редактировать?", preferredStyle: .actionSheet)
+            sheet.addAction(UIAlertAction(title: "Если условие истинно", style: .default) { [weak self] _ in
+                guard let self else { return }
+                self.openNested(title: "Если", get: { conditional.ifBranchBricks },
+                                set: { conditional.ifBranchBricks = $0 })
+            })
+            sheet.addAction(UIAlertAction(title: "Иначе", style: .default) { [weak self] _ in
+                guard let self else { return }
+                self.openNested(title: "Иначе", get: { conditional.elseBranchBricks },
+                                set: { conditional.elseBranchBricks = $0 })
+            })
+            sheet.addAction(UIAlertAction(title: "Отмена", style: .cancel))
+            if let pop = sheet.popoverPresentationController { pop.barButtonItem = navigationItem.rightBarButtonItems?.first }
+            present(sheet, animated: true)
+        } else {
+            openNested(title: blockTitle(brick), get: { composite.nestedBricks },
+                       set: { composite.nestedBricks = $0 })
+        }
+    }
+
+    private func openNested(title: String, get: @escaping () -> [Brick], set: @escaping ([Brick]) -> Void) {
+        let editor = NestedBrickStackViewController(title: title, getBricks: get, setBricks: set) { [weak self] in
+            self?.persist()
+        }
+        navigationController?.pushViewController(editor, animated: true)
     }
 
     public func tableView(_ tableView: UITableView, accessoryButtonTappedForRowWith indexPath: IndexPath) {
@@ -351,4 +372,235 @@ extension ScriptEditorViewController: UITableViewDataSource, UITableViewDelegate
         script.replaceBrickList(bricks)
         persist()
     }
+
+/// Общая палитра реальных моделей Catrobat. Фабрики создают полноценные Brick, не UI-заглушки.
+private enum CatrobatBlockPalette {
+    static let groups: [(String, [(String, () -> Brick)])] = [
+        ("Движение", [
+            ("Двигаться на 10 шагов", { MoveNStepsBrick(10) }),
+            ("Повернуть влево на 15°", { TurnLeftBrick(15) }),
+            ("Повернуть вправо на 15°", { TurnRightBrick(15) }),
+            ("Установить X в 0", { SetXBrick(0) }),
+            ("Установить Y в 0", { SetYBrick(0) }),
+            ("Изменить X на 10", { ChangeXByNBrick(10) }),
+            ("Изменить Y на 10", { ChangeYByNBrick(10) })
+        ]),
+        ("Внешний вид", [
+            ("Показать", { ShowBrick() }),
+            ("Скрыть", { HideBrick() })
+        ]),
+        ("Управление", [
+            ("Ждать 1 секунду", { WaitBrick(1000) }),
+            ("Повторить 5 раз", { RepeatBrick(Formula(5)) }),
+            ("Повторять всегда", { ForeverBrick() }),
+            ("Повторять до условия", { RepeatUntilBrick(Formula(0)) })
+        ]),
+        ("Условия", [
+            ("Если условие", { IfThenLogicBeginBrick(Formula(1)) }),
+            ("Если / иначе", { IfLogicBeginBrick(Formula(1)) })
+        ])
+    ]
+}
+
+/// Редактор вложенного стека. Изменяет тот же массив Brick, который исполняет runtime.
+private final class NestedBrickStackViewController: UIViewController, UITableViewDataSource, UITableViewDelegate {
+    private let getBricks: () -> [Brick]
+    private let setBricks: ([Brick]) -> Void
+    private let onChange: () -> Void
+    private let tableView = UITableView(frame: .zero, style: .plain)
+
+    init(title: String, getBricks: @escaping () -> [Brick],
+         setBricks: @escaping ([Brick]) -> Void, onChange: @escaping () -> Void) {
+        self.getBricks = getBricks
+        self.setBricks = setBricks
+        self.onChange = onChange
+        super.init(nibName: nil, bundle: nil)
+        self.title = title
+    }
+
+    required init?(coder: NSCoder) { return nil }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = UIColor(red: 0.94, green: 0.95, blue: 0.97, alpha: 1)
+        navigationItem.rightBarButtonItems = [
+            UIBarButtonItem(barButtonSystemItem: .add, target: self, action: #selector(addBlock)),
+            UIBarButtonItem(title: "Порядок", style: .plain, target: self, action: #selector(toggleReorder))
+        ]
+        tableView.translatesAutoresizingMaskIntoConstraints = false
+        tableView.backgroundColor = .clear
+        tableView.separatorStyle = .none
+        tableView.dataSource = self
+        tableView.delegate = self
+        tableView.rowHeight = UITableView.automaticDimension
+        tableView.estimatedRowHeight = 76
+        view.addSubview(tableView)
+        NSLayoutConstraint.activate([
+            tableView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+            tableView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            tableView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            tableView.bottomAnchor.constraint(equalTo: view.bottomAnchor)
+        ])
+    }
+
+    @objc private func toggleReorder() {
+        tableView.setEditing(!tableView.isEditing, animated: true)
+        navigationItem.rightBarButtonItems?.last?.title = tableView.isEditing ? "Готово" : "Порядок"
+    }
+
+    @objc private func addBlock() {
+        let sheet = UIAlertController(title: "Добавить блок", message: "Блок будет добавлен в эту ветку.", preferredStyle: .actionSheet)
+        for (group, blocks) in CatrobatBlockPalette.groups {
+            for (name, factory) in blocks {
+                sheet.addAction(UIAlertAction(title: "\(group) · \(name)", style: .default) { [weak self] _ in
+                    guard let self else { return }
+                    var list = self.getBricks()
+                    list.append(factory())
+                    self.setBricks(list)
+                    self.changed()
+                })
+            }
+        }
+        sheet.addAction(UIAlertAction(title: "Отмена", style: .cancel))
+        if let pop = sheet.popoverPresentationController { pop.barButtonItem = navigationItem.rightBarButtonItems?.first }
+        present(sheet, animated: true)
+    }
+
+    private func changed() {
+        onChange()
+        tableView.reloadData()
+    }
+
+    private func title(for brick: Brick) -> String {
+        if brick is MoveNStepsBrick { return "Двигаться на … шагов" }
+        if brick is TurnLeftBrick { return "Повернуть влево на …°" }
+        if brick is TurnRightBrick { return "Повернуть вправо на …°" }
+        if brick is WaitBrick { return "Ждать … секунд" }
+        if brick is SetXBrick { return "Установить X в …" }
+        if brick is SetYBrick { return "Установить Y в …" }
+        if brick is ChangeXByNBrick { return "Изменить X на …" }
+        if brick is ChangeYByNBrick { return "Изменить Y на …" }
+        if brick is RepeatBrick { return "Повторить … раз" }
+        if brick is RepeatUntilBrick { return "Повторять до условия" }
+        if brick is ForeverBrick { return "Повторять всегда" }
+        if brick is IfLogicBeginBrick { return "Если / иначе" }
+        if brick is IfThenLogicBeginBrick { return "Если условие" }
+        if brick is ShowBrick { return "Показать" }
+        if brick is HideBrick { return "Скрыть" }
+        return String(describing: type(of: brick)).replacingOccurrences(of: "Brick", with: "")
+    }
+
+    private func color(for brick: Brick) -> UIColor {
+        if brick is MoveNStepsBrick || brick is TurnLeftBrick || brick is TurnRightBrick ||
+            brick is SetXBrick || brick is SetYBrick || brick is ChangeXByNBrick || brick is ChangeYByNBrick {
+            return UIColor(red: 0.25, green: 0.48, blue: 0.82, alpha: 1)
+        }
+        if brick is RepeatBrick || brick is RepeatUntilBrick || brick is ForeverBrick {
+            return UIColor(red: 0.92, green: 0.57, blue: 0.16, alpha: 1)
+        }
+        if brick is IfLogicBeginBrick || brick is IfThenLogicBeginBrick {
+            return UIColor(red: 0.22, green: 0.62, blue: 0.42, alpha: 1)
+        }
+        if brick is ShowBrick || brick is HideBrick { return UIColor(red: 0.58, green: 0.38, blue: 0.78, alpha: 1) }
+        if brick is WaitBrick { return UIColor(red: 0.94, green: 0.62, blue: 0.16, alpha: 1) }
+        return .secondaryLabel
+    }
+
+    private func editFormula(_ brick: FormulaBrick) {
+        let field = brick.defaultBrickField
+        let current = brick.formulaWithBrickField(field)?.root?.getValue() ?? "0"
+        let alert = UIAlertController(title: title(for: brick), message: "Значение формулы", preferredStyle: .alert)
+        alert.addTextField { field in
+            field.keyboardType = .decimalPad
+            field.text = current
+        }
+        alert.addAction(UIAlertAction(title: "Отмена", style: .cancel))
+        alert.addAction(UIAlertAction(title: "Сохранить", style: .default) { [weak self, weak alert] _ in
+            guard let self, let raw = alert?.textFields?.first?.text?.replacingOccurrences(of: ",", with: "."),
+                  let value = Double(raw) else { return }
+            brick.setFormulaWithBrickField(field, Formula(value))
+            self.changed()
+        })
+        present(alert, animated: true)
+    }
+
+    private func openComposite(_ brick: Brick, composite: CompositeBrick) {
+        if let conditional = brick as? IfLogicBeginBrick {
+            let sheet = UIAlertController(title: "Условие", message: "Выбери ветку.", preferredStyle: .actionSheet)
+            sheet.addAction(UIAlertAction(title: "Если истинно", style: .default) { [weak self] _ in
+                guard let self else { return }
+                self.push(title: "Если", get: { conditional.ifBranchBricks }, set: { conditional.ifBranchBricks = $0 })
+            })
+            sheet.addAction(UIAlertAction(title: "Иначе", style: .default) { [weak self] _ in
+                guard let self else { return }
+                self.push(title: "Иначе", get: { conditional.elseBranchBricks }, set: { conditional.elseBranchBricks = $0 })
+            })
+            sheet.addAction(UIAlertAction(title: "Отмена", style: .cancel))
+            if let pop = sheet.popoverPresentationController { pop.barButtonItem = navigationItem.rightBarButtonItems?.first }
+            present(sheet, animated: true)
+        } else {
+            push(title: title(for: brick), get: { composite.nestedBricks }, set: { composite.nestedBricks = $0 })
+        }
+    }
+
+    private func push(title: String, get: @escaping () -> [Brick], set: @escaping ([Brick]) -> Void) {
+        navigationController?.pushViewController(
+            NestedBrickStackViewController(title: title, getBricks: get, setBricks: set, onChange: onChange),
+            animated: true
+        )
+    }
+
+    func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int { getBricks().count }
+
+    func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
+        let brick = getBricks()[indexPath.row]
+        let cell = UITableViewCell(style: .subtitle, reuseIdentifier: "NestedCatrobatBlock")
+        var content = cell.defaultContentConfiguration()
+        content.text = title(for: brick)
+        content.textProperties.color = .white
+        content.textProperties.font = .systemFont(ofSize: 16, weight: .semibold)
+        if let composite = brick as? CompositeBrick {
+            let count = composite.nestedBricks.count + (composite.hasSecondaryList ? composite.secondaryNestedBricks.count : 0)
+            content.secondaryText = "Вложено блоков: \(count) · открыть"
+            content.secondaryTextProperties.color = UIColor.white.withAlphaComponent(0.82)
+        }
+        cell.contentConfiguration = content
+        cell.backgroundColor = color(for: brick)
+        cell.layer.cornerRadius = 12
+        cell.clipsToBounds = true
+        cell.accessoryType = (brick is CompositeBrick || brick is FormulaBrick) ? .disclosureIndicator : .none
+        return cell
+    }
+
+    func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
+        tableView.deselectRow(at: indexPath, animated: true)
+        let brick = getBricks()[indexPath.row]
+        if let composite = brick as? CompositeBrick {
+            openComposite(brick, composite: composite)
+        } else if let formula = brick as? FormulaBrick {
+            editFormula(formula)
+        }
+    }
+
+    func tableView(_ tableView: UITableView, canEditRowAt indexPath: IndexPath) -> Bool { true }
+
+    func tableView(_ tableView: UITableView, commit editingStyle: UITableViewCell.EditingStyle, forRowAt indexPath: IndexPath) {
+        guard editingStyle == .delete else { return }
+        var list = getBricks()
+        list.remove(at: indexPath.row)
+        setBricks(list)
+        changed()
+    }
+
+    func tableView(_ tableView: UITableView, canMoveRowAt indexPath: IndexPath) -> Bool { true }
+
+    func tableView(_ tableView: UITableView, moveRowAt sourceIndexPath: IndexPath, to destinationIndexPath: IndexPath) {
+        var list = getBricks()
+        let brick = list.remove(at: sourceIndexPath.row)
+        list.insert(brick, at: min(destinationIndexPath.row, list.count))
+        setBricks(list)
+        changed()
+    }
+}
+
 }
