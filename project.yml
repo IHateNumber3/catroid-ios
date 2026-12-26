@@ -42,6 +42,9 @@ targets:
       - path: catroid/src/main/java/org/catrobat/catroid/ui/MainMenuViewController.swift
       - path: catroid/src/main/java/org/catrobat/catroid/ui/ProjectListViewController.swift
       - path: catroid/src/main/java/org/catrobat/catroid/ui/ProjectViewController.swift
+      - path: catroid/src/main/java/org/catrobat/catroid/ui/SceneEditorViewController.swift
+      - path: catroid/src/main/java/org/catrobat/catroid/ui/SpriteViewController.swift
+      - path: catroid/src/main/java/org/catrobat/catroid/ui/StageViewController.swift
       - path: catroid/src/main/java/org/catrobat/catroid/ui/SettingsViewController.swift
       - path: ios-bridge
         excludes:
