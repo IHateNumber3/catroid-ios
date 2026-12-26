@@ -1,6 +1,22 @@
-BUILD ERRORS: 1 unique
+BUILD ERRORS: 17 unique
 
 == Missing symbols (count) ==
 
 == First errors ==
-catroid/src/main/java/org/catrobat/catroid/common/ParameterizedData.swift:4:20: error: invalid redeclaration of 'ParameterizedData'
+catroid/src/main/java/org/catrobat/catroid/content/ActionFactory.swift:667:116: error: 'PickableDrum' is ambiguous for type lookup in this context
+catroid/src/main/java/org/catrobat/catroid/pocketmusic/Drum.swift:28:15: error: invalid redeclaration of 'PickableDrum'
+catroid/src/main/java/org/catrobat/catroid/content/actions/PlayDrumForBeatsAction.swift:5:23: error: 'PickableDrum' is ambiguous for type lookup in this context
+catroid/src/main/java/org/catrobat/catroid/content/actions/PlayDrumForBeatsAction.swift:25:41: error: 'PickableDrum' is ambiguous for type lookup in this context
+catroid/src/main/java/org/catrobat/catroid/ui/SpriteViewController.swift:759:47: error: 'any ListSelectorBrick' cannot be constructed because it has no accessible initializers
+catroid/src/main/java/org/catrobat/catroid/ui/SpriteViewController.swift:797:28: error: 'ArcBrick' cannot be constructed because it has no accessible initializers
+catroid/src/main/java/org/catrobat/catroid/ui/SpriteViewController.swift:840:59: error: 'LegoEv3MotorMoveBrick' cannot be constructed because it has no accessible initializers
+catroid/src/main/java/org/catrobat/catroid/ui/SpriteViewController.swift:841:61: error: 'LegoEv3MotorStopBrick' cannot be constructed because it has no accessible initializers
+catroid/src/main/java/org/catrobat/catroid/ui/SpriteViewController.swift:842:48: error: 'LegoEv3SetLedBrick' cannot be constructed because it has no accessible initializers
+catroid/src/main/java/org/catrobat/catroid/ui/SpriteViewController.swift:843:59: error: 'LegoNxtMotorMoveBrick' cannot be constructed because it has no accessible initializers
+catroid/src/main/java/org/catrobat/catroid/ui/SpriteViewController.swift:844:61: error: 'LegoNxtMotorStopBrick' cannot be constructed because it has no accessible initializers
+catroid/src/main/java/org/catrobat/catroid/ui/SpriteViewController.swift:845:59: error: 'LegoNxtMotorTurnAngleBrick' cannot be constructed because it has no accessible initializers
+catroid/src/main/java/org/catrobat/catroid/ui/SpriteViewController.swift:846:37: error: 'PhiroMotorMoveBackwardBrick' cannot be constructed because it has no accessible initializers
+catroid/src/main/java/org/catrobat/catroid/ui/SpriteViewController.swift:847:39: error: 'PhiroMotorMoveForwardBrick' cannot be constructed because it has no accessible initializers
+catroid/src/main/java/org/catrobat/catroid/ui/SpriteViewController.swift:848:58: error: 'PhiroMotorStopBrick' cannot be constructed because it has no accessible initializers
+catroid/src/main/java/org/catrobat/catroid/ui/SpriteViewController.swift:849:35: error: 'PhiroPlayToneBrick' cannot be constructed because it has no accessible initializers
+catroid/src/main/java/org/catrobat/catroid/ui/SpriteViewController.swift:850:49: error: 'PhiroRGBLightBrick' cannot be constructed because it has no accessible initializers
