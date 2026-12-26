@@ -1,5 +1,15 @@
-BUILD ERRORS: 0 unique
+BUILD ERRORS: 10 unique
 
 == Missing symbols (count) ==
 
 == First errors ==
+catroid/src/main/java/org/catrobat/catroid/content/bricks/PlaySoundBrick.swift:4:12: error: invalid redeclaration of 'PlaySoundBrick'
+catroid/src/main/java/org/catrobat/catroid/content/bricks/PlaySoundBrick.swift:16:28: error: 'PlaySoundBrick' is ambiguous for type lookup in this context
+catroid/src/main/java/org/catrobat/catroid/content/Sprite.swift:160:42: error: 'PlaySoundBrick' is ambiguous for type lookup in this context
+catroid/src/main/java/org/catrobat/catroid/ui/SpriteViewController.swift:599:70: error: ambiguous use of 'init()'
+catroid/src/main/java/org/catrobat/catroid/ui/SpriteViewController.swift:921:75: error: 'PlaySoundBrick' is ambiguous for type lookup in this context
+catroid/src/main/java/org/catrobat/catroid/ui/SpriteViewController.swift:436:21: error: 'PlaySoundBrick' is ambiguous for type lookup in this context
+catroid/src/main/java/org/catrobat/catroid/ui/SpriteViewController.swift:438:21: error: 'PlaySoundBrick' is ambiguous for type lookup in this context
+catroid/src/main/java/org/catrobat/catroid/ui/SpriteViewController.swift:513:46: error: 'PlaySoundBrick' is ambiguous for type lookup in this context
+catroid/src/main/java/org/catrobat/catroid/ui/SpriteViewController.swift:810:46: error: 'PlaySoundBrick' is ambiguous for type lookup in this context
+catroid/src/main/java/org/catrobat/catroid/ui/SpriteViewController.swift:811:86: error: value of type 'NestedBrickStackViewController' has no member 'persist'
