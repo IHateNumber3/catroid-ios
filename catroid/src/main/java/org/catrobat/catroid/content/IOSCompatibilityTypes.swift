@@ -1,18 +1,6 @@
 import Foundation
 
 // Swift counterparts for model types that were originally Java/Kotlin-only.
-public final class ParameterizedData {
-    public var currentPosition: Int = 0
-    public var listSize: Int = 1
-    public var failMessages = ""
-    public var successMessages = ""
-    public var currentParameters = ""
-    public init(currentPosition: Int = 0, listSize: Int = 1, failMessages: String = "", successMessages: String = "", currentParameters: String = "") {
-        self.currentPosition = currentPosition; self.listSize = listSize
-        self.failMessages = failMessages; self.successMessages = successMessages; self.currentParameters = currentParameters
-    }
-    public func reset() { currentPosition = 0; listSize = 1; failMessages = ""; successMessages = ""; currentParameters = "" }
-}
 
 public enum PickableDrum: Int, CaseIterable {
     case SNARE_DRUM = 38, BASS_DRUM = 35, SIDE_STICK = 37, CRASH_CYMBAL = 49, OPEN_HI_HAT = 46, CLOSED_HI_HAT = 42, TAMBOURINE = 54, HAND_CLAP = 39, CLAVES = 75, WOOD_BLOCK = 76, COWBELL = 56, TRIANGLE = 81, BONGO = 60, CONGA = 63, CABASA = 69, GUIRO = 73, VIBRASLAP = 58, OPEN_CUICA = 79
