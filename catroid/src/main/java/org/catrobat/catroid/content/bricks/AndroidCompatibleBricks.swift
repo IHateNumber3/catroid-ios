@@ -179,7 +179,7 @@ open class AndroidCompatibleBrick: UserVariableBrickWithFormula {
                 sequence.addAction(factory.createAssertUserListsAction(sprite, sequence, sprite.userLists[0], sprite.userLists[1], "0"))
             }
         case "WriteVariableOnDeviceBrick":
-            if let variable = sprite.userVariables.first {
+            if let variable = selectedUserVariable ?? sprite.userVariables.first {
                 sequence.addAction(factory.createWriteVariableOnDeviceAction(variable))
             }
         case "SetInstrumentBrick":
