@@ -26,7 +26,7 @@ public final class SceneEditorViewController: UIViewController {
         tableView.delegate = self
         CatroidMaterial3.style(tableView)
         tableView.backgroundColor = .clear
-        tableView.rowHeight = 116
+        tableView.rowHeight = 90
         tableView.separatorStyle = .none
         view.addSubview(stagePreview)
         view.addSubview(tableView)
@@ -130,39 +130,46 @@ private final class SceneObjectPreviewCell: UITableViewCell {
     private let preview = UIImageView()
     private let nameLabel = UILabel()
     private let subtitleLabel = UILabel()
-    private let typeLabel = UILabel()
 
     override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
         super.init(style: style, reuseIdentifier: reuseIdentifier)
         preview.translatesAutoresizingMaskIntoConstraints = false
-        preview.contentMode = .scaleAspectFit
-        preview.backgroundColor = CatroidMaterial3.surfaceContainerHigh
-        preview.layer.cornerRadius = 15
+        preview.contentMode = .scaleAspectFill
+        preview.backgroundColor = .white
+        preview.layer.cornerRadius = 10
+        preview.layer.borderWidth = 1
+        preview.layer.borderColor = UIColor.black.cgColor
+        preview.layer.shadowColor = UIColor.black.cgColor
+        preview.layer.shadowOpacity = 0.22
+        preview.layer.shadowRadius = 5
+        preview.layer.shadowOffset = CGSize(width: 0, height: 3)
         preview.clipsToBounds = true
-        nameLabel.font = .systemFont(ofSize: 16, weight: .bold)
+
+        nameLabel.font = .systemFont(ofSize: 17, weight: .regular)
         nameLabel.textColor = CatroidMaterial3.onSurface
-        subtitleLabel.font = .systemFont(ofSize: 12, weight: .medium)
+        subtitleLabel.font = .systemFont(ofSize: 13, weight: .regular)
         subtitleLabel.textColor = CatroidMaterial3.onSurfaceVariant
-        typeLabel.font = .systemFont(ofSize: 10, weight: .bold)
-        typeLabel.textColor = CatroidMaterial3.primary
-        let labels = UIStackView(arrangedSubviews: [typeLabel, nameLabel, subtitleLabel])
+        subtitleLabel.numberOfLines = 2
+
+        let labels = UIStackView(arrangedSubviews: [nameLabel, subtitleLabel])
         labels.axis = .vertical
         labels.alignment = .leading
-        labels.spacing = 5
+        labels.spacing = 3
         labels.translatesAutoresizingMaskIntoConstraints = false
         contentView.addSubview(preview)
         contentView.addSubview(labels)
         NSLayoutConstraint.activate([
-            preview.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 14),
+            preview.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 40),
             preview.centerYAnchor.constraint(equalTo: contentView.centerYAnchor),
-            preview.widthAnchor.constraint(equalToConstant: 88),
-            preview.heightAnchor.constraint(equalToConstant: 88),
-            labels.leadingAnchor.constraint(equalTo: preview.trailingAnchor, constant: 14),
-            labels.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -36),
+            preview.widthAnchor.constraint(equalToConstant: 72),
+            preview.heightAnchor.constraint(equalToConstant: 65),
+            labels.leadingAnchor.constraint(equalTo: preview.trailingAnchor, constant: 12),
+            labels.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -44),
             labels.centerYAnchor.constraint(equalTo: contentView.centerYAnchor),
             subtitleLabel.widthAnchor.constraint(lessThanOrEqualTo: labels.widthAnchor)
         ])
-        backgroundColor = CatroidMaterial3.surface
+        backgroundColor = .clear
+        contentView.backgroundColor = .clear
     }
 
     required init?(coder: NSCoder) { nil }
@@ -170,9 +177,9 @@ private final class SceneObjectPreviewCell: UITableViewCell {
     func configure(name: String, subtitle: String, image: UIImage?, isBackground: Bool) {
         nameLabel.text = name
         subtitleLabel.text = subtitle
-        typeLabel.text = isBackground ? "ФОН СЦЕНЫ" : "ОБЪЕКТ"
-        preview.image = image ?? UIImage(systemName: isBackground ? "photo.on.rectangle" : "person.crop.square")
-        preview.tintColor = CatroidMaterial3.primary
+        preview.image = image
+        preview.contentMode = .scaleAspectFill
+        accessibilityLabel = "\(isBackground ? "Фон" : "Объект"), \(name), \(subtitle)"
     }
 }
 
