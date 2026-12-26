@@ -10,7 +10,10 @@ public struct AndroidBrickFormulaField: Hashable {
 /// ActionFactory. It retains the exact Android type and every formula category.
 open class AndroidCompatibleBrick: UserVariableBrickWithFormula {
     public private(set) var androidTypeName: String = ""
-    public var selectedUserVariable: UserVariable?
+    public var selectedUserVariable: UserVariable? {
+        get { userVariable }
+        set { userVariable = newValue }
+    }
 
     public var requiresVariableSelection: Bool {
         return ["AskBrick", "AskSpeechBrick", "HideTextBrick", "ShowTextColorSizeAlignmentBrick", "ReadVariableFromFileBrick", "WriteVariableToFileBrick", "WriteVariableOnDeviceBrick", "WebRequestBrick", "StartListeningBrick"].contains(androidTypeName)
@@ -119,9 +122,6 @@ open class AndroidCompatibleBrick: UserVariableBrickWithFormula {
     }
 
     open override func addActionToSequence(sprite: Sprite, sequence: ScriptSequenceAction) {
-        // Dispatch implemented Android-compatible actions through the same factory
-        // used by native iOS bricks. Device-only actions are intentionally guarded
-        // by their platform adapters rather than silently pretending to run.
         let factory = sprite.actionFactory
         switch androidTypeName {
         case "CameraBrick":
@@ -144,17 +144,14 @@ open class AndroidCompatibleBrick: UserVariableBrickWithFormula {
         case "PointToBrick":
             if let target = otherSprite(in: sprite) { sequence.addAction(factory.createPointToAction(sprite, target)) }
         case "BackgroundRequestBrick", "LookRequestBrick":
-            sequence.addAction(factory.createLookRequestAction(sprite, sequence, formula(androidTypeName == "BackgroundRequestBrick" ? .backgroundRequest : .lookRequest)))
+            let field: BrickField = androidTypeName == "BackgroundRequestBrick" ? .backgroundRequest : .lookRequest
+            sequence.addAction(factory.createLookRequestAction(sprite, sequence, formula(field)))
         case "ShowTextBrick":
             sequence.addAction(factory.createSetTextAction(sprite, sequence, formula(.xPosition), formula(.yPosition), formula(.showtext)))
         case "HideTextBrick":
-            if let variable = selectedUserVariable ?? sprite.userVariables.first {
-                sequence.addAction(factory.createHideVariableAction(sprite, variable, AndroidStringProvider()))
-            }
+            sequence.addAction(factory.createHideVariableAction(sprite, selectedOrCreateVariable(in: sprite), AndroidStringProvider()))
         case "ShowTextColorSizeAlignmentBrick":
-            if let variable = selectedUserVariable ?? sprite.userVariables.first {
-                sequence.addAction(factory.createShowVariableColorAndSizeAction(sprite, sequence, formula(.xPosition), formula(.yPosition), formula(.size), formula(.color), variable, archivedInt("alignment", 0), AndroidStringProvider()))
-            }
+            sequence.addAction(factory.createShowVariableColorAndSizeAction(sprite, sequence, formula(.xPosition), formula(.yPosition), formula(.size), formula(.color), selectedOrCreateVariable(in: sprite), archivedInt("alignment", 0), AndroidStringProvider()))
         case "SceneStartBrick", "SceneTransitionBrick":
             if let sceneName = targetSceneName(sprite) {
                 let action = androidTypeName == "SceneStartBrick"
@@ -172,17 +169,14 @@ open class AndroidCompatibleBrick: UserVariableBrickWithFormula {
                 sequence.addAction(factory.createPlaySoundAtAction(sprite, sequence, formula(.playSoundAt), sound))
             }
         case "StoreCSVIntoUserListBrick":
-            if let list = sprite.userLists.first {
-                sequence.addAction(factory.createStoreCSVIntoUserListAction(sprite, sequence, formula(.storeCsvIntoUserlistColumn), formula(.storeCsvIntoUserlistCsv), list))
-            }
+            let list = AddItemToUserListBrick.firstList(for: sprite)
+            sequence.addAction(factory.createStoreCSVIntoUserListAction(sprite, sequence, formula(.storeCsvIntoUserlistColumn), formula(.storeCsvIntoUserlistCsv), list))
         case "AssertUserListsBrick":
             if sprite.userLists.count >= 2 {
                 sequence.addAction(factory.createAssertUserListsAction(sprite, sequence, sprite.userLists[0], sprite.userLists[1], "0"))
             }
         case "WriteVariableOnDeviceBrick":
-            if let variable = selectedUserVariable ?? sprite.userVariables.first {
-                sequence.addAction(factory.createWriteVariableOnDeviceAction(variable))
-            }
+            sequence.addAction(factory.createWriteVariableOnDeviceAction(selectedOrCreateVariable(in: sprite)))
         case "SetInstrumentBrick":
             let value = Int(formula(.note).getRoot().rawValue ?? "0") ?? 0
             sequence.addAction(factory.createSetInstrumentAction(PickableMusicalInstrument(rawValue: value) ?? .piano))
@@ -210,27 +204,6 @@ open class AndroidCompatibleBrick: UserVariableBrickWithFormula {
             sequence.addAction(factory.createPhiroPlayToneActionAction(sprite, sequence, .TONE_1, formula(.phiroDurationInSeconds)))
         case "PhiroRGBLightBrick":
             sequence.addAction(factory.createPhiroRgbLedEyeActionAction(sprite, sequence, .BOTH, formula(.phiroLightRed), formula(.phiroLightGreen), formula(.phiroLightBlue)))
-        case "ArcBrick":
-            sequence.addAction(factory.createArcAction(sprite, sequence, .CLOCKWISE, formula(.arcRadius), formula(.degrees)))
-        case "GoThroughBrick":
-            sequence.addAction(factory.createGoThroughAction(sprite, sequence, formula(.goThroughX1), formula(.goThroughY1), formula(.goThroughX2), formula(.goThroughY2)))
-        case "CameraBrick":
-            sequence.addAction(factory.createUpdateCameraPreviewAction(true))
-        case "ChooseCameraBrick":
-            sequence.addAction(factory.createSetBackCameraAction())
-        case "SetLookBrick":
-            sequence.addAction(factory.createSetLookByIndexAction(sprite, sequence, formula(.lookIndex)))
-        case "PlaySoundAtBrick":
-            if let sound = sprite.soundList.first {
-                sequence.addAction(factory.createPlaySoundAtAction(sprite, sequence, formula(.playSoundAt), sound))
-            }
-        case "SetInstrumentBrick":
-            let instrumentValue = Int(formula(.note).root?.getValue() ?? "") ?? 0
-            sequence.addAction(factory.createSetInstrumentAction(PickableMusicalInstrument(rawValue: instrumentValue) ?? .piano))
-        case "ShowTextBrick", "ShowTextColorSizeAlignmentBrick":
-            sequence.addAction(factory.createSetTextAction(sprite, sequence, formula(.xPosition), formula(.yPosition), formula(.showtext)))
-        case "LookRequestBrick":
-            sequence.addAction(factory.createLookRequestAction(sprite, sequence, formula(.lookRequest)))
         case "CloneBrick":
             sequence.addAction(factory.createCloneAction(sprite))
         case "DeleteLookBrick":
@@ -257,6 +230,12 @@ open class AndroidCompatibleBrick: UserVariableBrickWithFormula {
             sequence.addAction(factory.createSetBackgroundByIndexAction(sprite, sequence, formula(.backgroundIndex), false))
         case "SetBackgroundByIndexAndWaitBrick":
             sequence.addAction(factory.createSetBackgroundByIndexAction(sprite, sequence, formula(.backgroundWaitIndex), true))
+        case "SetBackgroundBrick", "SetBackgroundAndWaitBrick":
+            if let look = currentScene(for: sprite)?.backgroundSprite?.lookList.first {
+                sequence.addAction(factory.createSetBackgroundAction(look, androidTypeName == "SetBackgroundAndWaitBrick"))
+            }
+        case "SetLookBrick":
+            sequence.addAction(factory.createSetLookByIndexAction(sprite, sequence, formula(.lookIndex)))
         case "FadeParticleEffectBrick":
             sequence.addAction(factory.createFadeParticleEffectsAction(sprite, true))
         case "ParticleEffectAdditivityBrick":
@@ -290,23 +269,11 @@ open class AndroidCompatibleBrick: UserVariableBrickWithFormula {
         case "WriteEmbroideryToFileBrick":
             sequence.addAction(factory.createWriteEmbroideryToFileAction(sprite, sequence, formula(.writeFilename)))
         case "ReadVariableFromFileBrick":
-            if let variable = selectedUserVariable ?? sprite.userVariables.first {
-                sequence.addAction(factory.createReadVariableFromFileAction(sprite, sequence, formula(.readFilename), variable, false))
-            }
+            sequence.addAction(factory.createReadVariableFromFileAction(sprite, sequence, formula(.readFilename), selectedOrCreateVariable(in: sprite), false))
         case "WriteVariableToFileBrick":
-            if let variable = selectedUserVariable ?? sprite.userVariables.first {
-                sequence.addAction(factory.createWriteVariableToFileAction(sprite, sequence, formula(.writeFilename), variable))
-            }
+            sequence.addAction(factory.createWriteVariableToFileAction(sprite, sequence, formula(.writeFilename), selectedOrCreateVariable(in: sprite)))
         case "WebRequestBrick":
-            if let variable = selectedUserVariable ?? sprite.userVariables.first {
-                sequence.addAction(factory.createWebRequestAction(sprite, sequence, formula(.webRequest), variable))
-            }
-        case "SetBackgroundBrick", "SetBackgroundAndWaitBrick":
-            if let look = currentScene(for: sprite)?.backgroundSprite?.lookList.first {
-                sequence.addAction(factory.createSetBackgroundAction(look, androidTypeName == "SetBackgroundAndWaitBrick"))
-            }
-        case "SetLookBrick":
-            if let look = sprite.lookList.first { sequence.addAction(factory.createSetLookAction(sprite, look)) }
+            sequence.addAction(factory.createWebRequestAction(sprite, sequence, formula(.webRequest), selectedOrCreateVariable(in: sprite)))
         case "TapAtBrick":
             sequence.addAction(factory.createTapAtAction(sprite, sequence, formula(.xPosition), formula(.yPosition)))
         case "TapForBrick":
@@ -314,12 +281,9 @@ open class AndroidCompatibleBrick: UserVariableBrickWithFormula {
         case "TouchAndSlideBrick":
             sequence.addAction(factory.createTouchAndSlideAction(sprite, sequence, formula(.xPosition), formula(.yPosition), formula(.xPositionChange), formula(.yPositionChange), formula(.timeToWaitInSeconds)))
         case "AskBrick":
-            let variable = selectedUserVariable ?? sprite.userVariables.first ?? UserVariable(name: "Ответ")
-            if sprite.userVariables.isEmpty { sprite.addUserVariable(variable) }
-            sequence.addAction(factory.createAskAction(sprite, sequence, formula(.askQuestion), variable))
+            sequence.addAction(factory.createAskAction(sprite, sequence, formula(.askQuestion), selectedOrCreateVariable(in: sprite, name: "Ответ")))
         case "AskSpeechBrick":
-            let variable = selectedOrCreateVariable(in: sprite, name: "Ответ")
-            sequence.addAction(factory.createAskSpeechAction(sprite, sequence, formula(.askSpeechQuestion), variable))
+            sequence.addAction(factory.createAskSpeechAction(sprite, sequence, formula(.askSpeechQuestion), selectedOrCreateVariable(in: sprite, name: "Ответ")))
         case "PlayNoteForBeatsBrick":
             sequence.addAction(factory.createPlayNoteForBeatsAction(sprite, sequence, formula(.noteToPlay), formula(.beatsToPlayNote)))
         case "PlayDrumForBeatsBrick":
@@ -332,21 +296,14 @@ open class AndroidCompatibleBrick: UserVariableBrickWithFormula {
             sequence.addAction(factory.createWaitForBubbleBrickAction(sprite, sequence, formula(.timeToWaitInSeconds)))
         case "SetListeningLanguageBrick":
             sequence.addAction(factory.createSetListeningLanguageAction(formula(.string).getRoot().rawValue ?? "en-US"))
-        case "SceneStartBrick":
-            sequence.addAction(factory.createSceneStartAction(formula(.string).root?.getValue() ?? "", sprite))
-        case "SceneTransitionBrick":
-            sequence.addAction(factory.createSceneTransitionAction(formula(.string).root?.getValue() ?? "", sprite))
         case "StartListeningBrick":
-            if let variable = selectedUserVariable ?? sprite.userVariables.first { sequence.addAction(factory.createStartListeningAction(variable)) }
+            sequence.addAction(factory.createStartListeningAction(selectedOrCreateVariable(in: sprite)))
         case "SetNfcTagBrick":
             sequence.addAction(factory.createSetNfcTagAction(sprite, sequence, formula(.nfcNdefMessage), 0))
         default:
-            // Preserve the brick and its formulas; hardware-specific actions with no
-            // iOS transport remain non-executing until their device adapter is connected.
             break
         }
-    }
-}
+    }}
 
 private enum AndroidCompatibleBrickMetadata {
     static func title(for type: String) -> String {
