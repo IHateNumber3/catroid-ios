@@ -17,13 +17,14 @@ public final class SceneEditorViewController: UIViewController {
         // Keep the selected scene in sync even when this screen is opened from
         // a restoration/deep-link path rather than ProjectViewController.
         ProjectManager.shared.currentlyEditedScene = scene
-        view.backgroundColor = .systemGroupedBackground
+        CatroidMaterial3.apply(to: self, title: scene.name)
         navigationItem.rightBarButtonItem = UIBarButtonItem(barButtonSystemItem: .add, target: self, action: #selector(addSpriteTapped))
 
         configureStagePreview()
         tableView.translatesAutoresizingMaskIntoConstraints = false
         tableView.dataSource = self
         tableView.delegate = self
+        CatroidMaterial3.style(tableView)
         tableView.backgroundColor = .clear
         view.addSubview(stagePreview)
         view.addSubview(tableView)
@@ -43,13 +44,16 @@ public final class SceneEditorViewController: UIViewController {
 
     private func configureStagePreview() {
         stagePreview.translatesAutoresizingMaskIntoConstraints = false
-        stagePreview.backgroundColor = UIColor(red: 0.12, green: 0.14, blue: 0.18, alpha: 1)
-        stagePreview.layer.cornerRadius = 14
+        stagePreview.backgroundColor = CatroidMaterial3.surfaceContainer
+        stagePreview.layer.cornerRadius = 20
+        stagePreview.layer.cornerCurve = .continuous
+        stagePreview.layer.borderWidth = 1
+        stagePreview.layer.borderColor = CatroidMaterial3.outline.withAlphaComponent(0.5).cgColor
         stagePreview.clipsToBounds = true
         stageImage.translatesAutoresizingMaskIntoConstraints = false
         stageImage.contentMode = .scaleAspectFit
         stageCaption.translatesAutoresizingMaskIntoConstraints = false
-        stageCaption.textColor = .white
+        stageCaption.textColor = CatroidMaterial3.onSurface
         stageCaption.font = .systemFont(ofSize: 12, weight: .medium)
         stageCaption.textAlignment = .center
         stageCaption.text = "ПОЛЕ СЦЕНЫ"
@@ -139,6 +143,7 @@ extension SceneEditorViewController: UITableViewDataSource, UITableViewDelegate 
         if let look = sprite.lookList.first, let image = UIImage(contentsOfFile: look.file.path) { c.image = image }
         c.imageProperties.cornerRadius = 7
         cell.contentConfiguration = c
+        CatroidMaterial3.styleCell(cell)
         cell.accessoryType = .disclosureIndicator
         return cell
     }
