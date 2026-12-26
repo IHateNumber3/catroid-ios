@@ -5,7 +5,8 @@ import UniformTypeIdentifiers
 /// Экран объекта в стиле Pocket Code: три независимые рабочие области.
 public final class SpriteViewController: UIViewController, UIDocumentPickerDelegate {
     private let sprite: Sprite
-    private let tabs = UISegmentedControl(items: ["Скрипты", "Образы", "Звуки"])
+    private let tabs = UIStackView()
+    private var tabButtons: [UIButton] = []
     private let tableView = UITableView(frame: .zero, style: .insetGrouped)
     private var selectedTab = 0
     private var audioPlayer: AVAudioPlayer?
@@ -17,17 +18,12 @@ public final class SpriteViewController: UIViewController, UIDocumentPickerDeleg
         super.viewDidLoad()
         CatroidMaterial3.apply(to: self, title: sprite.name)
         navigationItem.rightBarButtonItem = UIBarButtonItem(barButtonSystemItem: .add, target: self, action: #selector(addTapped))
-        tabs.selectedSegmentIndex = 0
-        tabs.addTarget(self, action: #selector(tabChanged), for: .valueChanged)
+        configureAndroidTabs()
         tabs.translatesAutoresizingMaskIntoConstraints = false
         tableView.translatesAutoresizingMaskIntoConstraints = false
         CatroidMaterial3.style(tableView)
         tableView.backgroundColor = .clear
-        tabs.selectedSegmentTintColor = CatroidMaterial3.surfaceContainerHigh
-        tabs.setTitleTextAttributes([.foregroundColor: CatroidMaterial3.onSurfaceVariant], for: .normal)
-        tabs.setTitleTextAttributes([.foregroundColor: CatroidMaterial3.onSurface], for: .selected)
         tabs.backgroundColor = CatroidMaterial3.surfaceContainer
-        tabs.tintColor = CatroidMaterial3.primary
         tableView.dataSource = self
         tableView.delegate = self
         view.addSubview(tabs)
@@ -35,8 +31,9 @@ public final class SpriteViewController: UIViewController, UIDocumentPickerDeleg
         NSLayoutConstraint.activate([
             tabs.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 8),
             tabs.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 16),
-            tabs.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -16),
-            tableView.topAnchor.constraint(equalTo: tabs.bottomAnchor, constant: 8),
+            tabs.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            tabs.heightAnchor.constraint(equalToConstant: 56),
+            tableView.topAnchor.constraint(equalTo: tabs.bottomAnchor),
             tableView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             tableView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             tableView.bottomAnchor.constraint(equalTo: view.bottomAnchor)
@@ -49,9 +46,54 @@ public final class SpriteViewController: UIViewController, UIDocumentPickerDeleg
         navigationItem.prompt = "\(count)"
     }
 
-    @objc private func tabChanged() {
-        selectedTab = tabs.selectedSegmentIndex
+    private func configureAndroidTabs() {
+        tabs.axis = .horizontal
+        tabs.alignment = .fill
+        tabs.distribution = .fillEqually
+        tabs.spacing = 0
+        for (index, item) in [("scripts", "Скрипты"), ("looks", "Образы"), ("sounds", "Звуки")].enumerated() {
+            let button = UIButton(type: .system)
+            button.tag = index
+            button.accessibilityLabel = item.1
+            button.accessibilityHint = "Открыть вкладку " + item.1.lowercased()
+            button.imageView?.contentMode = .scaleAspectFit
+            button.addTarget(self, action: #selector(tabChanged(_:)), for: .touchUpInside)
+            let indicator = UIView()
+            indicator.tag = 9001
+            indicator.translatesAutoresizingMaskIntoConstraints = false
+            button.addSubview(indicator)
+            NSLayoutConstraint.activate([
+                indicator.leadingAnchor.constraint(equalTo: button.leadingAnchor),
+                indicator.trailingAnchor.constraint(equalTo: button.trailingAnchor),
+                indicator.bottomAnchor.constraint(equalTo: button.bottomAnchor),
+                indicator.heightAnchor.constraint(equalToConstant: 2)
+            ])
+            tabs.addArrangedSubview(button)
+            tabButtons.append(button)
+        }
+        updateAndroidTabSelection()
+    }
+
+    private func updateAndroidTabSelection() {
+        let names = ["scripts", "looks", "sounds"]
+        for (index, button) in tabButtons.enumerated() {
+            let selected = index == selectedTab
+            let tint = selected ? CatroidMaterial3.primary : CatroidMaterial3.onSurfaceVariant
+            button.setImage(PocketCodeAndroidAssets.spriteTabIcon(named: names[index], tint: tint), for: .normal)
+            button.tintColor = tint
+            button.backgroundColor = .clear
+            button.imageEdgeInsets = UIEdgeInsets(top: 8, left: 0, bottom: 8, right: 0)
+            button.accessibilityTraits = selected ? [.button, .selected] : [.button]
+            if let indicator = button.viewWithTag(9001) {
+                indicator.backgroundColor = selected ? CatroidMaterial3.primary : .clear
+            }
+        }
+    }
+
+    @objc private func tabChanged(_ sender: UIButton) {
+        selectedTab = sender.tag
         navigationItem.rightBarButtonItem?.isEnabled = true
+        updateAndroidTabSelection()
         refreshTitle()
         tableView.reloadData()
     }
