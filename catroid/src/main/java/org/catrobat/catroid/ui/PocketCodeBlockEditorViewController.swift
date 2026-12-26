@@ -139,6 +139,8 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
                                        color: color(for: brick),
                                        isControl: brick is CompositeBrick)
         card.tag = index
+        card.isUserInteractionEnabled = true
+        card.isAccessibilityElement = true
         card.addTarget(self, action: #selector(brickTapped(_:)), for: .touchUpInside)
         wrapper.addArrangedSubview(card)
 
@@ -424,6 +426,9 @@ private final class PocketCodeBrickCard: UIControl {
         let labels = UIStackView(arrangedSubviews: [heading, subheading])
         labels.axis = .vertical
         labels.spacing = 3
+        labels.isUserInteractionEnabled = false
+        heading.isUserInteractionEnabled = false
+        subheading.isUserInteractionEnabled = false
         labels.translatesAutoresizingMaskIntoConstraints = false
         addSubview(labels)
         NSLayoutConstraint.activate([
@@ -438,6 +443,11 @@ private final class PocketCodeBrickCard: UIControl {
     }
 
     required init?(coder: NSCoder) { return nil }
+
+    // The entire visible block is the touch target, not just its text or connector tab.
+    override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
+        return bounds.contains(point)
+    }
 
     override func draw(_ rect: CGRect) {
         super.draw(rect)
