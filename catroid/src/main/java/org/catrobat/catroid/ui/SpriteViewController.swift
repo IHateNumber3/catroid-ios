@@ -59,14 +59,22 @@ public final class SpriteViewController: UIViewController, UIDocumentPickerDeleg
 
     private func addScript() {
         let sheet = UIAlertController(title: "Новый скрипт", message: "Выбери событие запуска.", preferredStyle: .actionSheet)
-        sheet.addAction(UIAlertAction(title: "Когда программа запускается", style: .default) { [weak self] _ in
-            guard let self else { return }
-            let script = StartScript()
-            script.setParents()
-            self.sprite.addScript(script)
-            self.save()
-            self.open(script)
-        })
+        let events: [(String, () -> Script)] = [
+            ("Когда программа запускается", { StartScript() }),
+            ("Когда объект нажат", { WhenTouchDownScript() }),
+            ("Когда объект создан как клон", { WhenClonedScript() }),
+            ("Когда фон меняется", { WhenBackgroundChangesScript() })
+        ]
+        for (title, factory) in events {
+            sheet.addAction(UIAlertAction(title: title, style: .default) { [weak self] _ in
+                guard let self else { return }
+                let script = factory()
+                script.setParents()
+                self.sprite.addScript(script)
+                self.save()
+                self.open(script)
+            })
+        }
         sheet.addAction(UIAlertAction(title: "Отмена", style: .cancel))
         if let pop = sheet.popoverPresentationController { pop.barButtonItem = navigationItem.rightBarButtonItem }
         present(sheet, animated: true)
@@ -339,6 +347,12 @@ public final class ScriptEditorViewController: UIViewController {
         if brick is IfThenLogicBeginBrick { return "Если условие" }
         if brick is ShowBrick { return "Показать" }
         if brick is HideBrick { return "Скрыть" }
+        if brick is SetSizeToBrick { return "Установить размер" }
+        if brick is ChangeSizeByNBrick { return "Изменить размер" }
+        if brick is SetTransparencyBrick { return "Установить прозрачность" }
+        if brick is PenDownBrick { return "Опустить перо" }
+        if brick is PenUpBrick { return "Поднять перо" }
+        if brick is SetPenSizeBrick { return "Размер пера" }
         if brick is ForeverBrick { return "Всегда" }
         return String(describing: type(of: brick)).replacingOccurrences(of: "Brick", with: "")
     }
@@ -354,7 +368,12 @@ public final class ScriptEditorViewController: UIViewController {
         if brick is IfLogicBeginBrick || brick is IfThenLogicBeginBrick {
             return UIColor(red: 0.22, green: 0.62, blue: 0.42, alpha: 1)
         }
-        if brick is ShowBrick || brick is HideBrick { return UIColor(red: 0.58, green: 0.38, blue: 0.78, alpha: 1) }
+        if brick is ShowBrick || brick is HideBrick || brick is SetSizeToBrick || brick is ChangeSizeByNBrick || brick is SetTransparencyBrick {
+            return UIColor(red: 0.58, green: 0.38, blue: 0.78, alpha: 1)
+        }
+        if brick is PenDownBrick || brick is PenUpBrick || brick is SetPenSizeBrick {
+            return UIColor(red: 0.08, green: 0.58, blue: 0.58, alpha: 1)
+        }
         return .secondaryLabel
     }
 }
@@ -478,7 +497,15 @@ private enum CatrobatBlockPalette {
         ]),
         ("Внешний вид", [
             ("Показать", { ShowBrick() }),
-            ("Скрыть", { HideBrick() })
+            ("Скрыть", { HideBrick() }),
+            ("Установить размер 100%", { SetSizeToBrick(100) }),
+            ("Изменить размер на 10%", { ChangeSizeByNBrick(10) }),
+            ("Установить прозрачность 0%", { SetTransparencyBrick(0) })
+        ]),
+        ("Перо", [
+            ("Опустить перо", { PenDownBrick() }),
+            ("Поднять перо", { PenUpBrick() }),
+            ("Установить размер пера 2", { SetPenSizeBrick(2) })
         ]),
         ("Управление", [
             ("Ждать 1 секунду", { WaitBrick(1000) }),
@@ -578,6 +605,12 @@ private final class NestedBrickStackViewController: UIViewController, UITableVie
         if brick is IfThenLogicBeginBrick { return "Если условие" }
         if brick is ShowBrick { return "Показать" }
         if brick is HideBrick { return "Скрыть" }
+        if brick is SetSizeToBrick { return "Установить размер" }
+        if brick is ChangeSizeByNBrick { return "Изменить размер" }
+        if brick is SetTransparencyBrick { return "Установить прозрачность" }
+        if brick is PenDownBrick { return "Опустить перо" }
+        if brick is PenUpBrick { return "Поднять перо" }
+        if brick is SetPenSizeBrick { return "Размер пера" }
         return String(describing: type(of: brick)).replacingOccurrences(of: "Brick", with: "")
     }
 
@@ -592,7 +625,12 @@ private final class NestedBrickStackViewController: UIViewController, UITableVie
         if brick is IfLogicBeginBrick || brick is IfThenLogicBeginBrick {
             return UIColor(red: 0.22, green: 0.62, blue: 0.42, alpha: 1)
         }
-        if brick is ShowBrick || brick is HideBrick { return UIColor(red: 0.58, green: 0.38, blue: 0.78, alpha: 1) }
+        if brick is ShowBrick || brick is HideBrick || brick is SetSizeToBrick || brick is ChangeSizeByNBrick || brick is SetTransparencyBrick {
+            return UIColor(red: 0.58, green: 0.38, blue: 0.78, alpha: 1)
+        }
+        if brick is PenDownBrick || brick is PenUpBrick || brick is SetPenSizeBrick {
+            return UIColor(red: 0.08, green: 0.58, blue: 0.58, alpha: 1)
+        }
         if brick is WaitBrick { return UIColor(red: 0.94, green: 0.62, blue: 0.16, alpha: 1) }
         return .secondaryLabel
     }
