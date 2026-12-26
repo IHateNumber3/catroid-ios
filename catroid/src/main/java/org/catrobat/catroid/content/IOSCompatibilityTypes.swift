@@ -32,13 +32,6 @@ public enum PhiroRGBLightBrick { public enum Eye { case LEFT, RIGHT, BOTH } }
 public enum PhiroMotorStopBrick { public enum Motor { case MOTOR_LEFT, MOTOR_RIGHT, MOTOR_BOTH } }
 public enum ArcBrick { public enum Directions { case LEFT, RIGHT } }
 
-// Model-only brick placeholder: UI and sound selection are implemented separately.
-open class PlaySoundBrick: BrickBaseType {
-    public var sound: SoundInfo?
-    public func getSound() -> SoundInfo? { sound }
-    public func setSound(_ sound: SoundInfo?) { self.sound = sound }
-}
-
 public final class DefaultProjectHandler {
     public enum ProjectCreatorType { case PROJECT_CREATOR_DEFAULT, PROJECT_CREATOR_CAST }
     public static let shared = DefaultProjectHandler()
