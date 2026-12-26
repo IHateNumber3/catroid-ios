@@ -196,11 +196,11 @@ public enum PocketCodeAndroidAssets {
         let renderer = UIGraphicsImageRenderer(size: CGSize(width: 40, height: 40))
         return renderer.image { context in
             let cg = context.cgContext
-            cg.scaleBy(x: 40.0 / 48.0, y: 40.0 / 48.0)
             cg.setStrokeColor(tint.cgColor)
             cg.setFillColor(tint.cgColor)
             switch name {
             case "scripts":
+                cg.scaleBy(x: 40.0 / 48.0, y: 40.0 / 48.0)
                 let outline = UIBezierPath()
                 outline.move(to: CGPoint(x: 27.32, y: 11.595))
                 outline.addCurve(to: CGPoint(x: 14.958, y: 9.334), controlPoint1: CGPoint(x: 27.32, y: 11.595), controlPoint2: CGPoint(x: 20.14, y: 9.342))
@@ -228,6 +228,7 @@ public enum PocketCodeAndroidAssets {
                 divider.lineWidth = 4
                 divider.stroke()
             case "looks":
+                cg.scaleBy(x: 40.0 / 24.0, y: 40.0 / 24.0)
                 let eye = UIBezierPath()
                 eye.move(to: CGPoint(x: 12, y: 5.105))
                 eye.addCurve(to: CGPoint(x: 1.888, y: 12), controlPoint1: CGPoint(x: 7.404, y: 5.105), controlPoint2: CGPoint(x: 3.479, y: 7.964))
@@ -237,6 +238,8 @@ public enum PocketCodeAndroidAssets {
                 eye.close()
                 eye.fill()
             case "sounds":
+                cg.translateBy(x: 2, y: 2)
+                cg.scaleBy(x: 36.0 / 24.0, y: 36.0 / 24.0)
                 let speaker = UIBezierPath()
                 speaker.move(to: CGPoint(x: 3, y: 9))
                 speaker.addLine(to: CGPoint(x: 3, y: 15))
