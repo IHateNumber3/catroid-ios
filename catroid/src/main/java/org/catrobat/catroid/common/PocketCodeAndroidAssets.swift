@@ -113,6 +113,88 @@ public enum PocketCodeAndroidAssets {
         return nil
     }
 
+    /// Vector paths transcribed from Android ic_program_menu_*.xml resources (48dp viewport).
+    public static func spriteTabIcon(named name: String, tint: UIColor) -> UIImage? {
+        let renderer = UIGraphicsImageRenderer(size: CGSize(width: 40, height: 40))
+        return renderer.image { context in
+            let cg = context.cgContext
+            cg.scaleBy(x: 40.0 / 48.0, y: 40.0 / 48.0)
+            cg.setStrokeColor(tint.cgColor)
+            cg.setFillColor(tint.cgColor)
+            switch name {
+            case "scripts":
+                let outline = UIBezierPath()
+                outline.move(to: CGPoint(x: 27.32, y: 11.595))
+                outline.addCurve(to: CGPoint(x: 8.031, y: 10.907), controlPoint1: CGPoint(x: 20.14, y: 9.342), controlPoint2: CGPoint(x: 10.562, y: 9.334))
+                outline.addLine(to: CGPoint(x: 8, y: 22.74))
+                outline.addLine(to: CGPoint(x: 8, y: 37.124))
+                outline.addLine(to: CGPoint(x: 12.226, y: 37.124))
+                outline.addLine(to: CGPoint(x: 14.038, y: 40))
+                outline.addLine(to: CGPoint(x: 21.445, y: 40))
+                outline.addLine(to: CGPoint(x: 23.257, y: 37.124))
+                outline.addLine(to: CGPoint(x: 40, y: 37.124))
+                outline.addLine(to: CGPoint(x: 40, y: 23.099))
+                outline.addLine(to: CGPoint(x: 40, y: 11.595))
+                outline.close()
+                outline.lineWidth = 4
+                outline.lineJoinStyle = .miter
+                outline.stroke()
+                let divider = UIBezierPath()
+                divider.move(to: CGPoint(x: 8, y: 24.124))
+                divider.addLine(to: CGPoint(x: 12.227, y: 24.124))
+                divider.addLine(to: CGPoint(x: 14.038, y: 27))
+                divider.addLine(to: CGPoint(x: 21.445, y: 27))
+                divider.addLine(to: CGPoint(x: 23.257, y: 24.124))
+                divider.addLine(to: CGPoint(x: 40, y: 24.124))
+                divider.lineWidth = 4
+                divider.stroke()
+            case "looks":
+                let eye = UIBezierPath()
+                eye.move(to: CGPoint(x: 12, y: 5.105))
+                eye.addCurve(to: CGPoint(x: 1.888, y: 12), controlPoint1: CGPoint(x: 7.404, y: 5.105), controlPoint2: CGPoint(x: 3.479, y: 7.964))
+                eye.addCurve(to: CGPoint(x: 12, y: 18.895), controlPoint1: CGPoint(x: 3.478, y: 16.036), controlPoint2: CGPoint(x: 7.403, y: 18.895))
+                eye.addCurve(to: CGPoint(x: 22.112, y: 12), controlPoint1: CGPoint(x: 16.597, y: 18.895), controlPoint2: CGPoint(x: 20.521, y: 16.036))
+                eye.addCurve(to: CGPoint(x: 12, y: 5.105), controlPoint1: CGPoint(x: 20.521, y: 7.964), controlPoint2: CGPoint(x: 16.597, y: 5.105))
+                eye.close()
+                eye.fill()
+                let iris = UIBezierPath(ovalIn: CGRect(x: 7.404, y: 7.404, width: 9.193, height: 9.193))
+                iris.usesEvenOddFillRule = true
+                cg.setBlendMode(.clear)
+                iris.fill()
+                cg.setBlendMode(.normal)
+                let pupil = UIBezierPath(ovalIn: CGRect(x: 9.242, y: 9.242, width: 5.516, height: 5.516))
+                pupil.fill()
+            case "sounds":
+                let speaker = UIBezierPath()
+                speaker.move(to: CGPoint(x: 3, y: 9))
+                speaker.addLine(to: CGPoint(x: 3, y: 15))
+                speaker.addLine(to: CGPoint(x: 7, y: 15))
+                speaker.addLine(to: CGPoint(x: 12, y: 20))
+                speaker.addLine(to: CGPoint(x: 12, y: 4))
+                speaker.addLine(to: CGPoint(x: 7, y: 9))
+                speaker.close()
+                speaker.fill()
+                let innerWave = UIBezierPath()
+                innerWave.move(to: CGPoint(x: 16.5, y: 12))
+                innerWave.addCurve(to: CGPoint(x: 14, y: 7.97), controlPoint1: CGPoint(x: 16.5, y: 10.23), controlPoint2: CGPoint(x: 15.48, y: 8.7))
+                innerWave.addLine(to: CGPoint(x: 14, y: 16.02))
+                innerWave.addCurve(to: CGPoint(x: 16.5, y: 12), controlPoint1: CGPoint(x: 15.48, y: 15.29), controlPoint2: CGPoint(x: 16.5, y: 13.77))
+                innerWave.close()
+                innerWave.fill()
+                let outerWave = UIBezierPath()
+                outerWave.move(to: CGPoint(x: 14, y: 3.23))
+                outerWave.addLine(to: CGPoint(x: 14, y: 5.29))
+                outerWave.addCurve(to: CGPoint(x: 14, y: 18.71), controlPoint1: CGPoint(x: 16.89, y: 6.15), controlPoint2: CGPoint(x: 19, y: 8.83))
+                outerWave.addLine(to: CGPoint(x: 14, y: 20.77))
+                outerWave.addCurve(to: CGPoint(x: 14, y: 3.23), controlPoint1: CGPoint(x: 21, y: 19.86), controlPoint2: CGPoint(x: 21, y: 4.14))
+                outerWave.close()
+                outerWave.fill()
+            default:
+                break
+            }
+        }
+    }
+
     /// Category-to-color mapping from Catrobat/Catroid res/values/styles.xml.
     private static func androidBrickColor(for category: String) -> String? {
         switch category {
