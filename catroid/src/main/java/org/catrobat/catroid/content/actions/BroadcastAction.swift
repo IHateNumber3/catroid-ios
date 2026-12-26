@@ -11,6 +11,10 @@ open class BroadcastAction: EventAction {
         broadcastMessage = message
     }
 
+    public func setWait(_ wait: Bool) {
+        self.wait = wait
+    }
+
     public override func getEventId() -> EventId? {
         guard let broadcastMessage else { return nil }
         return BroadcastEventId(message: broadcastMessage)
