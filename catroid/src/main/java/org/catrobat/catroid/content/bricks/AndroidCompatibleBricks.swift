@@ -540,13 +540,13 @@ public final class FlashBrick: AndroidCompatibleBrick {
 
 public final class ForItemInUserListBrick: RepeatBrick, UserVariableSelectableBrick {
     public var userVariable: UserVariable?
-    public required init() { super.init(); formulaMap.remove(.timesToRepeat) }
+    public required init() { super.init(); formulaMap.remove(AnyHashable(BrickField.timesToRepeat)) }
     public override func copyState(from other: BrickBaseType) {
         super.copyState(from: other)
         userVariable = (other as? ForItemInUserListBrick)?.userVariable
     }
 
-    open override func addActionToSequence(sprite: Sprite, sequence: ScriptSequenceAction) {
+    public override func addActionToSequence(sprite: Sprite, sequence: ScriptSequenceAction) {
         let loopSequence = ActionFactory.createScriptSequenceAction(sequence.script) as! ScriptSequenceAction
         let isLoopDelay = LoopUtil.checkLoopBrickForLoopDelay(self, sequence.script)
         for brick in nestedBricks where !brick.isCommentedOut {
@@ -565,7 +565,7 @@ public final class ForVariableFromToBrick: RepeatBrick, UserVariableSelectableBr
     public var userVariable: UserVariable?
     public required init() {
         super.init()
-        formulaMap.remove(.timesToRepeat)
+        formulaMap.remove(AnyHashable(BrickField.timesToRepeat))
         addAllowedBrickField(.forLoopFrom)
         addAllowedBrickField(.forLoopTo)
     }
@@ -574,7 +574,7 @@ public final class ForVariableFromToBrick: RepeatBrick, UserVariableSelectableBr
         userVariable = (other as? ForVariableFromToBrick)?.userVariable
     }
 
-    open override func addActionToSequence(sprite: Sprite, sequence: ScriptSequenceAction) {
+    public override func addActionToSequence(sprite: Sprite, sequence: ScriptSequenceAction) {
         let loopSequence = ActionFactory.createScriptSequenceAction(sequence.script) as! ScriptSequenceAction
         let isLoopDelay = LoopUtil.checkLoopBrickForLoopDelay(self, sequence.script)
         for brick in nestedBricks where !brick.isCommentedOut {
@@ -687,7 +687,7 @@ public final class ParameterizedBrick: BrickBaseType, ListSelectorBrick, Composi
         for element in deletedElements { userLists.removeAll { $0.name == element.name } }
     }
 
-    open override func copyState(from other: BrickBaseType) {
+    public override func copyState(from other: BrickBaseType) {
         super.copyState(from: other)
         endBrickStorage = nil
         nestedBricks = []
@@ -697,24 +697,24 @@ public final class ParameterizedBrick: BrickBaseType, ListSelectorBrick, Composi
         }
     }
 
-    open override func consistsOfMultipleParts() -> Bool { true }
-    open override func getAllParts() -> [Brick] { [self, endBrick] }
+    public override func consistsOfMultipleParts() -> Bool { true }
+    public override func getAllParts() -> [Brick] { [self, endBrick] }
 
-    open override func addToFlatList(_ bricks: inout [Brick]) {
+    public override func addToFlatList(_ bricks: inout [Brick]) {
         super.addToFlatList(&bricks)
         for child in nestedBricks { child.addToFlatList(&bricks) }
         bricks.append(endBrick)
     }
 
-    open override func setParent(_ parent: Brick?) {
+    public override func setParent(_ parent: Brick?) {
         super.setParent(parent)
         for child in nestedBricks { child.setParent(self) }
         endBrick.setParent(self)
     }
 
-    open override var dragAndDropTargetList: [Brick] { nestedBricks }
+    public override var dragAndDropTargetList: [Brick] { nestedBricks }
 
-    open override func removeChild(_ brick: Brick) -> Bool {
+    public override func removeChild(_ brick: Brick) -> Bool {
         if let index = nestedBricks.firstIndex(where: { $0 === brick }) {
             nestedBricks.remove(at: index)
             return true
@@ -723,13 +723,13 @@ public final class ParameterizedBrick: BrickBaseType, ListSelectorBrick, Composi
         return false
     }
 
-    open override func addRequiredResources(_ resourcesSet: ResourcesSet) {
+    public override func addRequiredResources(_ resourcesSet: ResourcesSet) {
         super.addRequiredResources(resourcesSet)
         for child in nestedBricks { child.addRequiredResources(resourcesSet) }
         endBrick.addRequiredResources(resourcesSet)
     }
 
-    open override func addActionToSequence(sprite: Sprite, sequence: ScriptSequenceAction) {
+    public override func addActionToSequence(sprite: Sprite, sequence: ScriptSequenceAction) {
         if userLists.isEmpty { userLists = sprite.userLists }
         let repeated = ActionFactory.createScriptSequenceAction(sequence.script) as! ScriptSequenceAction
         let isLoopDelay = LoopUtil.checkLoopBrickForLoopDelay(self, sequence.script)
@@ -758,25 +758,25 @@ public final class ParameterizedEndBrick: FormulaBrick {
         setParent(parent)
     }
 
-    open override var brickID: UUID {
+    public override var brickID: UUID {
         return (parent as? ParameterizedBrick)?.brickID ?? super.brickID
     }
 
-    open override func consistsOfMultipleParts() -> Bool { true }
+    public override func consistsOfMultipleParts() -> Bool { true }
 
-    open override func getAllParts() -> [Brick] {
+    public override func getAllParts() -> [Brick] {
         return (parent as? ParameterizedBrick)?.getAllParts() ?? [self]
     }
 
-    open override var dragAndDropTargetList: [Brick] {
+    public override var dragAndDropTargetList: [Brick] {
         return (parent as? ParameterizedBrick)?.dragAndDropTargetList ?? []
     }
 
-    open override var positionInDragAndDropTargetList: Int {
+    public override var positionInDragAndDropTargetList: Int {
         return (parent as? ParameterizedBrick)?.positionInDragAndDropTargetList ?? -1
     }
 
-    open override func addActionToSequence(sprite: Sprite, sequence: ScriptSequenceAction) {
+    public override func addActionToSequence(sprite: Sprite, sequence: ScriptSequenceAction) {
         guard let parent = parent as? ParameterizedBrick else { return }
         let expected = userList ?? parent.userLists.first ?? sprite.userLists.first
         guard let expected else { return }
