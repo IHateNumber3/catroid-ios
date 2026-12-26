@@ -238,8 +238,9 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
                 self.saveProject()
                 self.rebuild()
             }
-        } else if let variableBrick = brick as? UserVariableSelectableBrick,
-                  !(brick is AndroidCompatibleBrick) || (brick as? AndroidCompatibleBrick)?.requiresVariableSelection == true {
+        } else if let compatibleBrick = brick as? AndroidCompatibleBrick, compatibleBrick.requiresVariableSelection {
+            chooseVariable(for: compatibleBrick)
+        } else if let variableBrick = brick as? UserVariableSelectableBrick {
             chooseVariable(for: variableBrick)
         } else if let formula = brick as? FormulaBrick, formula.hasEditableFormulaField {
             editFormula(formula)
@@ -325,10 +326,12 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
             }
             let variable = UserVariable(name: name)
             self.sprite.addUserVariable(variable)
-            brick.setUserVariable(variable)
+            brick.userVariable = variable
             self.saveProject()
             self.rebuild()
-            if brick.hasEditableFormulaField { self.editFormula(brick) }
+            if !(brick is CompositeBrick), let formulaBrick = brick as? FormulaBrick, formulaBrick.hasEditableFormulaField {
+                self.editFormula(formulaBrick)
+            }
         })
         present(alert, animated: true)
     }
