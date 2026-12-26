@@ -171,6 +171,9 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
     private func prototypeHeight(for brick: Brick) -> CGFloat {
         if brick is CompositeBrick { return 96 }
         let parameterCount = (brick as? FormulaBrick)?.formulaMap.count ?? 0
+        if parameterCount > 0,
+           let compatible = brick as? AndroidCompatibleBrick,
+           compatible.requiresVariableSelection { return 96 }
         if parameterCount >= 3 { return 120 }
         if parameterCount == 2 { return 96 }
         return 72
@@ -308,7 +311,7 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
         }
 
         var topItems: [UIView] = [icon, titleLabel]
-        if fields.count <= 1, let field = fields.first {
+        if fields.count == 1, selectionToken == nil, let field = fields.first {
             topItems.append(prototypeToken(field.1, editable: true))
             topItems.append(prototypeToken(field.0))
         }
