@@ -3,7 +3,7 @@ import SpriteKit
 
 public class StageViewController: UIViewController {
     public static var stageListener: StageListener? { StageListener.shared }
-    public var currentStageScene: StageScene?
+    public private(set) var currentStageScene: StageScene?
 
     public static let tag = "StageViewController"
     public private(set) static var lastTestResult: TestResult?
@@ -50,6 +50,7 @@ public class StageViewController: UIViewController {
 
     override public func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
+        currentStageScene?.pauseScene()
         // Эквивалент StageLifeCycleController.stagePause(self)
     }
 
@@ -69,9 +70,19 @@ public class StageViewController: UIViewController {
         skView = SKView(frame: view.bounds)
         skView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         view.addSubview(skView)
-        let scene = StageScene(size: skView.bounds.size)
+        let project = ProjectManager.shared.currentProject
+        let width = CGFloat(max(1, project?.xmlHeader.virtualScreenWidth ?? 800))
+        let height = CGFloat(max(1, project?.xmlHeader.virtualScreenHeight ?? 480))
+        let scene = StageScene(size: CGSize(width: width, height: height))
+        scene.scaleMode = .aspectFit
         currentStageScene = scene
         skView.presentScene(scene)
+        if let project = project {
+            let selected = ProjectManager.shared.currentlyPlayingScene ?? project.defaultScene
+            ProjectManager.shared.currentlyPlayingScene = selected
+            scene.loadScene(selected)
+        }
+        scene.resumeScene()
         
         // Демонстрация FPS / статистики при необходимости
         skView.showsFPS = true
