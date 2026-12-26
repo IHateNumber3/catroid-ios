@@ -314,6 +314,14 @@ public enum CatrobatScriptArchiveCodec {
         if let base = archived {
             node.setText(String(base.isCommentedOut), forChild: "commentedOut")
         }
+        if let variableBrick = brick as? UserVariableBrickWithFormula,
+           let variable = variableBrick.userVariable {
+            node.setChild(CatrobatXMLNode(name: "userVariable", children: [
+                CatrobatXMLNode(name: "name", text: variable.name),
+                CatrobatXMLNode(name: "initialIndex", text: String(variable.initialIndex)),
+                CatrobatXMLNode(name: "deviceValueKey", text: variable.deviceValueKey.uuidString)
+            ]))
+        }
         if let userBrick = brick as? UserDefinedBrick {
             let oldData = node[child: "userDefinedBrickDataList"]
             var dataNodes = userBrick.userDefinedBrickDataList.map { item -> CatrobatXMLNode in
@@ -342,6 +350,18 @@ public enum CatrobatScriptArchiveCodec {
         }
         if let motorBrick = brick as? LegoEv3MotorTurnAngleBrick {
             node.setText(motorBrick.motor.rawValue, forChild: "motor")
+        }
+        if let variableBrick = brick as? UserVariableBrickWithFormula,
+           let variableNode = node[child: "userVariable"] {
+            let name = variableNode[child: "name"]?.text
+                ?? variableNode.attributes["name"]
+                ?? ""
+            if !name.isEmpty {
+                let project = ProjectManager.shared.currentProject
+                variableBrick.userVariable = sprite?.userVariables.first(where: { $0.name == name })
+                    ?? project?.userVariables.first(where: { $0.name == name })
+                    ?? project?.multiplayerVariables.first(where: { $0.name == name })
+            }
         }
         if let broadcastBrick = brick as? BroadcastBrick {
             node.setText(broadcastBrick.broadcastMessage, forChild: "broadcastMessage")
