@@ -77,6 +77,7 @@ public final class SceneEditorViewController: UIViewController {
 }
 
 private final class SceneObjectPreviewCell: UITableViewCell {
+    private let ripple = UIImageView(image: PocketCodeAndroidAssets.spriteRipplesIcon())
     private let previewFrame = UIView()
     private let preview = UIImageView()
     private let nameLabel = UILabel()
@@ -85,6 +86,9 @@ private final class SceneObjectPreviewCell: UITableViewCell {
 
     override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
         super.init(style: style, reuseIdentifier: reuseIdentifier)
+        ripple.translatesAutoresizingMaskIntoConstraints = false
+        ripple.contentMode = .scaleAspectFit
+        rippleFrameSetup()
         previewFrame.translatesAutoresizingMaskIntoConstraints = false
         previewFrame.layer.cornerRadius = 10
         previewFrame.layer.shadowColor = UIColor.black.cgColor
@@ -119,10 +123,15 @@ private final class SceneObjectPreviewCell: UITableViewCell {
         labels.alignment = .leading
         labels.spacing = 3
         labels.translatesAutoresizingMaskIntoConstraints = false
+        contentView.addSubview(ripple)
         contentView.addSubview(previewFrame)
         contentView.addSubview(labels)
-        previewLeadingConstraint = previewFrame.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 40)
+        previewLeadingConstraint = previewFrame.leadingAnchor.constraint(equalTo: ripple.trailingAnchor, constant: 12)
         NSLayoutConstraint.activate([
+            ripple.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 40),
+            ripple.centerYAnchor.constraint(equalTo: contentView.centerYAnchor),
+            ripple.widthAnchor.constraint(equalToConstant: 20),
+            ripple.heightAnchor.constraint(equalToConstant: 26),
             previewLeadingConstraint,
             previewFrame.centerYAnchor.constraint(equalTo: contentView.centerYAnchor),
             previewFrame.widthAnchor.constraint(equalToConstant: 72),
@@ -141,7 +150,13 @@ private final class SceneObjectPreviewCell: UITableViewCell {
     func configure(name: String, subtitle: String, image: UIImage?, isBackground: Bool) {
         nameLabel.text = name
         subtitleLabel.text = subtitle
-        previewLeadingConstraint.constant = isBackground ? 16 : 40
+        ripple.isHidden = isBackground
+        previewLeadingConstraint.isActive = false
+        previewLeadingConstraint = previewFrame.leadingAnchor.constraint(
+            equalTo: isBackground ? contentView.leadingAnchor : ripple.trailingAnchor,
+            constant: isBackground ? 16 : 12
+        )
+        previewLeadingConstraint.isActive = true
         preview.image = image
         preview.contentMode = .scaleAspectFill
         accessibilityLabel = "\(isBackground ? "Фон" : "Объект"), \(name), \(subtitle)"
