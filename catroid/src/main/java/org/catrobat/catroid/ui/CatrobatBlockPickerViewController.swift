@@ -215,33 +215,129 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
         return previews.isEmpty ? nil : previews.joined(separator: "  ·  ")
     }
 
+    private func prototypeToken(_ text: String, editable: Bool = false) -> UIView {
+        let label = UILabel()
+        label.text = text.isEmpty ? " " : text
+        label.textColor = .white
+        label.font = .systemFont(ofSize: 13, weight: editable ? .semibold : .regular)
+        label.textAlignment = .center
+        label.numberOfLines = 1
+        label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        label.backgroundColor = editable
+            ? UIColor.black.withAlphaComponent(0.22)
+            : UIColor.white.withAlphaComponent(0.10)
+        label.layer.cornerRadius = 4
+        label.layer.borderWidth = editable ? 1 : 0
+        label.layer.borderColor = UIColor.white.withAlphaComponent(0.42).cgColor
+        label.clipsToBounds = true
+        label.heightAnchor.constraint(greaterThanOrEqualToConstant: 27).isActive = true
+        label.widthAnchor.constraint(greaterThanOrEqualToConstant: editable ? 42 : 0).isActive = true
+        label.layoutMargins = UIEdgeInsets(top: 3, left: 7, bottom: 3, right: 7)
+        return label
+    }
+
+    private func prototypeFormulaFields(for brick: Brick) -> [(String, String)] {
+        guard let formulaBrick = brick as? FormulaBrick else { return [] }
+        let fields = formulaBrick.formulaMap.keys.compactMap { $0 as? BrickField }.sorted {
+            func order(_ field: BrickField) -> Int {
+                switch field {
+                case .forLoopFrom: return 0
+                case .forLoopTo: return 1
+                default: return 10
+                }
+            }
+            let left = order($0), right = order($1)
+            return left == right ? $0.rawValue < $1.rawValue : left < right
+        }
+        return fields.compactMap { field in
+            guard let formula = formulaBrick.formulaWithBrickField(field),
+                  let root = formula.root else { return nil }
+            return (formulaFieldTitle(field), root.getValue())
+        }
+    }
+
+    private func prototypeRow(_ views: [UIView], spacing: CGFloat = 5) -> UIStackView {
+        let row = UIStackView(arrangedSubviews: views)
+        row.axis = .horizontal
+        row.alignment = .center
+        row.distribution = .fill
+        row.spacing = spacing
+        return row
+    }
+
+    private func makePrototypeContent(for item: (category: String, title: String, factory: () -> Brick),
+                                      brick: Brick, cell: UITableViewCell) {
+        cell.contentConfiguration = nil
+        cell.contentView.subviews.forEach { $0.removeFromSuperview() }
+
+        let root = UIStackView()
+        root.axis = .vertical
+        root.alignment = .fill
+        root.distribution = .fill
+        root.spacing = 3
+        root.translatesAutoresizingMaskIntoConstraints = false
+        root.isLayoutMarginsRelativeArrangement = true
+        root.layoutMargins = UIEdgeInsets(top: 5, left: 12, bottom: 5, right: 12)
+
+        let icon = UIImageView(image: PocketCodeAndroidAssets.categoryIcon(for: item.category, tint: .white))
+        icon.contentMode = .scaleAspectFit
+        icon.translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([
+            icon.widthAnchor.constraint(equalToConstant: 28),
+            icon.heightAnchor.constraint(equalToConstant: 28)
+        ])
+
+        let titleLabel = UILabel()
+        titleLabel.text = item.title
+        titleLabel.textColor = .white
+        titleLabel.font = .systemFont(ofSize: 14, weight: .medium)
+        titleLabel.numberOfLines = 1
+        titleLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+
+        let fields = prototypeFormulaFields(for: brick)
+        let selectionToken: UIView?
+        if let soundBrick = brick as? PlaySoundBrick {
+            selectionToken = prototypeToken(soundBrick.sound?.name ?? "Выбрать звук")
+        } else if let compatible = brick as? AndroidCompatibleBrick,
+                  compatible.requiresVariableSelection {
+            selectionToken = prototypeToken(compatible.selectedUserVariable?.name ?? "Выбрать переменную")
+        } else {
+            selectionToken = nil
+        }
+
+        let topItems: [UIView] = [icon, titleLabel]
+        if fields.count <= 1, let field = fields.first {
+            topItems.append(prototypeToken(field.1, editable: true))
+            topItems.append(prototypeToken(field.0))
+        }
+        if fields.isEmpty, let selectionToken { topItems.append(selectionToken) }
+        root.addArrangedSubview(prototypeRow(topItems))
+
+        if fields.count > 1 || (selectionToken != nil && !fields.isEmpty) {
+            var parameterItems: [UIView] = []
+            for (label, value) in fields {
+                parameterItems.append(prototypeToken(value, editable: true))
+                parameterItems.append(prototypeToken(label))
+            }
+            if let selectionToken { parameterItems.append(selectionToken) }
+            root.addArrangedSubview(prototypeRow(parameterItems))
+        }
+
+        cell.contentView.addSubview(root)
+        NSLayoutConstraint.activate([
+            root.leadingAnchor.constraint(equalTo: cell.contentView.leadingAnchor),
+            root.trailingAnchor.constraint(equalTo: cell.contentView.trailingAnchor),
+            root.topAnchor.constraint(equalTo: cell.contentView.topAnchor),
+            root.bottomAnchor.constraint(equalTo: cell.contentView.bottomAnchor)
+        ])
+    }
+
     public func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let cell = tableView.dequeueReusableCell(withIdentifier: "BlockPickerCell", for: indexPath)
         let item = visibleItems[indexPath.row]
         let prototype = item.factory()
-        var details: [String] = []
-        if selectedCategory.isEmpty { details.append(item.category) }
-        if let compatible = prototype as? AndroidCompatibleBrick,
-           compatible.requiresVariableSelection {
-            details.append("Переменная: " + (compatible.selectedUserVariable?.name ?? "выбрать"))
-        }
-        if let soundBrick = prototype as? PlaySoundBrick,
-           let sound = soundBrick.sound {
-            details.append("Звук: " + sound.name)
-        }
-        if let preview = formulaPreview(for: prototype) { details.append(preview) }
-        var content = cell.defaultContentConfiguration()
-        content.text = item.title
-        content.secondaryText = details.isEmpty ? nil : details.joined(separator: "  ·  ")
-        content.textProperties.color = .white
-        content.textProperties.font = .systemFont(ofSize: 15, weight: .medium)
-        content.secondaryTextProperties.color = UIColor.white.withAlphaComponent(0.9)
-        content.secondaryTextProperties.font = .systemFont(ofSize: 12, weight: .regular)
-        content.secondaryTextProperties.numberOfLines = 2
-        content.image = nil
-        cell.contentConfiguration = content
-        cell.backgroundColor = .clear
-        cell.contentView.backgroundColor = .clear
+        makePrototypeContent(for: item, brick: prototype, cell: cell)
+
         let height = Int(prototypeHeight(for: prototype) / 24) - 2
         let androidBrick = UIImageView(image: PocketCodeAndroidAssets.brickBackground(for: item.category, height: max(1, min(3, height))))
         androidBrick.contentMode = .scaleToFill
@@ -251,6 +347,7 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
         let selected = UIView()
         selected.backgroundColor = UIColor.white.withAlphaComponent(0.18)
         cell.selectedBackgroundView = selected
+        cell.accessibilityLabel = item.title
         return cell
     }
 
