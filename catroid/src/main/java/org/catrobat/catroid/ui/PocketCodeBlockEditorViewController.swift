@@ -538,9 +538,11 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         case "CameraBrick", "ChooseCameraBrick":
             addArchiveChoiceRow(brick, key: "camera", title: "Камера", defaultValue: "back",
                                 choices: [("back", "Задняя камера"), ("front", "Передняя камера")], to: &rows)
-        case "GoToBrick":
-            addArchiveChoiceRow(brick, key: "spinnerSelection", title: "Куда перейти", defaultValue: "82",
-                                choices: [("80", "К месту касания"), ("81", "В случайное место"), ("82", "К другому объекту")], to: &rows)
+        case "GoToBrick", "PointToBrick":
+            if type == "GoToBrick" {
+                addArchiveChoiceRow(brick, key: "spinnerSelection", title: "Куда перейти", defaultValue: "82",
+                                    choices: [("80", "К месту касания"), ("81", "В случайное место"), ("82", "К другому объекту")], to: &rows)
+            }
             rows.append(AndroidBrickSettingRow(
                 title: "Объект назначения",
                 value: { [weak self] in
@@ -879,8 +881,11 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
             }
             return "Вложено блоков: \(composite.nestedBricks.count) · нажми, чтобы открыть"
         }
-        if let variableBrick = brick as? UserVariableSelectableBrick,
-           !(brick is AndroidCompatibleBrick) || (brick as? AndroidCompatibleBrick)?.requiresVariableSelection == true {
+        if let compatible = brick as? AndroidCompatibleBrick {
+            let summary = androidParameterSummary(compatible)
+            return summary.isEmpty ? "Нажми для настроек" : summary
+        }
+        if let variableBrick = brick as? UserVariableSelectableBrick {
             return variableBrick.userVariable?.name ?? "Нажми, чтобы выбрать переменную"
         }
         if let soundBrick = brick as? PlaySoundBrick {
@@ -890,6 +895,39 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
             return formulaSummary(formula)
         }
         return "Нажми для настройки"
+    }
+
+    private func androidParameterSummary(_ brick: AndroidCompatibleBrick) -> String {
+        var parts: [String] = []
+        if brick.requiresVariableSelection {
+            parts.append("Переменная: " + (brick.selectedUserVariable?.name ?? "не выбрана"))
+        }
+        if let formula = brick as? FormulaBrick, formula.hasEditableFormulaField {
+            let summary = formulaSummary(formula)
+            if summary != "Нажми для настройки" { parts.append(summary) }
+        }
+        let archive = brick.catrobatXMLArchive
+        func stored(_ key: String) -> String { archive?[child: key]?.text ?? "" }
+        if !stored("motor").isEmpty {
+            parts.append("Мотор: " + stored("motor").replacingOccurrences(of: "MOTOR_", with: ""))
+        }
+        if !stored("camera").isEmpty {
+            parts.append("Камера: " + (stored("camera").lowercased().contains("front") ? "передняя" : "задняя"))
+        }
+        if !stored("ledStatus").isEmpty { parts.append("Свет: " + stored("ledStatus")) }
+        if !stored("tone").isEmpty { parts.append("Тон: " + stored("tone").replacingOccurrences(of: "TONE_", with: "")) }
+        if !stored("eye").isEmpty { parts.append("Свет: " + stored("eye")) }
+        if !stored("sceneName").isEmpty { parts.append("Сцена: " + stored("sceneName")) }
+        if !stored("destinationSprite").isEmpty { parts.append("Объект: " + stored("destinationSprite")) }
+        if let alignment = Int(stored("alignment")) {
+            let label = ["Слева", "По центру", "Справа"].indices.contains(alignment) ? ["Слева", "По центру", "Справа"][alignment] : stored("alignment")
+            parts.append("Выравнивание: " + label)
+        }
+        if let selection = Int(stored("spinnerSelection")) {
+            let label = selection == 80 ? "К месту касания" : (selection == 81 ? "В случайное место" : "К другому объекту")
+            parts.append("Куда: " + label)
+        }
+        return parts.joined(separator: " · ")
     }
 
     private func androidHeight(for brick: Brick) -> CGFloat {
