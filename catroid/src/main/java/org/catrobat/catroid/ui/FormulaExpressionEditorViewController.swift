@@ -4,9 +4,11 @@ import UIKit
 /// expression; the parser converts the expression to the runtime Formula tree.
 public final class FormulaExpressionEditorViewController: UIViewController {
     private let initialValue: String
-    private let variables: [String]
+    private var variables: [String]
     private let onSave: (String) -> Void
+    private let onCreateVariable: ((String) -> Void)?
     private let field = UITextField()
+    private let variableButton = UIButton(type: .system)
     private let category = UISegmentedControl(items: ["Матем.", "Логика", "Текст", "Списки", "Датчики", "Перем."])
     private let keys = UIStackView()
 
@@ -19,9 +21,10 @@ public final class FormulaExpressionEditorViewController: UIViewController {
         []
     ]
 
-    public init(value: String, variables: [String], onSave: @escaping (String) -> Void) {
+    public init(value: String, variables: [String], onCreateVariable: ((String) -> Void)? = nil, onSave: @escaping (String) -> Void) {
         initialValue = value
         self.variables = variables
+        self.onCreateVariable = onCreateVariable
         self.onSave = onSave
         super.init(nibName: nil, bundle: nil)
         title = "Редактор формул"
@@ -43,6 +46,15 @@ public final class FormulaExpressionEditorViewController: UIViewController {
         field.clearButtonMode = .whileEditing
         category.selectedSegmentIndex = 0
         category.addTarget(self, action: #selector(changeCategory), for: .valueChanged)
+        variableButton.setTitle("▦  Выбрать переменную", for: .normal)
+        variableButton.titleLabel?.font = .systemFont(ofSize: 15, weight: .semibold)
+        variableButton.backgroundColor = CatroidMaterial3.surfaceContainerHigh
+        variableButton.setTitleColor(CatroidMaterial3.primary, for: .normal)
+        variableButton.layer.cornerRadius = 12
+        variableButton.layer.borderWidth = 1
+        variableButton.layer.borderColor = CatroidMaterial3.outline.withAlphaComponent(0.55).cgColor
+        variableButton.addTarget(self, action: #selector(chooseVariable), for: .touchUpInside)
+        variableButton.translatesAutoresizingMaskIntoConstraints = false
         keys.axis = .vertical
         keys.spacing = 8
         keys.distribution = .fill
@@ -53,6 +65,7 @@ public final class FormulaExpressionEditorViewController: UIViewController {
         scroll.translatesAutoresizingMaskIntoConstraints = false
         scroll.addSubview(keys)
         view.addSubview(field)
+        view.addSubview(variableButton)
         view.addSubview(category)
         view.addSubview(scroll)
         NSLayoutConstraint.activate([
@@ -60,7 +73,11 @@ public final class FormulaExpressionEditorViewController: UIViewController {
             field.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 14),
             field.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -14),
             field.heightAnchor.constraint(equalToConstant: 52),
-            category.topAnchor.constraint(equalTo: field.bottomAnchor, constant: 14),
+            variableButton.topAnchor.constraint(equalTo: field.bottomAnchor, constant: 8),
+            variableButton.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 14),
+            variableButton.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -14),
+            variableButton.heightAnchor.constraint(equalToConstant: 44),
+            category.topAnchor.constraint(equalTo: variableButton.bottomAnchor, constant: 10),
             category.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 10),
             category.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -10),
             scroll.topAnchor.constraint(equalTo: category.bottomAnchor, constant: 12),
@@ -76,6 +93,38 @@ public final class FormulaExpressionEditorViewController: UIViewController {
     }
 
     @objc private func changeCategory() { renderKeys() }
+
+    public func updateVariables(_ names: [String]) {
+        variables = Array(NSOrderedSet(array: names)).compactMap { $0 as? String }.sorted()
+        if category.selectedSegmentIndex == 5 { renderKeys() }
+    }
+
+    @objc private func chooseVariable() {
+        let sheet = UIAlertController(title: "Выбрать переменную", message: "Переменная вставится в текущую позицию курсора.", preferredStyle: .actionSheet)
+        for name in variables {
+            sheet.addAction(UIAlertAction(title: name, style: .default) { [weak self] _ in self?.insert(name) })
+        }
+        sheet.addAction(UIAlertAction(title: "＋ Создать переменную…", style: .default) { [weak self] _ in self?.promptForVariable() })
+        sheet.addAction(UIAlertAction(title: "Отмена", style: .cancel))
+        if let pop = sheet.popoverPresentationController { pop.sourceView = variableButton; pop.sourceRect = variableButton.bounds }
+        present(sheet, animated: true)
+    }
+
+    private func promptForVariable() {
+        let alert = UIAlertController(title: "Новая переменная", message: "Создай переменную и сразу вставь её в формулу.", preferredStyle: .alert)
+        alert.addTextField { $0.placeholder = "Например, Счёт"; $0.autocapitalizationType = .words }
+        alert.addAction(UIAlertAction(title: "Отмена", style: .cancel))
+        alert.addAction(UIAlertAction(title: "Создать и вставить", style: .default) { [weak self, weak alert] _ in
+            guard let self, let name = alert?.textFields?.first?.text?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty else { return }
+            guard !self.variables.contains(name) else { self.insert(name); return }
+            self.onCreateVariable?(name)
+            self.variables.append(name)
+            self.variables.sort()
+            self.insert(name)
+            if self.category.selectedSegmentIndex == 5 { self.renderKeys() }
+        })
+        present(alert, animated: true)
+    }
 
     private func renderKeys() {
         keys.arrangedSubviews.forEach { keys.removeArrangedSubview($0); $0.removeFromSuperview() }
@@ -120,12 +169,19 @@ public final class FormulaExpressionEditorViewController: UIViewController {
     private func insert(_ token: String) {
         guard let text = field.text else { field.text = token; return }
         if token == "⌫" {
-            if !text.isEmpty { field.text = String(text.dropLast()) }
+            if let range = field.selectedTextRange, let before = field.position(from: range.start, offset: -1), !field.text!.isEmpty {
+                field.text?.removeSubrange(Range(rangeOf: before..<range.start, in: field) ?? field.text!.endIndex..<field.text!.endIndex)
+                field.selectedTextRange = field.textRange(from: before, to: range.start)
+            } else if !text.isEmpty { field.text = String(text.dropLast()) }
             return
         }
         let replacements = ["×": "*", "÷": "/", "−": "-", "π": "PI", "√(": "SQRT("]
         let value = replacements[token] ?? token
-        field.text = text + value
+        if let range = field.selectedTextRange {
+            field.replace(range, withText: value)
+        } else {
+            field.text = text + value
+        }
     }
 
     @objc private func cancel() { dismiss(animated: true) }
