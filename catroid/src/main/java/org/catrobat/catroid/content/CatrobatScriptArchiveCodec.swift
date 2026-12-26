@@ -322,14 +322,6 @@ public enum CatrobatScriptArchiveCodec {
                 CatrobatXMLNode(name: "deviceValueKey", text: variable.deviceValueKey.uuidString)
             ]))
         }
-        if let compatibleBrick = brick as? AndroidCompatibleBrick,
-           let variable = compatibleBrick.selectedUserVariable {
-            node.setChild(CatrobatXMLNode(name: "userVariable", children: [
-                CatrobatXMLNode(name: "name", text: variable.name),
-                CatrobatXMLNode(name: "initialIndex", text: String(variable.initialIndex)),
-                CatrobatXMLNode(name: "deviceValueKey", text: variable.deviceValueKey.uuidString)
-            ]))
-        }
         if let userBrick = brick as? UserDefinedBrick {
             let oldData = node[child: "userDefinedBrickDataList"]
             var dataNodes = userBrick.userDefinedBrickDataList.map { item -> CatrobatXMLNode in
@@ -550,18 +542,6 @@ public enum CatrobatScriptArchiveCodec {
             if !name.isEmpty {
                 let project = ProjectManager.shared.currentProject
                 variableBrick.userVariable = sprite?.userVariables.first(where: { $0.name == name })
-                    ?? project?.userVariables.first(where: { $0.name == name })
-                    ?? project?.multiplayerVariables.first(where: { $0.name == name })
-            }
-        }
-        if let compatibleBrick = brick as? AndroidCompatibleBrick,
-           let variableNode = node[child: "userVariable"] {
-            let name = variableNode[child: "name"]?.text
-                ?? variableNode.attributes["name"]
-                ?? ""
-            if !name.isEmpty {
-                let project = ProjectManager.shared.currentProject
-                compatibleBrick.selectedUserVariable = sprite?.userVariables.first(where: { $0.name == name })
                     ?? project?.userVariables.first(where: { $0.name == name })
                     ?? project?.multiplayerVariables.first(where: { $0.name == name })
             }
