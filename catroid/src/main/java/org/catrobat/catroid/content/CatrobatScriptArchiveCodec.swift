@@ -589,6 +589,9 @@ public enum CatrobatScriptArchiveCodec {
                 rawValue: node[child: "motor"]?.text.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             ) ?? .MOTOR_A
         }
+        if let compatibleBrick = brick as? AndroidCompatibleBrick {
+            compatibleBrick.registerArchivedFormulaFields(node[child: "formulaList"])
+        }
         if let formulaBrick = brick as? FormulaBrick {
             decodeFormulaList(node[child: "formulaList"], into: formulaBrick)
         }
@@ -622,6 +625,10 @@ public enum CatrobatScriptArchiveCodec {
             if let rawField = formulaNode.attributes["category"],
                let nativeField = BrickField(rawValue: rawField) {
                 field = nativeField
+            } else if let archivedField = map.keys.first(where: {
+                ($0 as? AndroidBrickFormulaField)?.rawValue == rawField
+            }) {
+                field = archivedField
             } else if let inputName = formulaNode.attributes["input"], !inputName.isEmpty {
                 field = InputFormulaField(inputName)
             } else {
@@ -712,6 +719,9 @@ public enum CatrobatScriptArchiveCodec {
             } else if let input = key as? InputFormulaField {
                 attributeName = "input"
                 attributeValue = input.input
+            } else if let archivedField = key as? AndroidBrickFormulaField {
+                attributeName = "category"
+                attributeValue = archivedField.rawValue
             } else {
                 continue
             }
@@ -937,6 +947,92 @@ public enum CatrobatScriptArchiveCodec {
         case "ExitStageBrick": return ExitStageBrick()
         case "FinishStageBrick": return FinishStageBrick()
         case "VibrationBrick": return VibrationBrick()
+        case "ArduinoSendPWMValueBrick": return ArduinoSendPWMValueBrick()
+        case "ArcBrick": return ArcBrick()
+        case "AskBrick": return AskBrick()
+        case "AskSpeechBrick": return AskSpeechBrick()
+        case "AssertUserListsBrick": return AssertUserListsBrick()
+        case "BackgroundRequestBrick": return BackgroundRequestBrick()
+        case "CameraBrick": return CameraBrick()
+        case "ChooseCameraBrick": return ChooseCameraBrick()
+        case "CloneBrick": return CloneBrick()
+        case "CopyLookBrick": return CopyLookBrick()
+        case "DeleteLookBrick": return DeleteLookBrick()
+        case "EditLookBrick": return EditLookBrick()
+        case "FadeParticleEffectBrick": return FadeParticleEffectBrick()
+        case "FlashBrick": return FlashBrick()
+        case "ForItemInUserListBrick": return ForItemInUserListBrick()
+        case "ForVariableFromToBrick": return ForVariableFromToBrick()
+        case "GoToBrick": return GoToBrick()
+        case "GoThroughBrick": return GoThroughBrick()
+        case "HideTextBrick": return HideTextBrick()
+        case "JumpingSumoAnimationsBrick": return JumpingSumoAnimationsBrick()
+        case "JumpingSumoSoundBrick": return JumpingSumoSoundBrick()
+        case "LegoEv3MotorMoveBrick": return LegoEv3MotorMoveBrick()
+        case "LegoEv3MotorStopBrick": return LegoEv3MotorStopBrick()
+        case "LegoEv3SetLedBrick": return LegoEv3SetLedBrick()
+        case "LegoNxtMotorMoveBrick": return LegoNxtMotorMoveBrick()
+        case "LegoNxtMotorStopBrick": return LegoNxtMotorStopBrick()
+        case "LegoNxtMotorTurnAngleBrick": return LegoNxtMotorTurnAngleBrick()
+        case "LookRequestBrick": return LookRequestBrick()
+        case "NextLookBrick": return NextLookBrick()
+        case "OpenUrlBrick": return OpenUrlBrick()
+        case "PaintNewLookBrick": return PaintNewLookBrick()
+        case "ParameterizedBrick": return ParameterizedBrick()
+        case "ParameterizedEndBrick": return ParameterizedEndBrick()
+        case "ParticleEffectAdditivityBrick": return ParticleEffectAdditivityBrick()
+        case "PhiroMotorMoveBackwardBrick": return PhiroMotorMoveBackwardBrick()
+        case "PhiroMotorMoveForwardBrick": return PhiroMotorMoveForwardBrick()
+        case "PhiroMotorStopBrick": return PhiroMotorStopBrick()
+        case "PhiroPlayToneBrick": return PhiroPlayToneBrick()
+        case "PhiroRGBLightBrick": return PhiroRGBLightBrick()
+        case "PlayDrumForBeatsBrick": return PlayDrumForBeatsBrick()
+        case "PlayNoteForBeatsBrick": return PlayNoteForBeatsBrick()
+        case "PlaySoundAndWaitBrick": return PlaySoundAndWaitBrick()
+        case "PlaySoundAtBrick": return PlaySoundAtBrick()
+        case "PointToBrick": return PointToBrick()
+        case "PreviousLookBrick": return PreviousLookBrick()
+        case "ReadVariableFromFileBrick": return ReadVariableFromFileBrick()
+        case "SaveLaserBrick": return SaveLaserBrick()
+        case "SavePlotBrick": return SavePlotBrick()
+        case "ShareLaserBrick": return ShareLaserBrick()
+        case "SharePlotBrick": return SharePlotBrick()
+        case "SayBubbleBrick": return SayBubbleBrick()
+        case "SayForBubbleBrick": return SayForBubbleBrick()
+        case "SceneStartBrick": return SceneStartBrick()
+        case "SceneTransitionBrick": return SceneTransitionBrick()
+        case "SetBackgroundAndWaitBrick": return SetBackgroundAndWaitBrick()
+        case "SetBackgroundBrick": return SetBackgroundBrick()
+        case "SetBackgroundByIndexAndWaitBrick": return SetBackgroundByIndexAndWaitBrick()
+        case "SetBackgroundByIndexBrick": return SetBackgroundByIndexBrick()
+        case "SetCameraFocusPointBrick": return SetCameraFocusPointBrick()
+        case "SetGravityBrick": return SetGravityBrick()
+        case "SetInstrumentBrick": return SetInstrumentBrick()
+        case "SetListeningLanguageBrick": return SetListeningLanguageBrick()
+        case "SetLookBrick": return SetLookBrick()
+        case "SetNfcTagBrick": return SetNfcTagBrick()
+        case "SetParticleColorBrick": return SetParticleColorBrick()
+        case "SetPenColorBrick": return SetPenColorBrick()
+        case "SetThreadColorBrick": return SetThreadColorBrick()
+        case "SetVelocityBrick": return SetVelocityBrick()
+        case "ShowTextBrick": return ShowTextBrick()
+        case "ShowTextColorSizeAlignmentBrick": return ShowTextColorSizeAlignmentBrick()
+        case "StartCutBrick": return StartCutBrick()
+        case "StartEngraveBrick": return StartEngraveBrick()
+        case "StartListeningBrick": return StartListeningBrick()
+        case "StartPlotBrick": return StartPlotBrick()
+        case "StopCutBrick": return StopCutBrick()
+        case "StopEngraveBrick": return StopEngraveBrick()
+        case "StopPlotBrick": return StopPlotBrick()
+        case "StopScriptBrick": return StopScriptBrick()
+        case "StopSoundBrick": return StopSoundBrick()
+        case "StoreCSVIntoUserListBrick": return StoreCSVIntoUserListBrick()
+        case "TapAtBrick": return TapAtBrick()
+        case "TapForBrick": return TapForBrick()
+        case "TouchAndSlideBrick": return TouchAndSlideBrick()
+        case "WebRequestBrick": return WebRequestBrick()
+        case "WriteEmbroideryToFileBrick": return WriteEmbroideryToFileBrick()
+        case "WriteVariableToFileBrick": return WriteVariableToFileBrick()
         default: return nil
         }
     }
