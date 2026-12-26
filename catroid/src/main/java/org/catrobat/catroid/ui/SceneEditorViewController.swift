@@ -88,7 +88,6 @@ private final class SceneObjectPreviewCell: UITableViewCell {
         super.init(style: style, reuseIdentifier: reuseIdentifier)
         ripple.translatesAutoresizingMaskIntoConstraints = false
         ripple.contentMode = .scaleAspectFit
-        rippleFrameSetup()
         previewFrame.translatesAutoresizingMaskIntoConstraints = false
         previewFrame.layer.cornerRadius = 10
         previewFrame.layer.shadowColor = UIColor.black.cgColor
