@@ -168,6 +168,18 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
     public func numberOfSections(in tableView: UITableView) -> Int { 1 }
     public func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int { visibleItems.count }
 
+    private func prototypeHeight(for brick: Brick) -> CGFloat {
+        if brick is CompositeBrick { return 96 }
+        let parameterCount = (brick as? FormulaBrick)?.formulaMap.count ?? 0
+        if parameterCount >= 3 { return 120 }
+        if parameterCount == 2 { return 96 }
+        return 72
+    }
+
+    public func tableView(_ tableView: UITableView, heightForRowAt indexPath: IndexPath) -> CGFloat {
+        prototypeHeight(for: visibleItems[indexPath.row].factory())
+    }
+
     public func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let cell = tableView.dequeueReusableCell(withIdentifier: "BlockPickerCell", for: indexPath)
         let item = visibleItems[indexPath.row]
@@ -180,7 +192,9 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
         cell.contentConfiguration = content
         cell.backgroundColor = .clear
         cell.contentView.backgroundColor = .clear
-        let androidBrick = UIImageView(image: PocketCodeAndroidAssets.brickBackground(for: item.category))
+        let prototype = item.factory()
+        let height = Int(prototypeHeight(for: prototype) / 24) - 2
+        let androidBrick = UIImageView(image: PocketCodeAndroidAssets.brickBackground(for: item.category, height: max(1, min(3, height))))
         androidBrick.contentMode = .scaleToFill
         androidBrick.clipsToBounds = false
         cell.backgroundView = androidBrick
