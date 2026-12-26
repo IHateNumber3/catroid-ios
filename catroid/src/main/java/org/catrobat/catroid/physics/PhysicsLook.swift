@@ -18,6 +18,10 @@ public final class PhysicsLook: Look {
         physicsObjectStateHandler = PhysicsObjectStateHandler(physicsLook: self, physicsObject: object)
     }
 
+    public func setPhysicsObjectType(_ type: PhysicsObject.PhysicsType) {
+        physicsObject?.setType(type)
+    }
+
     // MARK: - Copy
 
     public override func copyTo(_ destination: Look) {
