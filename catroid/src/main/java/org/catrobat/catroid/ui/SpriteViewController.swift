@@ -46,7 +46,7 @@ public final class SpriteViewController: UIViewController, UIDocumentPickerDeleg
 
     @objc private func tabChanged() {
         selectedTab = tabs.selectedSegmentIndex
-        navigationItem.rightBarButtonItem?.isEnabled = selectedTab == 0
+        navigationItem.rightBarButtonItem?.isEnabled = true
         refreshTitle()
         tableView.reloadData()
     }
@@ -54,9 +54,32 @@ public final class SpriteViewController: UIViewController, UIDocumentPickerDeleg
     @objc private func addTapped() {
         switch selectedTab {
         case 0: addScript()
-        case 1: presentMediaPicker(contentType: .image)
+        case 1:
+            let sheet = UIAlertController(title: "Добавить образ", message: nil, preferredStyle: .actionSheet)
+            sheet.addAction(UIAlertAction(title: "Импортировать изображение", style: .default) { [weak self] _ in self?.presentMediaPicker(contentType: .image) })
+            sheet.addAction(UIAlertAction(title: "Нарисовать", style: .default) { [weak self] _ in self?.openDrawingEditor() })
+            sheet.addAction(UIAlertAction(title: "Отмена", style: .cancel))
+            if let pop = sheet.popoverPresentationController { pop.barButtonItem = navigationItem.rightBarButtonItem }
+            present(sheet, animated: true)
         default: presentMediaPicker(contentType: .audio)
         }
+    }
+
+    private func openDrawingEditor() {
+        let editor = SpriteDrawingViewController { [weak self] image in
+            guard let self, let scene = ProjectManager.shared.currentlyEditedScene else { return }
+            let directory = scene.directory.appendingPathComponent(Constants.imageDirectoryName, isDirectory: true)
+            do {
+                try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+                let name = "Drawing-" + String(Int(Date().timeIntervalSince1970)) + ".png"
+                let destination = directory.appendingPathComponent(name)
+                guard let data = image.pngData() else { throw NSError(domain: "CatroidDrawing", code: 1, userInfo: [NSLocalizedDescriptionKey: "Не удалось подготовить PNG"]) }
+                try data.write(to: destination, options: .atomic)
+                self.sprite.setLookList(self.sprite.lookList + [LookData(name: "Рисунок", file: destination)])
+                self.save()
+            } catch { self.showInfo("Не удалось сохранить рисунок", message: error.localizedDescription) }
+        }
+        navigationController?.pushViewController(editor, animated: true)
     }
 
     private func addScript() {
@@ -806,4 +829,78 @@ private final class NestedBrickStackViewController: UIViewController, UITableVie
         setBricks(list)
         changed()
     }
+}
+
+private final class SpriteDrawingViewController: UIViewController {
+    private let onSave: (UIImage) -> Void
+    private let canvas = DrawingCanvasView()
+    init(onSave: @escaping (UIImage) -> Void) { self.onSave = onSave; super.init(nibName: nil, bundle: nil); title = "Рисовалка" }
+    required init?(coder: NSCoder) { return nil }
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = .systemBackground
+        canvas.translatesAutoresizingMaskIntoConstraints = false
+        canvas.backgroundColor = .white
+        canvas.layer.cornerRadius = 12
+        canvas.clipsToBounds = true
+        view.addSubview(canvas)
+        let colors: [(String, UIColor)] = [("Чёрный", .black), ("Красный", .systemRed), ("Синий", .systemBlue), ("Зелёный", .systemGreen), ("Жёлтый", .systemYellow)]
+        let actions = colors.map { item in UIAction(title: item.0) { [weak self] _ in self?.canvas.strokeColor = item.1 } }
+        let menu = UIMenu(title: "Цвет", children: actions)
+        navigationItem.rightBarButtonItems = [
+            UIBarButtonItem(title: "Сохранить", style: .done, target: self, action: #selector(saveDrawing)),
+            UIBarButtonItem(title: "Цвет", image: nil, primaryAction: nil, menu: menu),
+            UIBarButtonItem(title: "Очистить", style: .plain, target: self, action: #selector(clearCanvas))
+        ]
+        NSLayoutConstraint.activate([
+            canvas.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 12),
+            canvas.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 12),
+            canvas.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -12),
+            canvas.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -12)
+        ])
+    }
+    @objc private func clearCanvas() { canvas.clear() }
+    @objc private func saveDrawing() {
+        let renderer = UIGraphicsImageRenderer(bounds: canvas.bounds)
+        let image = renderer.image { context in
+            UIColor.white.setFill()
+            context.fill(canvas.bounds)
+            canvas.layer.render(in: context.cgContext)
+        }
+        onSave(image)
+        navigationController?.popViewController(animated: true)
+    }
+}
+private final class DrawingCanvasView: UIView {
+    var strokeColor: UIColor = .black
+    var lineWidth: CGFloat = 7
+    private var paths: [(UIBezierPath, UIColor)] = []
+    private var currentPath: UIBezierPath?
+    override func draw(_ rect: CGRect) {
+        UIColor.white.setFill()
+        UIRectFill(rect)
+        for (path, color) in paths { color.setStroke(); path.stroke() }
+        if let currentPath { strokeColor.setStroke(); currentPath.stroke() }
+    }
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+        guard let point = touches.first?.location(in: self) else { return }
+        let path = UIBezierPath()
+        path.lineWidth = lineWidth
+        path.lineCapStyle = .round
+        path.lineJoinStyle = .round
+        path.move(to: point)
+        currentPath = path
+        setNeedsDisplay()
+    }
+    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
+        guard let point = touches.first?.location(in: self) else { return }
+        currentPath?.addLine(to: point)
+        setNeedsDisplay()
+    }
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
+        if let currentPath { paths.append((currentPath, strokeColor)) }
+        currentPath = nil
+        setNeedsDisplay()
+    }
+    func clear() { paths.removeAll(); currentPath = nil; setNeedsDisplay() }
 }
