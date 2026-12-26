@@ -143,7 +143,18 @@ public enum BrickField: String {
         .askSpeechQuestion,
         .listAddItem,
         .insertItemIntoUserlistValue,
-        .replaceItemInUserlistValue
+        .replaceItemInUserlistValue,
+        .openUrl,
+        .lookRequest,
+        .lookNew,
+        .lookCopy,
+        .backgroundRequest,
+        .writeFilename,
+        .readFilename,
+        .webRequest,
+        .showtext,
+        .threadColor,
+        .storeCsvIntoUserlistCsv
     ]
 
     public static func isExpectingStringValue(_ field: BrickField) -> Bool {
