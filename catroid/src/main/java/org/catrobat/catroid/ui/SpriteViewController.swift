@@ -590,6 +590,7 @@ enum CatrobatBlockPalette {
             ("Когда проект запускается", { WhenStartedBrick() }),
             ("Когда объект нажат", { WhenTouchDownBrick() }),
             ("Когда объект создан как клон", { WhenClonedBrick() }),
+            ("Когда объект отскакивает", { WhenBounceOffBrick() }),
             ("Когда меняется фон", { WhenBackgroundChangesBrick() })
         ]),
         ("Движение", [
@@ -636,6 +637,8 @@ enum CatrobatBlockPalette {
             ("Поднять перо", { PenUpBrick() }),
             ("Установить размер пера 2", { SetPenSizeBrick(2) }),
             ("Очистить рисунок", { ClearBackgroundBrick() }),
+            ("Проложить прямой стежок 5 мм", { RunningStitchBrick(Formula(5)) }),
+            ("Закрепить стежок", { SewUpBrick() }),
             ("Остановить вышивание", { StopRunningStitchBrick() })
         ]),
         ("Данные", [
@@ -782,6 +785,9 @@ private final class NestedBrickStackViewController: UIViewController, UITableVie
         if brick is SpeakAndWaitBrick { return "Сказать и ждать" }
         if brick is ThinkForBubbleBrick { return "Подумать и ждать" }
         if brick is ThinkBubbleBrick { return "Подумать" }
+        if brick is WhenBounceOffBrick { return "Когда объект отскакивает" }
+        if brick is RunningStitchBrick { return "Проложить прямой стежок" }
+        if brick is SewUpBrick { return "Закрепить стежок" }
         if brick is StopRunningStitchBrick { return "Остановить вышивание" }
         if brick is PlaySoundBrick { return "Воспроизвести звук" }
         if brick is StopAllSoundsBrick { return "Остановить все звуки" }
