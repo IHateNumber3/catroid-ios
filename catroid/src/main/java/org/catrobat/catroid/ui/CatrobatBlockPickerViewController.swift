@@ -1,6 +1,6 @@
 import UIKit
 
-/// Material 3 category-aware block picker, replacing the long flat action sheet.
+/// Android Pocket Code category list and brick picker.
 public final class CatrobatBlockPickerViewController: UIViewController, UITableViewDataSource, UITableViewDelegate, UISearchBarDelegate {
     private let onSelect: (Brick) -> Void
     private let searchBar = UISearchBar()
@@ -93,7 +93,7 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
             button.contentEdgeInsets = UIEdgeInsets(top: 0, left: 21, bottom: 0, right: 14)
             button.setImage(PocketCodeAndroidAssets.categoryIcon(for: category, tint: .white), for: .normal)
             button.imageView?.contentMode = .scaleAspectFit
-            button.imageEdgeInsets = UIEdgeInsets(top: 25, left: 0, bottom: 25, right: 12)
+            button.imageEdgeInsets = UIEdgeInsets(top: 25, left: 0, bottom: 25, right: 10)
             button.setBackgroundImage(PocketCodeAndroidAssets.categoryBackground(for: category), for: .normal)
             button.heightAnchor.constraint(equalToConstant: 90).isActive = true
             button.accessibilityLabel = category
