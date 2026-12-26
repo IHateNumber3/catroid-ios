@@ -38,6 +38,28 @@ open class AndroidCompatibleBrick: FormulaBrick {
         return formulaWithBrickField(field) ?? Formula(fallback)
     }
 
+    private func archivedText(_ key: String) -> String {
+        return catrobatXMLArchive?[child: key]?.text
+            ?? catrobatXMLArchive?[child: key]?.attributes["value"]
+            ?? ""
+    }
+
+    private func archivedInt(_ key: String, _ fallback: Int) -> Int {
+        return Int(archivedText(key)) ?? fallback
+    }
+
+    private func otherSprite(in sprite: Sprite) -> Sprite? {
+        return ProjectManager.shared.currentProject?.sceneList
+            .flatMap { $0.spriteList }
+            .first { $0 !== sprite }
+    }
+
+    private func targetSceneName(_ sprite: Sprite) -> String? {
+        let stored = archivedText("sceneName")
+        if !stored.isEmpty { return stored }
+        return ProjectManager.shared.currentProject?.sceneList.first { $0.name != sprite.name }?.name
+    }
+
     open override func copyState(from other: BrickBaseType) {
         super.copyState(from: other)
         if let other = other as? AndroidCompatibleBrick {
@@ -47,6 +69,68 @@ open class AndroidCompatibleBrick: FormulaBrick {
 
     open override func addRequiredResources(_ resourcesSet: ResourcesSet) {
         switch androidTypeName {
+        case "CameraBrick":
+            sequence.addAction(factory.createUpdateCameraPreviewAction(true))
+        case "ChooseCameraBrick":
+            if archivedText("camera").lowercased().contains("front") {
+                sequence.addAction(factory.createSetFrontCameraAction())
+            } else {
+                sequence.addAction(factory.createSetBackCameraAction())
+            }
+        case "ArcBrick":
+            sequence.addAction(factory.createArcAction(sprite, sequence, .CLOCKWISE, formula(.arcRadius), formula(.degrees)))
+        case "GoThroughBrick":
+            sequence.addAction(factory.createGoThroughAction(sprite, sequence, formula(.goThroughX1), formula(.goThroughY1), formula(.goThroughX2), formula(.goThroughY2)))
+        case "GoToBrick":
+            if let target = otherSprite(in: sprite),
+               let action = factory.createGoToAction(sprite, target, archivedInt("spinnerSelection", 82)) {
+                sequence.addAction(action)
+            }
+        case "PointToBrick":
+            if let target = otherSprite(in: sprite) { sequence.addAction(factory.createPointToAction(sprite, target)) }
+        case "BackgroundRequestBrick", "LookRequestBrick":
+            sequence.addAction(factory.createLookRequestAction(sprite, sequence, formula(androidTypeName == "BackgroundRequestBrick" ? .backgroundRequest : .lookRequest)))
+        case "ShowTextBrick":
+            sequence.addAction(factory.createSetTextAction(sprite, sequence, formula(.xPosition), formula(.yPosition), formula(.showtext)))
+        case "HideTextBrick":
+            if let variable = sprite.userVariables.first {
+                sequence.addAction(factory.createHideVariableAction(sprite, variable, AndroidStringProvider()))
+            }
+        case "ShowTextColorSizeAlignmentBrick":
+            if let variable = sprite.userVariables.first {
+                sequence.addAction(factory.createShowVariableColorAndSizeAction(sprite, sequence, formula(.xPosition), formula(.yPosition), formula(.size), formula(.color), variable, archivedInt("alignment", 0), AndroidStringProvider()))
+            }
+        case "SceneStartBrick", "SceneTransitionBrick":
+            if let sceneName = targetSceneName(sprite) {
+                let action = androidTypeName == "SceneStartBrick"
+                    ? factory.createSceneStartAction(sceneName, sprite)
+                    : factory.createSceneTransitionAction(sceneName, sprite)
+                sequence.addAction(action)
+            }
+        case "PlaySoundAndWaitBrick":
+            if let sound = sprite.soundList.first {
+                sequence.addAction(factory.createPlaySoundAction(sprite, sound))
+                sequence.addAction(factory.createWaitForSoundAction(sprite, sequence, Formula(0), sound.fileName ?? sound.name))
+            }
+        case "PlaySoundAtBrick":
+            if let sound = sprite.soundList.first {
+                sequence.addAction(factory.createPlaySoundAtAction(sprite, sequence, formula(.playSoundAt), sound))
+            }
+        case "StoreCSVIntoUserListBrick":
+            if let list = sprite.userLists.first {
+                sequence.addAction(factory.createStoreCSVIntoUserListAction(sprite, sequence, formula(.storeCsvIntoUserlistColumn), formula(.storeCsvIntoUserlistCsv), list))
+            }
+        case "AssertUserListsBrick":
+            if sprite.userLists.count >= 2 {
+                sequence.addAction(factory.createAssertUserListsAction(sprite, sequence, sprite.userLists[0], sprite.userLists[1], "0"))
+            }
+        case "WriteVariableOnDeviceBrick":
+            if let variable = sprite.userVariables.first {
+                sequence.addAction(factory.createWriteVariableOnDeviceAction(variable))
+            }
+        case "SetInstrumentBrick":
+            let value = Int(formula(.note).getRoot().rawValue ?? "0") ?? 0
+            sequence.addAction(factory.createSetInstrumentAction(PickableMusicalInstrument(rawValue: value) ?? .piano))
         case "ArduinoSendPWMValueBrick":
             resourcesSet.add(.bluetoothSensorsArduino)
         case "LegoEv3MotorMoveBrick", "LegoEv3MotorStopBrick", "LegoEv3SetLedBrick":
@@ -332,7 +416,7 @@ public final class FlashBrick: AndroidCompatibleBrick {
 }
 
 public final class ForItemInUserListBrick: RepeatBrick {
-    public required init() { super.init() }
+    public required init() { super.init(); formulaMap.remove(.timesToRepeat) }
 
     open override func addActionToSequence(sprite: Sprite, sequence: ScriptSequenceAction) {
         let loopSequence = ActionFactory.createScriptSequenceAction(sequence.script) as! ScriptSequenceAction
@@ -351,6 +435,7 @@ public final class ForItemInUserListBrick: RepeatBrick {
 public final class ForVariableFromToBrick: RepeatBrick {
     public required init() {
         super.init()
+        formulaMap.remove(.timesToRepeat)
         addAllowedBrickField(.forLoopFrom)
         addAllowedBrickField(.forLoopTo)
     }
