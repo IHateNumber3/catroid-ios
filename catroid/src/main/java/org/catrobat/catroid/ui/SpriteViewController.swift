@@ -419,6 +419,11 @@ public final class ScriptEditorViewController: UIViewController {
         if brick is WaitBrick { return "Ждать … секунд" }
         if brick is SetXBrick { return "Установить X в …" }
         if brick is SetYBrick { return "Установить Y в …" }
+        if brick is SetRotationStyleBrick { return "Задать стиль вращения" }
+        if brick is SetPhysicsObjectTypeBrick { return "Задать тип физики" }
+        if brick is SetVariableBrick { return "Задать переменную" }
+        if brick is ChangeVariableBrick { return "Изменить переменную" }
+        if brick is ReadVariableFromDeviceBrick { return "Считать переменную с устройства" }
         if brick is ChangeXByNBrick { return "Изменить X на …" }
         if brick is ChangeYByNBrick { return "Изменить Y на …" }
         if brick is RepeatBrick { return "Повторить … раз" }
@@ -584,7 +589,15 @@ enum CatrobatBlockPalette {
             ("Установить Y в 0", { SetYBrick(0) }),
             ("Изменить X на 10", { ChangeXByNBrick(10) }),
             ("Изменить Y на 10", { ChangeYByNBrick(10) }),
-            ("Если на краю — оттолкнуться", { IfOnEdgeBounceBrick() })
+            ("Если на краю — оттолкнуться", { IfOnEdgeBounceBrick() }),
+            ("Задать вращение: во все стороны", { SetRotationStyleBrick(Look.rotationStyleAllAround) }),
+            ("Задать вращение: влево / вправо", { SetRotationStyleBrick(Look.rotationStyleLeftRightOnly) }),
+            ("Задать вращение: без вращения", { SetRotationStyleBrick(Look.rotationStyleNone) }),
+            ("Задать тип физики: динамический", { SetPhysicsObjectTypeBrick(.dynamic) }),
+            ("Задать тип физики: неподвижный", { SetPhysicsObjectTypeBrick(.fixed) }),
+            ("Задать тип физики: нет", { SetPhysicsObjectTypeBrick(.none) }),
+            ("Поворот влево со скоростью", { TurnLeftSpeedBrick(90) }),
+            ("Поворот вправо со скоростью", { TurnRightSpeedBrick(90) })
         ]),
         ("Внешний вид", [
             ("Показать", { ShowBrick() }),
@@ -608,6 +621,15 @@ enum CatrobatBlockPalette {
             ("Поднять перо", { PenUpBrick() }),
             ("Установить размер пера 2", { SetPenSizeBrick(2) }),
             ("Очистить рисунок", { ClearBackgroundBrick() })
+        ]),
+        ("Данные", [
+            ("Задать переменную", { SetVariableBrick(0) }),
+            ("Изменить переменную на", { ChangeVariableBrick(1) })
+        ]),
+        ("Устройство", [
+            ("Считать переменную с устройства", { ReadVariableFromDeviceBrick() }),
+            ("Сбросить таймер", { ResetTimerBrick() }),
+            ("Вибрировать", { VibrationBrick(1) })
         ]),
         ("Звук и речь", [
             ("Воспроизвести звук объекта", { PlaySoundBrick() }),
