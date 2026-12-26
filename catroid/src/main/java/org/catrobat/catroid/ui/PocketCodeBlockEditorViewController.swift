@@ -238,7 +238,7 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
             chooseVariable(for: variableBrick)
         } else if let compatibleBrick = brick as? AndroidCompatibleBrick, compatibleBrick.requiresVariableSelection {
             chooseVariable(for: compatibleBrick)
-        } else if let formula = brick as? FormulaBrick {
+        } else if let formula = brick as? FormulaBrick, formula.hasEditableFormulaField {
             editFormula(formula)
         }
     }
@@ -256,7 +256,7 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
             chooseVariable(for: variableBrick)
         } else if let compatibleBrick = child as? AndroidCompatibleBrick, compatibleBrick.requiresVariableSelection {
             chooseVariable(for: compatibleBrick)
-        } else if let formula = child as? FormulaBrick {
+        } else if let formula = child as? FormulaBrick, formula.hasEditableFormulaField {
             editFormula(formula)
         }
     }
@@ -292,7 +292,7 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
                 brick.setUserVariable(variable)
                 self.saveProject()
                 self.rebuild()
-                self.editFormula(brick)
+                if brick.hasEditableFormulaField { self.editFormula(brick) }
             })
         }
         sheet.addAction(UIAlertAction(title: "＋ Создать переменную…", style: .default) { [weak self] _ in
@@ -323,7 +323,7 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
             brick.setUserVariable(variable)
             self.saveProject()
             self.rebuild()
-            self.editFormula(brick)
+            if brick.hasEditableFormulaField { self.editFormula(brick) }
         })
         present(alert, animated: true)
     }
@@ -375,9 +375,11 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
     }
 
     private func editFormula(_ brick: FormulaBrick) {
-        let field = brick.defaultBrickField
-        let current = brick.formulaWithBrickField(field)?.root?.getValue() ?? "0"
-        let isTextFormula = brick is SpeakBrick || brick is SpeakAndWaitBrick || brick is ThinkBubbleBrick
+        let field: AnyHashable = (brick as? AndroidCompatibleBrick)?.defaultAndroidFormulaField
+            ?? AnyHashable(brick.defaultBrickField)
+        let current = brick.getFormulaWithBrickField(field).root?.getValue() ?? "0"
+        let isTextFormula = ((field as? BrickField).map { BrickField.isExpectingStringValue($0) } ?? false)
+            || brick is SpeakBrick || brick is SpeakAndWaitBrick || brick is ThinkBubbleBrick
         let project = ProjectManager.shared.currentProject
         let availableVariables = sprite.userVariables + (project?.userVariables ?? []) + (project?.multiplayerVariables ?? [])
         let variableNames = Array(Set(availableVariables.map { $0.name })).sorted()
