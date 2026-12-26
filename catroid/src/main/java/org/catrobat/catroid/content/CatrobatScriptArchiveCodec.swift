@@ -314,7 +314,7 @@ public enum CatrobatScriptArchiveCodec {
         if let base = archived {
             node.setText(String(base.isCommentedOut), forChild: "commentedOut")
         }
-        if let variableBrick = brick as? UserVariableBrickWithFormula,
+        if let variableBrick = brick as? UserVariableSelectableBrick,
            let variable = variableBrick.userVariable {
             node.setChild(CatrobatXMLNode(name: "userVariable", children: [
                 CatrobatXMLNode(name: "name", text: variable.name),
@@ -542,7 +542,7 @@ public enum CatrobatScriptArchiveCodec {
         if let value = node[child: "commentedOut"]?.text.trimmingCharacters(in: .whitespacesAndNewlines) {
             base.setCommentedOut(value == "true" || value == "1")
         }
-        if let variableBrick = brick as? UserVariableBrickWithFormula,
+        if let variableBrick = brick as? UserVariableSelectableBrick,
            let variableNode = node[child: "userVariable"] {
             let name = variableNode[child: "name"]?.text
                 ?? variableNode.attributes["name"]
