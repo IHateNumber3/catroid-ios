@@ -34,6 +34,11 @@ public enum PocketCodeAndroidAssets {
         return ninePatch(named: "brick_\(height)h_\(color).9.png")
     }
 
+    public static func controlBrickBackground(height: Int) -> UIImage? {
+        guard (1...2).contains(height) else { return nil }
+        return ninePatch(named: "brick_control_\(height)h.9.png")
+    }
+
     public static func drawable(named filename: String) -> UIImage? {
         lock.lock()
         if let cached = imageCache[filename] { lock.unlock(); return cached }
