@@ -53,9 +53,19 @@ jobs:
             --output "$RUNNER_TEMP/xcodegen.zip"
           mkdir -p "$RUNNER_TEMP/xcodegen"
           unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP/xcodegen"
-          sudo install -m 0755 "$RUNNER_TEMP/xcodegen/xcodegen" /usr/local/bin/xcodegen
+          echo "Archive contents:"
+          find "$RUNNER_TEMP/xcodegen" -maxdepth 7 -print
+          BIN="$(find "$RUNNER_TEMP/xcodegen" -type f -name xcodegen -perm -111 -print -quit)"
+          if [ -z "$BIN" ]; then
+            echo "::error::XcodeGen executable not found in release archive"
+            exit 1
+          fi
+          file "$BIN"
+          mkdir -p "$RUNNER_TEMP/bin"
+          cp "$BIN" "$RUNNER_TEMP/bin/xcodegen"
+          chmod 0755 "$RUNNER_TEMP/bin/xcodegen"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
           xcodegen --version
-
       - name: Generate Xcode project
         run: xcodegen generate
 
