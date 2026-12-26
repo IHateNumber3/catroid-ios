@@ -244,17 +244,6 @@ public final class UserDefinedBrickAction: IOSMissingEventActionAdapter {
     }
 }
 
-public final class BroadcastAction: IOSMissingEventActionAdapter {
-public required override init() { super.init() }
-    public override var receivingSprites: [Sprite] {
-        ProjectManager.shared.currentlyPlayingScene?.spriteList ?? []
-    }
-    public override func getEventId() -> EventId? {
-        guard let message = configuration["setBroadcastMessage"] as? String else { return nil }
-        return BroadcastEventId(message: message)
-    }
-}
-
 public final class PlaySoundAtAction: IOSMissingActionAdapter {
     public required init() { super.init() }
     private var played = false
