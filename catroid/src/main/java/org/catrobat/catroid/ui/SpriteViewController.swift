@@ -586,11 +586,19 @@ extension ScriptEditorViewController: UITableViewDataSource, UITableViewDelegate
 /// Общая палитра реальных моделей Catrobat. Фабрики создают полноценные Brick, не UI-заглушки.
 enum CatrobatBlockPalette {
     static let groups: [(String, [(String, () -> Brick)])] = [
+        ("События", [
+            ("Когда проект запускается", { WhenStartedBrick() }),
+            ("Когда объект нажат", { WhenTouchDownBrick() }),
+            ("Когда объект создан как клон", { WhenClonedBrick() }),
+            ("Когда меняется фон", { WhenBackgroundChangesBrick() })
+        ]),
         ("Движение", [
             ("Двигаться на 10 шагов", { MoveNStepsBrick(10) }),
             ("Двигаться назад на 10 шагов", { GoNStepsBackBrick(10) }),
             ("Повернуть влево на 15°", { TurnLeftBrick(15) }),
             ("Повернуть вправо на 15°", { TurnRightBrick(15) }),
+            ("Установить направление 90°", { PointInDirectionBrick(90) }),
+            ("Перейти на передний план", { ComeToFrontBrick() }),
             ("Установить направление 90°", { PointInDirectionBrick(90) }),
             ("Установить X в 0", { SetXBrick(0) }),
             ("Установить Y в 0", { SetYBrick(0) }),
@@ -613,14 +621,18 @@ enum CatrobatBlockPalette {
             ("Установить образ №1", { SetLookByIndexBrick(1) }),
             ("Оставить отпечаток", { StampBrick() }),
             ("Очистить графические эффекты", { ClearGraphicEffectBrick() }),
+            ("Оставить отпечаток", { StampBrick() }),
             ("Установить яркость 0", { SetBrightnessBrick(0) }),
             ("Установить цвет 0", { SetColorBrick(0) }),
             ("Установить размер 100%", { SetSizeToBrick(100) }),
             ("Изменить размер на 10%", { ChangeSizeByNBrick(10) }),
+            ("Установить яркость 0", { SetBrightnessBrick(0) }),
+            ("Изменить яркость на 10", { ChangeBrightnessByNBrick(10) }),
             ("Установить прозрачность 0%", { SetTransparencyBrick(0) }),
             ("Изменить яркость на 10", { ChangeBrightnessByNBrick(10) }),
             ("Изменить цвет на 10", { ChangeColorByNBrick(10) }),
             ("Изменить прозрачность на 10", { ChangeTransparencyByNBrick(10) }),
+            ("Изменить цвет на 10", { ChangeColorByNBrick(10) }),
             ("Подумать «Хмм…»", { ThinkBubbleBrick("Хмм…") })
         ]),
         ("Перо", [
@@ -651,21 +663,26 @@ enum CatrobatBlockPalette {
             ("Остановить все звуки", { StopAllSoundsBrick() }),
             ("Установить громкость 100%", { SetVolumeToBrick(100) }),
             ("Изменить громкость на 10%", { ChangeVolumeByNBrick(10) }),
+            ("Изменить громкость на 10%", { ChangeVolumeByNBrick(10) }),
             ("Установить темп 120", { SetTempoBrick(120) }),
             ("Изменить темп на 10", { ChangeTempoByNBrick(10) }),
+            ("Изменить темп на 10", { ChangeTempoByNBrick(10) }),
             ("Пауза на 1 долю", { PauseForBeatsBrick(1) }),
+            ("Подумать «Хмм…»", { ThinkBubbleBrick("Хмм…") }),
             ("Сказать «Привет!»", { SpeakBrick("Привет!") }),
             ("Сказать и ждать", { SpeakAndWaitBrick("Привет!") })
         ]),
         ("Управление", [
             ("Ждать 1 секунду", { WaitBrick(1000) }),
+            ("Ждать завершения действий", { WaitTillIdleBrick() }),
             ("Повторить 5 раз", { RepeatBrick(Formula(5)) }),
             ("Повторять всегда", { ForeverBrick() }),
             ("Повторять до условия", { RepeatUntilBrick(Formula(0)) }),
             ("Ждать до условия", { WaitUntilBrick(Formula(1)) }),
             ("Сбросить таймер", { ResetTimerBrick() }),
             ("Завершить сцену", { FinishStageBrick() }),
-            ("Выйти со сцены", { ExitStageBrick() })
+            ("Выйти со сцены", { ExitStageBrick() }),
+            ("Удалить этот клон", { DeleteThisCloneBrick() })
         ]),
         ("Физика", [
             ("Установить отскок 0.5", { SetBounceBrick(0.5) }),
