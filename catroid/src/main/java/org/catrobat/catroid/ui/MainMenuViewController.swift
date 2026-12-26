@@ -6,7 +6,7 @@ public final class MainMenuViewController: UIViewController {
 
     public override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = .systemBackground
+        CatroidMaterial3.apply(to: self, title: "Catroid")
         title = "Catroid"
         navigationController?.navigationBar.prefersLargeTitles = false
 
@@ -18,7 +18,7 @@ public final class MainMenuViewController: UIViewController {
         )
 
         let logo = UIImageView(image: UIImage(systemName: "puzzlepiece.extension"))
-        logo.tintColor = .systemBlue
+        logo.tintColor = CatroidMaterial3.primary
         logo.contentMode = .scaleAspectFit
         logo.translatesAutoresizingMaskIntoConstraints = false
 
@@ -31,13 +31,15 @@ public final class MainMenuViewController: UIViewController {
         let subtitle = UILabel()
         subtitle.text = "Создавай свои проекты"
         subtitle.font = .preferredFont(forTextStyle: .subheadline)
-        subtitle.textColor = .secondaryLabel
+        subtitle.textColor = CatroidMaterial3.onSurfaceVariant
         subtitle.textAlignment = .center
         subtitle.translatesAutoresizingMaskIntoConstraints = false
 
         configureButton(projectsButton, title: "Мои проекты", symbol: "folder")
+        CatroidMaterial3.styleTonalButton(projectsButton)
         projectsButton.addTarget(self, action: #selector(openProjects), for: .touchUpInside)
         configureButton(createButton, title: "Создать проект", symbol: "plus")
+        CatroidMaterial3.stylePrimaryButton(createButton)
         createButton.addTarget(self, action: #selector(createProject), for: .touchUpInside)
 
         let stack = UIStackView(arrangedSubviews: [logo, heading, subtitle, projectsButton, createButton])
@@ -62,7 +64,7 @@ public final class MainMenuViewController: UIViewController {
         config.title = title
         config.image = UIImage(systemName: symbol)
         config.imagePadding = 10
-        config.cornerStyle = .medium
+        config.cornerStyle = .large
         button.configuration = config
     }
 
