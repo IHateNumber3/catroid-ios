@@ -539,6 +539,10 @@ public final class FlashBrick: AndroidCompatibleBrick {
 public final class ForItemInUserListBrick: RepeatBrick, UserVariableSelectableBrick {
     public var userVariable: UserVariable?
     public required init() { super.init(); formulaMap.remove(.timesToRepeat) }
+    open override func copyState(from other: BrickBaseType) {
+        super.copyState(from: other)
+        userVariable = (other as? ForItemInUserListBrick)?.userVariable
+    }
 
     open override func addActionToSequence(sprite: Sprite, sequence: ScriptSequenceAction) {
         let loopSequence = ActionFactory.createScriptSequenceAction(sequence.script) as! ScriptSequenceAction
@@ -562,6 +566,10 @@ public final class ForVariableFromToBrick: RepeatBrick, UserVariableSelectableBr
         formulaMap.remove(.timesToRepeat)
         addAllowedBrickField(.forLoopFrom)
         addAllowedBrickField(.forLoopTo)
+    }
+    open override func copyState(from other: BrickBaseType) {
+        super.copyState(from: other)
+        userVariable = (other as? ForVariableFromToBrick)?.userVariable
     }
 
     open override func addActionToSequence(sprite: Sprite, sequence: ScriptSequenceAction) {
