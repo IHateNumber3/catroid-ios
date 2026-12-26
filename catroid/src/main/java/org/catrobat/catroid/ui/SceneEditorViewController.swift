@@ -32,20 +32,13 @@ public final class SceneEditorViewController: UIViewController {
             stagePreview.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 12),
             stagePreview.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 16),
             stagePreview.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -16),
-            stagePreview.heightAnchor.constraint(equalTo: stagePreview.widthAnchor, multiplier: stageAspectRatio),
+            stagePreview.heightAnchor.constraint(equalToConstant: 190),
             tableView.topAnchor.constraint(equalTo: stagePreview.bottomAnchor, constant: 4),
             tableView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             tableView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             tableView.bottomAnchor.constraint(equalTo: view.bottomAnchor)
         ])
         refreshPreview()
-    }
-
-    private var stageAspectRatio: CGFloat {
-        guard let project = scene.project else { return 0.62 }
-        let width = CGFloat(max(1, project.xmlHeader.virtualScreenWidth))
-        let height = CGFloat(max(1, project.xmlHeader.virtualScreenHeight))
-        return height / width
     }
 
     private func configureStagePreview() {
