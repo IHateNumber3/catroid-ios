@@ -17,7 +17,7 @@ open class BroadcastAction: EventAction {
     }
 
     open override func initialize() {
-        projectSprites = ProjectManager.shared.currentProject?.spriteList ?? []
+        projectSprites = ProjectManager.shared.currentlyEditedScene?.spriteList ?? []
         super.initialize()
     }
 }
