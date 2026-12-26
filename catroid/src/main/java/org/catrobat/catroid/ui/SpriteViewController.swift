@@ -389,23 +389,32 @@ public final class ScriptEditorViewController: UIViewController {
 
     private func editFormula(for brick: Brick) {
         guard let formulaBrick = brick as? FormulaBrick else { return }
-        let field = formulaBrick.defaultBrickField
-        let currentValue = formulaBrick.formulaWithBrickField(field)?.root?.getValue() ?? "0"
         let isSpeech = brick is SpeakBrick || brick is SpeakAndWaitBrick
-        let alert = UIAlertController(title: blockTitle(brick), message: isSpeech ? "Текст для озвучивания" : "Новое числовое значение", preferredStyle: .alert)
-        alert.addTextField { fieldView in
-            fieldView.keyboardType = isSpeech ? .default : .decimalPad
-            fieldView.placeholder = isSpeech ? "Текст" : "Число"
-            fieldView.text = currentValue
+        var fields: [(BrickField, String)] = [(formulaBrick.defaultBrickField, isSpeech ? "Текст" : "Число")]
+        if brick is GlideToBrick {
+            fields = [(.xDestination, "X"), (.yDestination, "Y"), (.durationInSeconds, "Секунды")]
+        } else if brick is PlaceAtBrick {
+            fields = [(.xPosition, "X"), (.yPosition, "Y")]
+        }
+        let alert = UIAlertController(title: blockTitle(brick), message: isSpeech ? "Текст для озвучивания" : "Параметры блока", preferredStyle: .alert)
+        for (field, placeholder) in fields {
+            alert.addTextField { fieldView in
+                fieldView.keyboardType = isSpeech ? .default : .decimalPad
+                fieldView.placeholder = placeholder
+                fieldView.text = formulaBrick.formulaWithBrickField(field)?.root?.getValue() ?? "0"
+            }
         }
         alert.addAction(UIAlertAction(title: "Отмена", style: .cancel))
         alert.addAction(UIAlertAction(title: "Сохранить", style: .default) { [weak self, weak alert] _ in
-            guard let self, let raw = alert?.textFields?.first?.text else { return }
-            if isSpeech {
-                formulaBrick.setFormulaWithBrickField(field, Formula(raw))
-            } else {
-                guard let value = Double(raw.replacingOccurrences(of: ",", with: ".")) else { return }
-                formulaBrick.setFormulaWithBrickField(field, Formula(value))
+            guard let self, let textFields = alert?.textFields, textFields.count == fields.count else { return }
+            for (index, field) in fields.enumerated() {
+                let raw = textFields[index].text ?? ""
+                if isSpeech {
+                    formulaBrick.setFormulaWithBrickField(field.0, Formula(raw))
+                } else {
+                    guard let value = Double(raw.replacingOccurrences(of: ",", with: ".")) else { return }
+                    formulaBrick.setFormulaWithBrickField(field.0, Formula(value))
+                }
             }
             self.persist()
         })
@@ -413,6 +422,8 @@ public final class ScriptEditorViewController: UIViewController {
     }
 
     private func blockTitle(_ brick: Brick) -> String {
+        if brick is GlideToBrick { return "Плавно скользить к координатам" }
+        if brick is PlaceAtBrick { return "Перейти к координатам" }
         if brick is MoveNStepsBrick { return "Двигаться на … шагов" }
         if brick is TurnLeftBrick { return "Повернуть влево на …°" }
         if brick is TurnRightBrick { return "Повернуть вправо на …°" }
@@ -597,6 +608,8 @@ enum CatrobatBlockPalette {
             ("Отправить сообщение и ждать", { BroadcastWaitBrick("сообщение1") })
         ]),
         ("Движение", [
+            ("Плавно скользить к X: 0, Y: 0 за 1 секунду", { GlideToBrick(Formula(0), Formula(0), Formula(1)) }),
+            ("Перейти к X: 0, Y: 0", { PlaceAtBrick(Formula(0), Formula(0)) }),
             ("Двигаться на 10 шагов", { MoveNStepsBrick(10) }),
             ("Двигаться назад на 10 шагов", { GoNStepsBackBrick(10) }),
             ("Повернуть влево на 15°", { TurnLeftBrick(15) }),
