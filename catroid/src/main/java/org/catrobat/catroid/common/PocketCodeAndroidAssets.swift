@@ -130,7 +130,8 @@ public enum PocketCodeAndroidAssets {
             case "scripts":
                 let outline = UIBezierPath()
                 outline.move(to: CGPoint(x: 27.32, y: 11.595))
-                outline.addCurve(to: CGPoint(x: 8.031, y: 10.907), controlPoint1: CGPoint(x: 20.14, y: 9.342), controlPoint2: CGPoint(x: 10.562, y: 9.334))
+                outline.addCurve(to: CGPoint(x: 14.958, y: 9.334), controlPoint1: CGPoint(x: 27.32, y: 11.595), controlPoint2: CGPoint(x: 20.14, y: 9.342))
+                outline.addCurve(to: CGPoint(x: 8.031, y: 10.907), controlPoint1: CGPoint(x: 10.562, y: 9.376), controlPoint2: CGPoint(x: 8.031, y: 10.907))
                 outline.addLine(to: CGPoint(x: 8, y: 22.74))
                 outline.addLine(to: CGPoint(x: 8, y: 37.124))
                 outline.addLine(to: CGPoint(x: 12.226, y: 37.124))
@@ -162,13 +163,6 @@ public enum PocketCodeAndroidAssets {
                 eye.addCurve(to: CGPoint(x: 12, y: 5.105), controlPoint1: CGPoint(x: 20.521, y: 7.964), controlPoint2: CGPoint(x: 16.597, y: 5.105))
                 eye.close()
                 eye.fill()
-                let iris = UIBezierPath(ovalIn: CGRect(x: 7.404, y: 7.404, width: 9.193, height: 9.193))
-                iris.usesEvenOddFillRule = true
-                cg.setBlendMode(.clear)
-                iris.fill()
-                cg.setBlendMode(.normal)
-                let pupil = UIBezierPath(ovalIn: CGRect(x: 9.242, y: 9.242, width: 5.516, height: 5.516))
-                pupil.fill()
             case "sounds":
                 let speaker = UIBezierPath()
                 speaker.move(to: CGPoint(x: 3, y: 9))
