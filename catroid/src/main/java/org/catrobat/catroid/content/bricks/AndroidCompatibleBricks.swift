@@ -16,6 +16,7 @@ open class AndroidCompatibleBrick: UserVariableBrickWithFormula {
         return ["AskBrick", "AskSpeechBrick", "HideTextBrick", "ShowTextColorSizeAlignmentBrick", "ReadVariableFromFileBrick", "WriteVariableToFileBrick", "WriteVariableOnDeviceBrick", "WebRequestBrick", "StartListeningBrick"].contains(androidTypeName)
     }
     public var defaultAndroidFormulaField: AnyHashable? { formulaMap.keys.first }
+    public var displayTitle: String { AndroidCompatibleBrickMetadata.title(for: androidTypeName) }
 
     public required init() { super.init() }
 
@@ -348,6 +349,98 @@ open class AndroidCompatibleBrick: UserVariableBrickWithFormula {
 }
 
 private enum AndroidCompatibleBrickMetadata {
+    static func title(for type: String) -> String {
+        let titles: [String: String] = [
+            "ArduinoSendPWMValueBrick": "Arduino: PWM",
+            "ArcBrick": "Дуга",
+            "AskBrick": "Спросить",
+            "AskSpeechBrick": "Спросить голосом",
+            "AssertUserListsBrick": "Проверить списки",
+            "BackgroundRequestBrick": "Загрузить фон",
+            "CameraBrick": "Камера",
+            "ChooseCameraBrick": "Выбрать камеру",
+            "CloneBrick": "Создать клон",
+            "CopyLookBrick": "Копировать образ",
+            "DeleteLookBrick": "Удалить образ",
+            "EditLookBrick": "Изменить образ",
+            "FadeParticleEffectBrick": "Затухание частиц",
+            "FlashBrick": "Вспышка",
+            "ForItemInUserListBrick": "Цикл по элементам списка",
+            "ForVariableFromToBrick": "Цикл по диапазону",
+            "GoToBrick": "Перейти к объекту",
+            "GoThroughBrick": "Пройти сквозь",
+            "HideTextBrick": "Скрыть текст",
+            "JumpingSumoAnimationsBrick": "Jumping Sumo: анимация",
+            "JumpingSumoSoundBrick": "Jumping Sumo: звук",
+            "LegoEv3MotorMoveBrick": "LEGO EV3: движение мотора",
+            "LegoEv3MotorStopBrick": "LEGO EV3: остановить мотор",
+            "LegoEv3SetLedBrick": "LEGO EV3: светодиод",
+            "LegoNxtMotorMoveBrick": "LEGO NXT: движение мотора",
+            "LegoNxtMotorStopBrick": "LEGO NXT: остановить мотор",
+            "LegoNxtMotorTurnAngleBrick": "LEGO NXT: повернуть мотор",
+            "LookRequestBrick": "Запросить образ",
+            "NextLookBrick": "Следующий образ",
+            "OpenUrlBrick": "Открыть ссылку",
+            "PaintNewLookBrick": "Нарисовать новый образ",
+            "ParameterizedBrick": "Параметризованный блок",
+            "ParameterizedEndBrick": "Конец параметризованного блока",
+            "ParticleEffectAdditivityBrick": "Аддитивность частиц",
+            "PhiroMotorMoveBackwardBrick": "Phiro: назад",
+            "PhiroMotorMoveForwardBrick": "Phiro: вперёд",
+            "PhiroMotorStopBrick": "Phiro: остановить мотор",
+            "PhiroPlayToneBrick": "Phiro: звук",
+            "PhiroRGBLightBrick": "Phiro: RGB-подсветка",
+            "PlayDrumForBeatsBrick": "Играть ударные",
+            "PlayNoteForBeatsBrick": "Играть ноту",
+            "PlaySoundAndWaitBrick": "Воспроизвести звук и ждать",
+            "PlaySoundAtBrick": "Воспроизвести звук с задержкой",
+            "PointToBrick": "Указать на объект",
+            "PreviousLookBrick": "Предыдущий образ",
+            "ReadVariableFromFileBrick": "Прочитать переменную из файла",
+            "SaveLaserBrick": "Сохранить лазерный проект",
+            "SavePlotBrick": "Сохранить построение",
+            "ShareLaserBrick": "Поделиться лазерным проектом",
+            "SharePlotBrick": "Поделиться построением",
+            "SayBubbleBrick": "Показать речевое облако",
+            "SayForBubbleBrick": "Показать облако на время",
+            "SceneStartBrick": "Запустить сцену",
+            "SceneTransitionBrick": "Переключить сцену",
+            "SetBackgroundAndWaitBrick": "Установить фон и ждать",
+            "SetBackgroundBrick": "Установить фон",
+            "SetBackgroundByIndexAndWaitBrick": "Установить фон по номеру и ждать",
+            "SetBackgroundByIndexBrick": "Установить фон по номеру",
+            "SetCameraFocusPointBrick": "Точка фокусировки камеры",
+            "SetGravityBrick": "Установить гравитацию",
+            "SetInstrumentBrick": "Выбрать инструмент",
+            "SetListeningLanguageBrick": "Язык распознавания",
+            "SetLookBrick": "Установить образ",
+            "SetNfcTagBrick": "Записать NFC-тег",
+            "SetParticleColorBrick": "Цвет частиц",
+            "SetPenColorBrick": "Цвет пера",
+            "SetThreadColorBrick": "Цвет нити",
+            "SetVelocityBrick": "Установить скорость",
+            "ShowTextBrick": "Показать текст",
+            "ShowTextColorSizeAlignmentBrick": "Текст: цвет, размер и выравнивание",
+            "StartCutBrick": "Начать резку",
+            "StartEngraveBrick": "Начать гравировку",
+            "StartListeningBrick": "Начать распознавание речи",
+            "StartPlotBrick": "Начать построение",
+            "StopCutBrick": "Остановить резку",
+            "StopEngraveBrick": "Остановить гравировку",
+            "StopPlotBrick": "Остановить построение",
+            "StopScriptBrick": "Остановить скрипт",
+            "StopSoundBrick": "Остановить звук",
+            "StoreCSVIntoUserListBrick": "Импортировать CSV в список",
+            "TapAtBrick": "Нажать в точке",
+            "TapForBrick": "Нажимать заданное время",
+            "TouchAndSlideBrick": "Коснуться и провести",
+            "WebRequestBrick": "Веб-запрос",
+            "WriteEmbroideryToFileBrick": "Сохранить вышивку",
+            "WriteVariableToFileBrick": "Записать переменную в файл"
+        ]
+        return titles[type] ?? type.replacingOccurrences(of: "Brick", with: "")
+    }
+
     static func fields(for type: String) -> [BrickField] {
         switch type {
         case "AskBrick": return [.askQuestion]
