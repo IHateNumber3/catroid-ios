@@ -704,22 +704,49 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
     }
 
     private func androidBackground(for brick: Brick) -> UIImage? {
+        let typeName = String(describing: type(of: brick))
         let category: String
-        if brick is MoveNStepsBrick || brick is GoNStepsBackBrick || brick is PointInDirectionBrick ||
-            brick is IfOnEdgeBounceBrick || brick is TurnLeftBrick || brick is TurnRightBrick ||
-            brick is SetXBrick || brick is SetYBrick || brick is ChangeXByNBrick || brick is ChangeYByNBrick ||
-            brick is GlideToBrick || brick is GoToBrick || brick is GoThroughBrick || brick is PlaceAtBrick {
-            category = "Движение"
-        } else if brick is ShowBrick || brick is HideBrick || brick is SetSizeToBrick ||
-                    brick is ChangeSizeByNBrick || brick is SetTransparencyBrick || brick is ComeToFrontBrick ||
-                    brick is SetLookByIndexBrick || brick is StampBrick || brick is ClearGraphicEffectBrick ||
-                    brick is SetBrightnessBrick || brick is SetColorBrick || brick is NextLookBrick ||
-                    brick is PreviousLookBrick {
-            category = "Внешний вид"
-        } else if brick is PlaySoundBrick || brick is StopAllSoundsBrick || brick is SpeakBrick ||
-                    brick is SpeakAndWaitBrick || brick is SetVolumeToBrick || brick is ChangeVolumeByNBrick ||
-                    brick is SetTempoBrick || brick is ChangeTempoByNBrick || brick is PauseForBeatsBrick {
+        if typeName.hasPrefix("Lego") {
+            category = "LEGO"
+        } else if typeName.hasPrefix("Phiro") {
+            category = "Phiro"
+        } else if typeName.hasPrefix("Drone") || typeName.hasPrefix("JumpingSumo") {
+            category = "Дрон"
+        } else if typeName.contains("Embroidery") || typeName.contains("Stitch") ||
+                    typeName.contains("Engrave") || typeName.contains("Cut") {
+            category = "Вышивка"
+        } else if typeName.contains("Plot") {
+            category = "Графики"
+        } else if typeName.contains("Laser") {
+            category = "Лазер"
+        } else if typeName.contains("Arduino") || typeName.contains("Raspi") ||
+                    typeName.contains("Camera") || typeName.contains("Nfc") ||
+                    typeName.contains("WebRequest") || typeName.contains("OpenUrl") ||
+                    typeName.contains("TapAt") || typeName.contains("TapFor") ||
+                    typeName.contains("TouchAndSlide") || typeName.contains("Flash") ||
+                    typeName.contains("Listening") || typeName.contains("AskSpeech") {
+            category = "Устройство"
+        } else if typeName.contains("Broadcast") || typeName.contains("SceneStart") ||
+                    typeName.contains("SceneTransition") || typeName.contains("When") {
+            category = "События"
+        } else if typeName.contains("Variable") || typeName.contains("UserList") ||
+                    typeName.contains("CSV") || typeName.contains("Parameterized") ||
+                    typeName.contains("Assert") || typeName.contains("ReadVariableFromFile") ||
+                    typeName.contains("WriteVariableToFile") {
+            category = "Данные"
+        } else if typeName.contains("Sound") || typeName.contains("Drum") ||
+                    typeName.contains("Note") || typeName.contains("Instrument") {
             category = "Звук"
+        } else if typeName.contains("Background") || typeName.contains("Look") ||
+                    typeName.contains("Particle") || typeName.contains("Text") ||
+                    typeName.contains("Clone") {
+            category = "Внешний вид"
+        } else if brick is MoveNStepsBrick || brick is GoNStepsBackBrick || brick is PointInDirectionBrick ||
+                    brick is IfOnEdgeBounceBrick || brick is TurnLeftBrick || brick is TurnRightBrick ||
+                    brick is SetXBrick || brick is SetYBrick || brick is ChangeXByNBrick ||
+                    brick is ChangeYByNBrick || brick is GlideToBrick || brick is GoToBrick ||
+                    brick is GoThroughBrick || brick is PlaceAtBrick {
+            category = "Движение"
         } else if brick is PenDownBrick || brick is PenUpBrick || brick is SetPenSizeBrick {
             category = "Перо"
         } else if brick is ForeverBrick || brick is RepeatBrick || brick is RepeatUntilBrick ||
@@ -727,9 +754,14 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
                     brick is FinishStageBrick || brick is ExitStageBrick ||
                     brick is IfLogicBeginBrick || brick is IfThenLogicBeginBrick {
             category = "Управление"
+        } else if typeName.contains("Gravity") || typeName.contains("Velocity") ||
+                    typeName.contains("Physics") || typeName.contains("Bounce") ||
+                    typeName.contains("Mass") || typeName.contains("Friction") {
+            category = "Устройство"
         } else {
             return nil
         }
+
         if category == "Управление" {
             return PocketCodeAndroidAssets.controlBrickBackground(height: brick is CompositeBrick ? 2 : 1)
         }
