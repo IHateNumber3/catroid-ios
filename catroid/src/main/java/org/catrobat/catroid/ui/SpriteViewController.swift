@@ -15,14 +15,19 @@ public final class SpriteViewController: UIViewController, UIDocumentPickerDeleg
 
     public override func viewDidLoad() {
         super.viewDidLoad()
-        title = sprite.name
-        view.backgroundColor = .systemGroupedBackground
+        CatroidMaterial3.apply(to: self, title: sprite.name)
         navigationItem.rightBarButtonItem = UIBarButtonItem(barButtonSystemItem: .add, target: self, action: #selector(addTapped))
         tabs.selectedSegmentIndex = 0
         tabs.addTarget(self, action: #selector(tabChanged), for: .valueChanged)
         tabs.translatesAutoresizingMaskIntoConstraints = false
         tableView.translatesAutoresizingMaskIntoConstraints = false
+        CatroidMaterial3.style(tableView)
         tableView.backgroundColor = .clear
+        tabs.selectedSegmentTintColor = CatroidMaterial3.surfaceContainerHigh
+        tabs.setTitleTextAttributes([.foregroundColor: CatroidMaterial3.onSurfaceVariant], for: .normal)
+        tabs.setTitleTextAttributes([.foregroundColor: CatroidMaterial3.onSurface], for: .selected)
+        tabs.backgroundColor = CatroidMaterial3.surfaceContainer
+        tabs.tintColor = CatroidMaterial3.primary
         tableView.dataSource = self
         tableView.delegate = self
         view.addSubview(tabs)
@@ -333,14 +338,14 @@ public final class ScriptEditorViewController: UIViewController {
 
     public override func viewDidLoad() {
         super.viewDidLoad()
-        title = "Скрипт"
-        view.backgroundColor = UIColor(red: 0.94, green: 0.95, blue: 0.97, alpha: 1)
+        CatroidMaterial3.apply(to: self, title: "Скрипт")
         navigationItem.rightBarButtonItems = [
             UIBarButtonItem(barButtonSystemItem: .add, target: self, action: #selector(addBlock)),
             UIBarButtonItem(title: "Готово", style: .done, target: self, action: #selector(done))
         ]
         navigationItem.leftBarButtonItem = UIBarButtonItem(title: "Порядок", style: .plain, target: self, action: #selector(toggleReorder))
         tableView.translatesAutoresizingMaskIntoConstraints = false
+        CatroidMaterial3.style(tableView, grouped: false)
         tableView.backgroundColor = .clear
         tableView.separatorStyle = .none
         tableView.dataSource = self
@@ -700,7 +705,7 @@ private final class NestedBrickStackViewController: UIViewController, UITableVie
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = UIColor(red: 0.94, green: 0.95, blue: 0.97, alpha: 1)
+        CatroidMaterial3.apply(to: self)
         navigationItem.rightBarButtonItems = [
             UIBarButtonItem(barButtonSystemItem: .add, target: self, action: #selector(addBlock)),
             UIBarButtonItem(title: "Порядок", style: .plain, target: self, action: #selector(toggleReorder))
@@ -923,7 +928,7 @@ private final class SpriteDrawingViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = UIColor(red: 0.13, green: 0.15, blue: 0.19, alpha: 1)
+        CatroidMaterial3.apply(to: self, title: "Рисовалка")
         canvas.translatesAutoresizingMaskIntoConstraints = false
         canvas.backgroundColor = .white
         canvas.layer.cornerRadius = 12
@@ -1005,9 +1010,9 @@ private final class SpriteDrawingViewController: UIViewController {
     private func makeButton(_ title: String, action: (() -> Void)?) -> UIButton {
         let button = UIButton(type: .system)
         button.setTitle(title, for: .normal)
-        button.setTitleColor(.white, for: .normal)
+        button.setTitleColor(CatroidMaterial3.onSurface, for: .normal)
         button.titleLabel?.font = .systemFont(ofSize: 12, weight: .semibold)
-        button.backgroundColor = UIColor.white.withAlphaComponent(0.13)
+        button.backgroundColor = CatroidMaterial3.surfaceContainerHigh
         button.layer.cornerRadius = 9
         if let action { button.addAction(UIAction { _ in action() }, for: .touchUpInside) }
         return button
