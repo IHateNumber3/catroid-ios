@@ -324,6 +324,17 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         if brick is SetYBrick { return "Установить Y" }
         if brick is ChangeXByNBrick { return "Изменить X" }
         if brick is ChangeYByNBrick { return "Изменить Y" }
+        if brick is GoNStepsBackBrick { return "Двигаться назад на шагов" }
+        if brick is PointInDirectionBrick { return "Установить направление" }
+        if brick is IfOnEdgeBounceBrick { return "Если на краю — оттолкнуться" }
+        if brick is ComeToFrontBrick { return "Перейти на передний план" }
+        if brick is SetLookByIndexBrick { return "Установить образ №" }
+        if brick is StampBrick { return "Оставить отпечаток" }
+        if brick is ClearGraphicEffectBrick { return "Очистить графические эффекты" }
+        if brick is SetBrightnessBrick { return "Установить яркость" }
+        if brick is SetColorBrick { return "Установить цвет" }
+        if brick is SetVolumeToBrick { return "Установить громкость" }
+        if brick is ChangeVolumeByNBrick { return "Изменить громкость на" }
         if brick is WaitBrick { return "Ждать" }
         if brick is ShowBrick { return "Показать" }
         if brick is HideBrick { return "Спрятать" }
@@ -361,11 +372,11 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
     private func color(for brick: Brick) -> UIColor {
         if brick is ForeverBrick || brick is RepeatBrick || brick is RepeatUntilBrick { return UIColor(red: 0.94, green: 0.52, blue: 0.13, alpha: 1) }
         if brick is IfLogicBeginBrick || brick is IfThenLogicBeginBrick { return UIColor(red: 0.20, green: 0.60, blue: 0.38, alpha: 1) }
-        if brick is MoveNStepsBrick || brick is TurnLeftBrick || brick is TurnRightBrick || brick is SetXBrick || brick is SetYBrick || brick is ChangeXByNBrick || brick is ChangeYByNBrick { return UIColor(red: 0.17, green: 0.48, blue: 0.82, alpha: 1) }
-        if brick is ShowBrick || brick is HideBrick || brick is SetSizeToBrick || brick is ChangeSizeByNBrick || brick is SetTransparencyBrick { return UIColor(red: 0.55, green: 0.34, blue: 0.76, alpha: 1) }
+        if brick is MoveNStepsBrick || brick is GoNStepsBackBrick || brick is PointInDirectionBrick || brick is IfOnEdgeBounceBrick || brick is TurnLeftBrick || brick is TurnRightBrick || brick is SetXBrick || brick is SetYBrick || brick is ChangeXByNBrick || brick is ChangeYByNBrick { return UIColor(red: 0.17, green: 0.48, blue: 0.82, alpha: 1) }
+        if brick is ShowBrick || brick is HideBrick || brick is SetSizeToBrick || brick is ChangeSizeByNBrick || brick is SetTransparencyBrick || brick is ComeToFrontBrick || brick is SetLookByIndexBrick || brick is StampBrick || brick is ClearGraphicEffectBrick || brick is SetBrightnessBrick || brick is SetColorBrick { return UIColor(red: 0.55, green: 0.34, blue: 0.76, alpha: 1) }
         if brick is WaitBrick { return UIColor(red: 0.93, green: 0.62, blue: 0.16, alpha: 1) }
         if brick is PenDownBrick || brick is PenUpBrick || brick is SetPenSizeBrick { return UIColor(red: 0.05, green: 0.57, blue: 0.58, alpha: 1) }
-        if brick is PlaySoundBrick || brick is StopAllSoundsBrick || brick is SpeakBrick || brick is SpeakAndWaitBrick { return UIColor(red: 0.80, green: 0.30, blue: 0.45, alpha: 1) }
+        if brick is PlaySoundBrick || brick is StopAllSoundsBrick || brick is SpeakBrick || brick is SpeakAndWaitBrick || brick is SetVolumeToBrick || brick is ChangeVolumeByNBrick { return UIColor(red: 0.80, green: 0.30, blue: 0.45, alpha: 1) }
         return UIColor(red: 0.34, green: 0.39, blue: 0.47, alpha: 1)
     }
 }
