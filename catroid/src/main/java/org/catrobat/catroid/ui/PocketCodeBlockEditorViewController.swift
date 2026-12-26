@@ -225,7 +225,11 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         let bricks = getBricks()
         guard sender.tag >= 0, sender.tag < bricks.count else { return }
         let brick = bricks[sender.tag]
-        if let composite = brick as? CompositeBrick {
+        if let composite = brick as? CompositeBrick,
+           let variableBrick = brick as? UserVariableSelectableBrick,
+           variableBrick.userVariable == nil {
+            chooseVariable(for: variableBrick)
+        } else if let composite = brick as? CompositeBrick {
             openNested(brick, composite: composite)
         } else if let soundBrick = brick as? PlaySoundBrick {
             presentSoundPicker(from: self, brick: soundBrick) { [weak self] in
@@ -291,7 +295,9 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
                 brick.userVariable = variable
                 self.saveProject()
                 self.rebuild()
-                if brick.hasEditableFormulaField { if let formulaBrick = brick as? FormulaBrick { self.editFormula(formulaBrick) } }
+                if !(brick is CompositeBrick), let formulaBrick = brick as? FormulaBrick, formulaBrick.hasEditableFormulaField {
+                    self.editFormula(formulaBrick)
+                }
             })
         }
         sheet.addAction(UIAlertAction(title: "＋ Создать переменную…", style: .default) { [weak self] _ in
