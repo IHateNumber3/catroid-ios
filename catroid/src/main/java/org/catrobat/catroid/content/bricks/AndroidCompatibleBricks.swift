@@ -73,7 +73,12 @@ open class AndroidCompatibleBrick: UserVariableBrickWithFormula {
     }
 
     private func otherSprite(in sprite: Sprite) -> Sprite? {
-        return currentScene(for: sprite)?.spriteList.first { $0 !== sprite }
+        let candidates = currentScene(for: sprite)?.spriteList.filter { $0 !== sprite } ?? []
+        let selectedName = archivedText("destinationSprite")
+        if !selectedName.isEmpty, let selected = candidates.first(where: { $0.name == selectedName }) {
+            return selected
+        }
+        return candidates.first
     }
 
     private func targetSceneName(_ sprite: Sprite) -> String? {
