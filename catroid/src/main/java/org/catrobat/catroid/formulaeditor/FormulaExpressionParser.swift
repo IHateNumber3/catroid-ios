@@ -115,8 +115,9 @@ public enum FormulaExpressionParser {
             } else if value == "(" { tokens.append(.left) }
             else if value == ")" { tokens.append(.right) }
             else if value == "," { tokens.append(.comma) }
-            else if ["+", "-", "*", "/", "%", "^", "<", ">", "<=", ">=", "=", "==", "!="].contains(value) { tokens.append(.op(value)) }
-            else { tokens.append(.identifier(value.uppercased() == "AND" || value.uppercased() == "OR" || value.uppercased() == "NOT" ? value.uppercased() : value)) }
+            else if ["+", "-", "*", "/", "%", "^", "<", ">", "<=", ">=", "=", "==", "!=", "AND", "OR", "NOT"].contains(value.uppercased()) {
+                tokens.append(.op(value.uppercased()))
+            } else { tokens.append(.identifier(value)) }
             end = match.range.location + match.range.length
         }
         guard ns.substring(from: end).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, !tokens.isEmpty else {
