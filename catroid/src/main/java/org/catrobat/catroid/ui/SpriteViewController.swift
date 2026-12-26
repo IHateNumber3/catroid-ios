@@ -876,18 +876,21 @@ private final class SpriteDrawingViewController: UIViewController {
             UIAction(title: item.0, image: UIImage(systemName: "circle.fill")) { [weak self] _ in
                 self?.canvas.strokeColor = item.1
                 self?.canvas.isEraser = false
+                self?.canvas.isFillMode = false
             }
         })
 
         let colorButton = makeButton("Цвет", action: nil)
         colorButton.menu = colorMenu
         colorButton.showsMenuAsPrimaryAction = true
-        let eraserButton = makeButton("Ластик") { [weak self] in self?.canvas.isEraser = true }
+        let eraserButton = makeButton("Ластик") { [weak self] in
+            self?.canvas.isEraser = true
+            self?.canvas.isFillMode = false
+        }
         let fillButton = makeButton("Заливка") { [weak self] in
             guard let self else { return }
             self.canvas.isFillMode.toggle()
             self.canvas.isEraser = false
-            self.updateFillButton(fillButton)
         }
         let undoButton = makeButton("Отменить") { [weak self] in self?.canvas.undo() }
         let redoButton = makeButton("Вернуть") { [weak self] in self?.canvas.redo() }
@@ -931,12 +934,6 @@ private final class SpriteDrawingViewController: UIViewController {
             canvas.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -10),
             canvas.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -10)
         ])
-    }
-
-    private func updateFillButton(_ button: UIButton) {
-        button.backgroundColor = canvas.isFillMode
-            ? UIColor.systemBlue.withAlphaComponent(0.75)
-            : UIColor.white.withAlphaComponent(0.13)
     }
 
     private func makeButton(_ title: String, action: (() -> Void)?) -> UIButton {
@@ -1106,12 +1103,16 @@ private final class DrawingCanvasView: UIView {
             if y + 1 < height { queue.append(index + width) }
         }
 
-        guard let colorSpace = source.colorSpace,
-              let context = CGContext(data: &pixels, width: width, height: height,
-                                      bitsPerComponent: source.bitsPerComponent,
-                                      bytesPerRow: bytesPerRow, space: colorSpace,
-                                      bitmapInfo: source.bitmapInfo.rawValue),
-              let result = context.makeImage() else { return }
+        guard let colorSpace = source.colorSpace else { return }
+        let result: CGImage? = pixels.withUnsafeMutableBytes { buffer in
+            guard let baseAddress = buffer.baseAddress,
+                  let context = CGContext(data: baseAddress, width: width, height: height,
+                                          bitsPerComponent: source.bitsPerComponent,
+                                          bytesPerRow: bytesPerRow, space: colorSpace,
+                                          bitmapInfo: source.bitmapInfo.rawValue) else { return nil }
+            return context.makeImage()
+        }
+        guard let result else { return }
         pushUndo()
         image = UIImage(cgImage: result, scale: renderedImage().scale, orientation: .up)
         setNeedsDisplay()
