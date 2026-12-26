@@ -252,7 +252,11 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
               let id = UUID(uuidString: identifier),
               let parent = getBricks().first(where: { ($0 as? CompositeBrick)?.nestedBricks.contains(where: { $0.brickID == id }) == true }) as? CompositeBrick,
               let child = parent.nestedBricks.first(where: { $0.brickID == id }) else { return }
-        if let composite = child as? CompositeBrick {
+        if let composite = child as? CompositeBrick,
+           let variableBrick = child as? UserVariableSelectableBrick,
+           variableBrick.userVariable == nil {
+            chooseVariable(for: variableBrick)
+        } else if let composite = child as? CompositeBrick {
             let editor = PocketCodeBlockEditorViewController(sprite: sprite, script: script,
                 title: title(for: child), get: { composite.nestedBricks }, set: { composite.nestedBricks = $0 })
             navigationController?.pushViewController(editor, animated: true)
