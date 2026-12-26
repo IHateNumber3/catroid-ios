@@ -145,7 +145,7 @@ private final class SceneObjectPreviewCell: UITableViewCell {
         previewFrame.clipsToBounds = false
 
         preview.translatesAutoresizingMaskIntoConstraints = false
-        preview.contentMode = .scaleAspectFill
+        preview.contentMode = .scaleAspectFit
         preview.backgroundColor = .white
         preview.layer.cornerRadius = 9
         preview.clipsToBounds = true
@@ -190,7 +190,7 @@ private final class SceneObjectPreviewCell: UITableViewCell {
         nameLabel.text = name
         subtitleLabel.text = subtitle
         preview.image = image
-        preview.contentMode = .scaleAspectFill
+        preview.contentMode = .scaleAspectFit
         accessibilityLabel = "\(isBackground ? "Фон" : "Объект"), \(name), \(subtitle)"
     }
 }
@@ -216,7 +216,9 @@ extension SceneEditorViewController: UITableViewDataSource, UITableViewDelegate 
         overflow.menu = UIMenu(children: [
             UIAction(title: "Открыть") { [weak self] _ in self?.open(sprite) },
             UIAction(title: "Удалить объект", attributes: .destructive) { [weak self] _ in
-                guard let self, self.scene.spriteList.firstIndex(where: { $0 === sprite }) ?? 0 > 0 else { return }
+                guard let self,
+                      let index = self.scene.spriteList.firstIndex(where: { $0 === sprite }),
+                      index > 0 else { return }
                 _ = self.scene.removeSprite(sprite)
                 self.save()
             }
