@@ -76,7 +76,11 @@ public enum PocketCodeAndroidAssets {
     }
 
     public static func brickBackground(for category: String, height: Int = 1) -> UIImage? {
-        guard let color = androidBrickColor(for: category), (1...3).contains(height) else { return nil }
+        guard (1...3).contains(height) else { return nil }
+        if category == "Управление" || category == "Условия" {
+            return controlBrickBackground(height: height)
+        }
+        guard let color = androidBrickColor(for: category) else { return nil }
         return ninePatch(named: "brick_\(height)h_\(color).9.png")
     }
 
