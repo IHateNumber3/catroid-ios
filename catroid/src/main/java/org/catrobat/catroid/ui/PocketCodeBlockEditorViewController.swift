@@ -298,18 +298,8 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         let field = brick.defaultBrickField
         let current = brick.formulaWithBrickField(field)?.root?.getValue() ?? "0"
         let isTextFormula = brick is SpeakBrick || brick is SpeakAndWaitBrick || brick is ThinkBubbleBrick
-        let names = sprite.userVariables.map { $0.name }
-        let help = isTextFormula ? "Текст блока" : "Формула: числа, переменные, + − × ÷ %, степень ^ и скобки. Переменные: " + (names.isEmpty ? "нет — создай через «Переменные»" : names.joined(separator: ", "))
-        let alert = UIAlertController(title: title(for: brick), message: help, preferredStyle: .alert)
-        alert.addTextField { input in
-            input.text = current
-            input.placeholder = isTextFormula ? "Текст" : "например: Счёт + 1"
-            input.keyboardType = isTextFormula ? .default : .numbersAndPunctuation
-            input.autocapitalizationType = .none
-        }
-        alert.addAction(UIAlertAction(title: "Отмена", style: .cancel))
-        alert.addAction(UIAlertAction(title: "Готово", style: .default) { [weak self, weak alert] _ in
-            guard let self, let value = alert?.textFields?.first?.text else { return }
+        let editor = FormulaExpressionEditorViewController(value: current, variables: sprite.userVariables.map { $0.name }) { [weak self] value in
+            guard let self else { return }
             if isTextFormula {
                 brick.setFormulaWithBrickField(field, Formula(value))
             } else {
@@ -318,29 +308,27 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
                     var unknown: [String] = []
                     func collect(_ node: FormulaElement?) {
                         guard let node else { return }
-                        if node.elementType == .userVariable, let name = node.rawValue, !names.contains(name) { unknown.append(name) }
+                        if node.elementType == .userVariable, let name = node.rawValue, !self.sprite.userVariables.contains(where: { $0.name == name }) { unknown.append(name) }
                         collect(node.leftChild); collect(node.rightChild)
                         node.additionalChildren.forEach { collect($0) }
                     }
                     collect(formula.root)
-                    guard unknown.isEmpty else {
-                        let error = UIAlertController(title: "Переменная не найдена", message: unknown.joined(separator: ", "), preferredStyle: .alert)
-                        error.addAction(UIAlertAction(title: "Понятно", style: .default))
-                        self.present(error, animated: true)
-                        return
-                    }
+                    guard unknown.isEmpty else { self.showFormulaError("Переменная не найдена: " + unknown.joined(separator: ", ")); return }
                     brick.setFormulaWithBrickField(field, formula)
-                } catch {
-                    let error = UIAlertController(title: "Ошибка формулы", message: "Используй числа, имена переменных, + − × ÷ %, степень ^ и круглые скобки.", preferredStyle: .alert)
-                    error.addAction(UIAlertAction(title: "Понятно", style: .default))
-                    self.present(error, animated: true)
-                    return
-                }
+                } catch { self.showFormulaError("Не удалось разобрать формулу. Проверь операторы, функции и скобки."); return }
             }
             self.script.setParents()
             self.saveProject()
             self.rebuild()
-        })
+        }
+        let nav = UINavigationController(rootViewController: editor)
+        nav.modalPresentationStyle = .formSheet
+        present(nav, animated: true)
+    }
+
+    private func showFormulaError(_ message: String) {
+        let alert = UIAlertController(title: "Ошибка формулы", message: message, preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "Понятно", style: .default))
         present(alert, animated: true)
     }
     private func moveBrick(from index: Int, by offset: Int) {
