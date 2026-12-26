@@ -1,0 +1,405 @@
+import UIKit
+
+/// Native iOS implementation of the Android Pocket Code brick-stack editor.
+/// The visual language is intentionally puzzle-like: category colors, connected
+/// vertical stacks, nested control-flow trays, and large touch targets.
+public final class PocketCodeBlockEditorViewController: UIViewController {
+    private let sprite: Sprite
+    private let script: Script
+    private let getBricks: () -> [Brick]
+    private let setBricks: ([Brick]) -> Void
+    private let isRoot: Bool
+    private let scrollView = UIScrollView()
+    private let stack = UIStackView()
+    private let addButton = UIButton(type: .system)
+
+    public init(sprite: Sprite, script: Script) {
+        self.sprite = sprite
+        self.script = script
+        self.getBricks = { script.brickList }
+        self.setBricks = { script.replaceBrickList($0) }
+        self.isRoot = true
+        super.init(nibName: nil, bundle: nil)
+        self.title = "Скрипт"
+    }
+
+    private init(sprite: Sprite, script: Script, title: String,
+                 get: @escaping () -> [Brick], set: @escaping ([Brick]) -> Void) {
+        self.sprite = sprite
+        self.script = script
+        self.getBricks = get
+        self.setBricks = set
+        self.isRoot = false
+        super.init(nibName: nil, bundle: nil)
+        self.title = title
+    }
+
+    required init?(coder: NSCoder) { return nil }
+
+    public override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = UIColor(red: 0.12, green: 0.14, blue: 0.18, alpha: 1)
+        navigationItem.rightBarButtonItem = UIBarButtonItem(title: "Готово", style: .done, target: self, action: #selector(done))
+        if isRoot {
+            navigationItem.leftBarButtonItem = UIBarButtonItem(title: "Запуск", style: .plain, target: self, action: #selector(showEventInfo))
+        }
+        scrollView.translatesAutoresizingMaskIntoConstraints = false
+        scrollView.alwaysBounceVertical = true
+        stack.axis = .vertical
+        stack.alignment = .fill
+        stack.spacing = 3
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        scrollView.addSubview(stack)
+
+        addButton.setTitle("＋  Добавить блок", for: .normal)
+        addButton.titleLabel?.font = .systemFont(ofSize: 17, weight: .bold)
+        addButton.setTitleColor(.white, for: .normal)
+        addButton.backgroundColor = UIColor(red: 0.95, green: 0.48, blue: 0.12, alpha: 1)
+        addButton.layer.cornerRadius = 16
+        addButton.contentEdgeInsets = UIEdgeInsets(top: 15, left: 20, bottom: 15, right: 20)
+        addButton.addTarget(self, action: #selector(addBlock), for: .touchUpInside)
+        addButton.translatesAutoresizingMaskIntoConstraints = false
+
+        view.addSubview(scrollView)
+        view.addSubview(addButton)
+        NSLayoutConstraint.activate([
+            scrollView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 8),
+            scrollView.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 12),
+            scrollView.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -12),
+            scrollView.bottomAnchor.constraint(equalTo: addButton.topAnchor, constant: -10),
+            stack.topAnchor.constraint(equalTo: scrollView.contentLayoutGuide.topAnchor, constant: 8),
+            stack.leadingAnchor.constraint(equalTo: scrollView.frameLayoutGuide.leadingAnchor),
+            stack.trailingAnchor.constraint(equalTo: scrollView.frameLayoutGuide.trailingAnchor),
+            stack.bottomAnchor.constraint(equalTo: scrollView.contentLayoutGuide.bottomAnchor, constant: -12),
+            addButton.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 18),
+            addButton.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -18),
+            addButton.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -8),
+            addButton.heightAnchor.constraint(greaterThanOrEqualToConstant: 54)
+        ])
+        rebuild()
+    }
+
+    @objc private func done() {
+        if isRoot { script.setParents() }
+        saveProject()
+        navigationController?.popViewController(animated: true)
+    }
+
+    @objc private func showEventInfo() {
+        let event = script is StartScript ? "Когда программа запускается" : "Событие запуска скрипта"
+        let alert = UIAlertController(title: event, message: "Блоки выполняются сверху вниз. Вложенные блоки принадлежат своему циклу или условию.", preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "Понятно", style: .default))
+        present(alert, animated: true)
+    }
+
+    private func saveProject() {
+        if let project = ProjectManager.shared.currentProject {
+            _ = ProjectStore.save(project)
+        }
+    }
+
+    private func rebuild() {
+        stack.arrangedSubviews.forEach { stack.removeArrangedSubview($0); $0.removeFromSuperview() }
+        if isRoot {
+            let event = UILabel()
+            event.text = "  ⏱  " + (script is StartScript ? "Когда программа запускается" : "Событие")
+            event.textColor = .white
+            event.font = .systemFont(ofSize: 16, weight: .bold)
+            event.backgroundColor = UIColor(red: 0.18, green: 0.60, blue: 0.34, alpha: 1)
+            event.layer.cornerRadius = 13
+            event.clipsToBounds = true
+            event.heightAnchor.constraint(greaterThanOrEqualToConstant: 54).isActive = true
+            stack.addArrangedSubview(event)
+        }
+        let bricks = getBricks()
+        if bricks.isEmpty {
+            let hint = UILabel()
+            hint.text = "Добавь блоки снизу — они появятся здесь в виде соединённого стека."
+            hint.textColor = UIColor.white.withAlphaComponent(0.65)
+            hint.numberOfLines = 0
+            hint.textAlignment = .center
+            hint.font = .systemFont(ofSize: 15)
+            hint.heightAnchor.constraint(greaterThanOrEqualToConstant: 100).isActive = true
+            stack.addArrangedSubview(hint)
+        }
+        for (index, brick) in bricks.enumerated() {
+            stack.addArrangedSubview(makeBrickRow(brick, index: index))
+        }
+    }
+
+    private func makeBrickRow(_ brick: Brick, index: Int) -> UIView {
+        let wrapper = UIStackView()
+        wrapper.axis = .vertical
+        wrapper.spacing = 2
+        wrapper.isLayoutMarginsRelativeArrangement = true
+        wrapper.layoutMargins = UIEdgeInsets(top: 0, left: 0, bottom: 5, right: 0)
+
+        let card = PocketCodeBrickCard(title: title(for: brick),
+                                       detail: detail(for: brick),
+                                       color: color(for: brick),
+                                       isControl: brick is CompositeBrick)
+        card.tag = index
+        card.addTarget(self, action: #selector(brickTapped(_:)), for: .touchUpInside)
+        wrapper.addArrangedSubview(card)
+
+        if let composite = brick as? CompositeBrick {
+            let nested = UIStackView()
+            nested.axis = .vertical
+            nested.spacing = 3
+            nested.isLayoutMarginsRelativeArrangement = true
+            nested.layoutMargins = UIEdgeInsets(top: 8, left: 22, bottom: 8, right: 8)
+            nested.backgroundColor = UIColor.white.withAlphaComponent(0.07)
+            nested.layer.cornerRadius = 12
+            for child in composite.nestedBricks {
+                let childCard = PocketCodeBrickCard(title: title(for: child),
+                                                    detail: detail(for: child),
+                                                    color: color(for: child),
+                                                    isControl: child is CompositeBrick)
+                childCard.addTarget(self, action: #selector(nestedBrickTapped(_:)), for: .touchUpInside)
+                childCard.accessibilityHint = "Вложенный блок"
+                childCard.accessibilityIdentifier = String(describing: child.brickID)
+                nested.addArrangedSubview(childCard)
+            }
+            let end = UILabel()
+            end.text = "  ⤷  Конец " + (brick is ForeverBrick ? "цикла" : "вложенного блока")
+            end.textColor = UIColor.white.withAlphaComponent(0.8)
+            end.font = .systemFont(ofSize: 13, weight: .semibold)
+            end.backgroundColor = color(for: brick).withAlphaComponent(0.75)
+            end.layer.cornerRadius = 9
+            end.clipsToBounds = true
+            end.heightAnchor.constraint(equalToConstant: 30).isActive = true
+            nested.addArrangedSubview(end)
+            wrapper.addArrangedSubview(nested)
+        }
+
+        let reorder = UIStackView()
+        reorder.axis = .horizontal
+        reorder.distribution = .equalSpacing
+        let up = reorderButton("↑", enabled: index > 0) { [weak self] in self?.moveBrick(from: index, by: -1) }
+        let down = reorderButton("↓", enabled: index < getBricks().count - 1) { [weak self] in self?.moveBrick(from: index, by: 1) }
+        let remove = reorderButton("Удалить", enabled: true) { [weak self] in self?.removeBrick(at: index) }
+        reorder.addArrangedSubview(up)
+        reorder.addArrangedSubview(down)
+        reorder.addArrangedSubview(remove)
+        wrapper.addArrangedSubview(reorder)
+        return wrapper
+    }
+
+    private func reorderButton(_ title: String, enabled: Bool, action: @escaping () -> Void) -> UIButton {
+        let button = UIButton(type: .system)
+        button.setTitle(title, for: .normal)
+        button.titleLabel?.font = .systemFont(ofSize: 13, weight: .semibold)
+        button.setTitleColor(.white, for: .normal)
+        button.backgroundColor = UIColor.white.withAlphaComponent(0.12)
+        button.layer.cornerRadius = 8
+        button.contentEdgeInsets = UIEdgeInsets(top: 6, left: 12, bottom: 6, right: 12)
+        button.isEnabled = enabled
+        button.alpha = enabled ? 1 : 0.3
+        button.addAction(UIAction { _ in action() }, for: .touchUpInside)
+        return button
+    }
+
+    @objc private func brickTapped(_ sender: PocketCodeBrickCard) {
+        let bricks = getBricks()
+        guard sender.tag >= 0, sender.tag < bricks.count else { return }
+        let brick = bricks[sender.tag]
+        if let composite = brick as? CompositeBrick {
+            openNested(brick, composite: composite)
+        } else if let formula = brick as? FormulaBrick {
+            editFormula(formula)
+        }
+    }
+
+    @objc private func nestedBrickTapped(_ sender: PocketCodeBrickCard) {
+        guard let identifier = sender.accessibilityIdentifier,
+              let id = UUID(uuidString: identifier),
+              let parent = getBricks().first(where: { ($0 as? CompositeBrick)?.nestedBricks.contains(where: { $0.brickID == id }) == true }) as? CompositeBrick,
+              let child = parent.nestedBricks.first(where: { $0.brickID == id }) else { return }
+        if let composite = child as? CompositeBrick {
+            let editor = PocketCodeBlockEditorViewController(sprite: sprite, script: script,
+                title: title(for: child), get: { composite.nestedBricks }, set: { composite.nestedBricks = $0 })
+            navigationController?.pushViewController(editor, animated: true)
+        } else if let formula = child as? FormulaBrick {
+            editFormula(formula)
+        }
+    }
+
+    private func openNested(_ brick: Brick, composite: CompositeBrick) {
+        let editor = PocketCodeBlockEditorViewController(sprite: sprite, script: script,
+            title: title(for: brick), get: { composite.nestedBricks }, set: { composite.nestedBricks = $0 })
+        navigationController?.pushViewController(editor, animated: true)
+    }
+
+    @objc private func addBlock() {
+        let sheet = UIAlertController(title: "Добавить блок", message: "Выбери категорию Pocket Code.", preferredStyle: .actionSheet)
+        for (group, blocks) in CatrobatBlockPalette.groups {
+            let category = UIAlertController(title: group, message: "Выбери блок", preferredStyle: .actionSheet)
+            for (name, factory) in blocks {
+                category.addAction(UIAlertAction(title: name, style: .default) { [weak self] _ in
+                    guard let self else { return }
+                    var list = self.getBricks()
+                    list.append(factory())
+                    self.setBricks(list)
+                    self.script.setParents()
+                    self.saveProject()
+                    self.rebuild()
+                })
+            }
+            category.addAction(UIAlertAction(title: "Назад", style: .cancel))
+            sheet.addAction(UIAlertAction(title: group, style: .default) { [weak self] _ in
+                guard let self else { return }
+                if let pop = category.popoverPresentationController {
+                    pop.sourceView = self.addButton
+                    pop.sourceRect = self.addButton.bounds
+                }
+                self.present(category, animated: true)
+            })
+        }
+        sheet.addAction(UIAlertAction(title: "Отмена", style: .cancel))
+        if let pop = sheet.popoverPresentationController {
+            pop.sourceView = addButton
+            pop.sourceRect = addButton.bounds
+        }
+        present(sheet, animated: true)
+    }
+
+    private func editFormula(_ brick: FormulaBrick) {
+        let field = brick.defaultBrickField
+        let current = brick.formulaWithBrickField(field)?.root?.getValue() ?? "0"
+        let isSpeech = brick is SpeakBrick || brick is SpeakAndWaitBrick
+        let alert = UIAlertController(title: title(for: brick), message: isSpeech ? "Текст блока" : "Значение блока", preferredStyle: .alert)
+        alert.addTextField { input in
+            input.text = current
+            input.keyboardType = isSpeech ? .default : .decimalPad
+        }
+        alert.addAction(UIAlertAction(title: "Отмена", style: .cancel))
+        alert.addAction(UIAlertAction(title: "Готово", style: .default) { [weak self, weak alert] _ in
+            guard let self, let value = alert?.textFields?.first?.text else { return }
+            if isSpeech {
+                brick.setFormulaWithBrickField(field, Formula(value))
+            } else if let number = Double(value.replacingOccurrences(of: ",", with: ".")) {
+                brick.setFormulaWithBrickField(field, Formula(number))
+            }
+            self.script.setParents()
+            self.saveProject()
+            self.rebuild()
+        })
+        present(alert, animated: true)
+    }
+
+    private func moveBrick(from index: Int, by offset: Int) {
+        var list = getBricks()
+        let target = index + offset
+        guard list.indices.contains(index), list.indices.contains(target) else { return }
+        let item = list.remove(at: index)
+        list.insert(item, at: target)
+        setBricks(list)
+        script.setParents()
+        saveProject()
+        rebuild()
+    }
+
+    private func removeBrick(at index: Int) {
+        var list = getBricks()
+        guard list.indices.contains(index) else { return }
+        list.remove(at: index)
+        setBricks(list)
+        script.setParents()
+        saveProject()
+        rebuild()
+    }
+
+    private func title(for brick: Brick) -> String {
+        let map: [(Brick.Type, String)] = [
+            (MoveNStepsBrick.self, "Двигаться на шагов"),
+            (TurnLeftBrick.self, "Повернуть влево"),
+            (TurnRightBrick.self, "Повернуть вправо"),
+            (SetXBrick.self, "Установить X"), (SetYBrick.self, "Установить Y"),
+            (ChangeXByNBrick.self, "Изменить X"), (ChangeYByNBrick.self, "Изменить Y"),
+            (WaitBrick.self, "Ждать"), (ShowBrick.self, "Показать"), (HideBrick.self, "Спрятать"),
+            (ForeverBrick.self, "Повторять всегда"), (RepeatBrick.self, "Повторить раз"),
+            (RepeatUntilBrick.self, "Повторять до условия"),
+            (IfThenLogicBeginBrick.self, "Если условие"), (IfLogicBeginBrick.self, "Если / иначе"),
+            (SetSizeToBrick.self, "Установить размер"), (ChangeSizeByNBrick.self, "Изменить размер"),
+            (SetTransparencyBrick.self, "Прозрачность"), (PenDownBrick.self, "Опустить перо"),
+            (PenUpBrick.self, "Поднять перо"), (SetPenSizeBrick.self, "Размер пера"),
+            (PlaySoundBrick.self, "Воспроизвести звук"), (StopAllSoundsBrick.self, "Остановить звуки"),
+            (SpeakBrick.self, "Сказать"), (SpeakAndWaitBrick.self, "Сказать и ждать")
+        ]
+        for (type, name) in map where type == Swift.type(of: brick) { return name }
+        return String(describing: Swift.type(of: brick)).replacingOccurrences(of: "Brick", with: "")
+    }
+
+    private func detail(for brick: Brick) -> String {
+        if let composite = brick as? CompositeBrick { return "Вложено блоков: \(composite.nestedBricks.count) · нажми, чтобы открыть" }
+        if let formula = brick as? FormulaBrick {
+            let field = formula.defaultBrickField
+            let value = formula.formulaWithBrickField(field)?.root?.getValue() ?? ""
+            return value.isEmpty ? "Нажми, чтобы изменить значение" : value
+        }
+        return "Нажми для настройки"
+    }
+
+    private func color(for brick: Brick) -> UIColor {
+        if brick is ForeverBrick || brick is RepeatBrick || brick is RepeatUntilBrick { return UIColor(red: 0.94, green: 0.52, blue: 0.13, alpha: 1) }
+        if brick is IfLogicBeginBrick || brick is IfThenLogicBeginBrick { return UIColor(red: 0.20, green: 0.60, blue: 0.38, alpha: 1) }
+        if brick is MoveNStepsBrick || brick is TurnLeftBrick || brick is TurnRightBrick || brick is SetXBrick || brick is SetYBrick || brick is ChangeXByNBrick || brick is ChangeYByNBrick { return UIColor(red: 0.17, green: 0.48, blue: 0.82, alpha: 1) }
+        if brick is ShowBrick || brick is HideBrick || brick is SetSizeToBrick || brick is ChangeSizeByNBrick || brick is SetTransparencyBrick { return UIColor(red: 0.55, green: 0.34, blue: 0.76, alpha: 1) }
+        if brick is WaitBrick { return UIColor(red: 0.93, green: 0.62, blue: 0.16, alpha: 1) }
+        if brick is PenDownBrick || brick is PenUpBrick || brick is SetPenSizeBrick { return UIColor(red: 0.05, green: 0.57, blue: 0.58, alpha: 1) }
+        if brick is PlaySoundBrick || brick is StopAllSoundsBrick || brick is SpeakBrick || brick is SpeakAndWaitBrick { return UIColor(red: 0.80, green: 0.30, blue: 0.45, alpha: 1) }
+        return UIColor(red: 0.34, green: 0.39, blue: 0.47, alpha: 1)
+    }
+}
+
+/// Large, forgiving touch surface with the interlocking silhouette used by Pocket Code.
+private final class PocketCodeBrickCard: UIControl {
+    private let heading = UILabel()
+    private let subheading = UILabel()
+    private let blockColor: UIColor
+    private let controlShape: Bool
+
+    init(title: String, detail: String, color: UIColor, isControl: Bool) {
+        self.blockColor = color
+        self.controlShape = isControl
+        super.init(frame: .zero)
+        backgroundColor = color
+        layer.cornerRadius = 12
+        layer.borderWidth = 1
+        layer.borderColor = UIColor.white.withAlphaComponent(0.22).cgColor
+        heading.text = title
+        heading.textColor = .white
+        heading.font = .systemFont(ofSize: 16, weight: .bold)
+        subheading.text = detail
+        subheading.textColor = UIColor.white.withAlphaComponent(0.86)
+        subheading.font = .systemFont(ofSize: 13, weight: .medium)
+        subheading.numberOfLines = 2
+        let labels = UIStackView(arrangedSubviews: [heading, subheading])
+        labels.axis = .vertical
+        labels.spacing = 3
+        labels.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(labels)
+        NSLayoutConstraint.activate([
+            labels.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 18),
+            labels.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -14),
+            labels.topAnchor.constraint(equalTo: topAnchor, constant: 13),
+            labels.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -13),
+            heightAnchor.constraint(greaterThanOrEqualToConstant: 58)
+        ])
+        accessibilityTraits = .button
+        accessibilityLabel = title + ". " + detail
+    }
+
+    required init?(coder: NSCoder) { return nil }
+
+    override func draw(_ rect: CGRect) {
+        super.draw(rect)
+        guard controlShape, let context = UIGraphicsGetCurrentContext() else { return }
+        context.setFillColor(blockColor.cgColor)
+        let tab = CGRect(x: 24, y: 0, width: 42, height: 7)
+        context.fill(UIBezierPath(roundedRect: tab, cornerRadius: 3).cgPath)
+        context.setStrokeColor(UIColor.white.withAlphaComponent(0.20).cgColor)
+        context.setLineWidth(1)
+        context.stroke(bounds.insetBy(dx: 1, dy: 1))
+    }
+}
