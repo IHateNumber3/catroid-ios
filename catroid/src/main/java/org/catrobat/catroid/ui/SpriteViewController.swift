@@ -382,6 +382,8 @@ extension ScriptEditorViewController: UITableViewDataSource, UITableViewDelegate
         persist()
     }
 
+}
+
 /// Общая палитра реальных моделей Catrobat. Фабрики создают полноценные Brick, не UI-заглушки.
 private enum CatrobatBlockPalette {
     static let groups: [(String, [(String, () -> Brick)])] = [
