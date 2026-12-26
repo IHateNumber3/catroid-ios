@@ -4,9 +4,6 @@ import UIKit
 public final class SceneEditorViewController: UIViewController {
     private let scene: Scene
     private let tableView = UITableView(frame: .zero, style: .insetGrouped)
-    private let stagePreview = UIView()
-    private let stageImage = UIImageView()
-    private let stageCaption = UILabel()
 
     public init(scene: Scene) { self.scene = scene; super.init(nibName: nil, bundle: nil) }
     required init?(coder: NSCoder) { return nil }
@@ -20,7 +17,6 @@ public final class SceneEditorViewController: UIViewController {
         CatroidMaterial3.apply(to: self, title: scene.name)
         navigationItem.rightBarButtonItem = UIBarButtonItem(barButtonSystemItem: .add, target: self, action: #selector(addSpriteTapped))
 
-        configureStagePreview()
         tableView.translatesAutoresizingMaskIntoConstraints = false
         tableView.dataSource = self
         tableView.delegate = self
@@ -28,59 +24,14 @@ public final class SceneEditorViewController: UIViewController {
         tableView.backgroundColor = .clear
         tableView.rowHeight = 90
         tableView.separatorStyle = .none
-        view.addSubview(stagePreview)
         view.addSubview(tableView)
 
         NSLayoutConstraint.activate([
-            stagePreview.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 12),
-            stagePreview.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 16),
-            stagePreview.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -16),
-            stagePreview.heightAnchor.constraint(equalToConstant: 190),
-            tableView.topAnchor.constraint(equalTo: stagePreview.bottomAnchor, constant: 4),
+            tableView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
             tableView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             tableView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             tableView.bottomAnchor.constraint(equalTo: view.bottomAnchor)
         ])
-        refreshPreview()
-    }
-
-    private func configureStagePreview() {
-        stagePreview.translatesAutoresizingMaskIntoConstraints = false
-        stagePreview.backgroundColor = CatroidMaterial3.surfaceContainer
-        stagePreview.layer.cornerRadius = 20
-        stagePreview.layer.cornerCurve = .continuous
-        stagePreview.layer.borderWidth = 1
-        stagePreview.layer.borderColor = CatroidMaterial3.outline.withAlphaComponent(0.5).cgColor
-        stagePreview.clipsToBounds = true
-        stageImage.translatesAutoresizingMaskIntoConstraints = false
-        stageImage.contentMode = .scaleAspectFit
-        stageCaption.translatesAutoresizingMaskIntoConstraints = false
-        stageCaption.textColor = CatroidMaterial3.onSurface
-        stageCaption.font = .systemFont(ofSize: 12, weight: .medium)
-        stageCaption.textAlignment = .center
-        stageCaption.text = "ПОЛЕ СЦЕНЫ"
-        stagePreview.addSubview(stageImage)
-        stagePreview.addSubview(stageCaption)
-        NSLayoutConstraint.activate([
-            stageImage.topAnchor.constraint(equalTo: stagePreview.topAnchor, constant: 8),
-            stageImage.bottomAnchor.constraint(equalTo: stageCaption.topAnchor, constant: -4),
-            stageImage.leadingAnchor.constraint(equalTo: stagePreview.leadingAnchor, constant: 8),
-            stageImage.trailingAnchor.constraint(equalTo: stagePreview.trailingAnchor, constant: -8),
-            stageCaption.leadingAnchor.constraint(equalTo: stagePreview.leadingAnchor, constant: 8),
-            stageCaption.trailingAnchor.constraint(equalTo: stagePreview.trailingAnchor, constant: -8),
-            stageCaption.bottomAnchor.constraint(equalTo: stagePreview.bottomAnchor, constant: -6),
-            stageCaption.heightAnchor.constraint(equalToConstant: 16)
-        ])
-    }
-
-    private func refreshPreview() {
-        if let background = scene.backgroundSprite, let look = background.lookList.first {
-            stageImage.image = UIImage(contentsOfFile: look.file.path)
-            stageCaption.text = background.name
-        } else {
-            stageImage.image = nil
-            stageCaption.text = scene.backgroundSprite?.name ?? "Фон сцены"
-        }
     }
 
     @objc private func addSpriteTapped() {
@@ -106,7 +57,6 @@ public final class SceneEditorViewController: UIViewController {
             present(alert, animated: true)
         }
         tableView.reloadData()
-        refreshPreview()
     }
 
     private func open(_ sprite: Sprite) {
@@ -202,7 +152,7 @@ extension SceneEditorViewController: UITableViewDataSource, UITableViewDelegate 
         return max(0, scene.spriteList.count - 1)
     }
     public func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {
-        return section == 0 ? "Background" : "Actors and Objects"
+        return section == 0 ? nil : "Спрайты"
     }
     public func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let sprite = indexPath.section == 0 ? scene.spriteList[indexPath.row] : scene.spriteList[indexPath.row + 1]
