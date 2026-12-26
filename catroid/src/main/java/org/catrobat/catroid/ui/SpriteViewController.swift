@@ -93,7 +93,8 @@ public final class SpriteViewController: UIViewController, UIDocumentPickerDeleg
             ("Когда программа запускается", { StartScript() }),
             ("Когда объект нажат", { WhenTouchDownScript() }),
             ("Когда объект создан как клон", { WhenClonedScript() }),
-            ("Когда фон меняется", { WhenBackgroundChangesScript() })
+            ("Когда фон меняется", { WhenBackgroundChangesScript() }),
+            ("Когда получено сообщение", { BroadcastScript(receivedMessage: "сообщение1") })
         ]
         for (title, factory) in events {
             sheet.addAction(UIAlertAction(title: title, style: .default) { [weak self] _ in
