@@ -22,7 +22,8 @@ public final class SceneEditorViewController: UIViewController {
         tableView.delegate = self
         CatroidMaterial3.style(tableView)
         tableView.backgroundColor = .clear
-        tableView.rowHeight = 90
+        // Android sprite rows have a 90dp minimum height plus element_spacing margins above and below.
+        tableView.rowHeight = 106
         tableView.separatorStyle = .none
         view.addSubview(tableView)
 
@@ -169,7 +170,38 @@ extension SceneEditorViewController: UITableViewDataSource, UITableViewDelegate 
         return max(0, scene.spriteList.count - 1)
     }
     public func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {
-        return section == 0 ? nil : "Актеры и объекты"
+        nil
+    }
+
+    public func tableView(_ tableView: UITableView, heightForHeaderInSection section: Int) -> CGFloat {
+        section == 0 ? 0.01 : 66
+    }
+
+    public func tableView(_ tableView: UITableView, viewForHeaderInSection section: Int) -> UIView? {
+        guard section == 1 else { return nil }
+        let container = UIView()
+        container.backgroundColor = .clear
+        let icon = UIImageView(image: UIImage(systemName: "chevron.down"))
+        icon.translatesAutoresizingMaskIntoConstraints = false
+        icon.tintColor = CatroidMaterial3.onSurfaceVariant
+        icon.contentMode = .scaleAspectFit
+        let title = UILabel()
+        title.translatesAutoresizingMaskIntoConstraints = false
+        title.text = "Актеры и объекты"
+        title.textColor = CatroidMaterial3.onSurface
+        title.font = .systemFont(ofSize: 16, weight: .medium)
+        container.addSubview(icon)
+        container.addSubview(title)
+        NSLayoutConstraint.activate([
+            icon.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 16),
+            icon.centerYAnchor.constraint(equalTo: container.centerYAnchor, constant: 8),
+            icon.widthAnchor.constraint(equalToConstant: 18),
+            icon.heightAnchor.constraint(equalToConstant: 18),
+            title.leadingAnchor.constraint(equalTo: icon.trailingAnchor, constant: 12),
+            title.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -16),
+            title.centerYAnchor.constraint(equalTo: icon.centerYAnchor)
+        ])
+        return container
     }
     public func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let sprite = indexPath.section == 0 ? scene.spriteList[indexPath.row] : scene.spriteList[indexPath.row + 1]
