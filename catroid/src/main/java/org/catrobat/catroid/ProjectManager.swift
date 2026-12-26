@@ -52,10 +52,15 @@ public final class ProjectManager {
 
     public func setCurrentProject(_ project: Project?) {
         currentSprite = nil
+        startSceneStorage = nil
         self.project = project
         if let p = project, !p.sceneList.isEmpty {
             editedScene = p.defaultScene
             playingScene = editedScene
+            startSceneStorage = p.defaultScene
+        } else {
+            editedScene = nil
+            playingScene = nil
         }
     }
 
