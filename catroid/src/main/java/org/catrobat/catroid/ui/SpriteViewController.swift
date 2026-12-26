@@ -576,16 +576,25 @@ enum CatrobatBlockPalette {
     static let groups: [(String, [(String, () -> Brick)])] = [
         ("Движение", [
             ("Двигаться на 10 шагов", { MoveNStepsBrick(10) }),
+            ("Двигаться назад на 10 шагов", { GoNStepsBackBrick(10) }),
             ("Повернуть влево на 15°", { TurnLeftBrick(15) }),
             ("Повернуть вправо на 15°", { TurnRightBrick(15) }),
+            ("Установить направление 90°", { PointInDirectionBrick(90) }),
             ("Установить X в 0", { SetXBrick(0) }),
             ("Установить Y в 0", { SetYBrick(0) }),
             ("Изменить X на 10", { ChangeXByNBrick(10) }),
-            ("Изменить Y на 10", { ChangeYByNBrick(10) })
+            ("Изменить Y на 10", { ChangeYByNBrick(10) }),
+            ("Если на краю — оттолкнуться", { IfOnEdgeBounceBrick() })
         ]),
         ("Внешний вид", [
             ("Показать", { ShowBrick() }),
             ("Скрыть", { HideBrick() }),
+            ("Перейти на передний план", { ComeToFrontBrick() }),
+            ("Установить образ №1", { SetLookByIndexBrick(1) }),
+            ("Оставить отпечаток", { StampBrick() }),
+            ("Очистить графические эффекты", { ClearGraphicEffectBrick() }),
+            ("Установить яркость 0", { SetBrightnessBrick(0) }),
+            ("Установить цвет 0", { SetColorBrick(0) }),
             ("Установить размер 100%", { SetSizeToBrick(100) }),
             ("Изменить размер на 10%", { ChangeSizeByNBrick(10) }),
             ("Установить прозрачность 0%", { SetTransparencyBrick(0) })
@@ -598,6 +607,8 @@ enum CatrobatBlockPalette {
         ("Звук и речь", [
             ("Воспроизвести звук объекта", { PlaySoundBrick() }),
             ("Остановить все звуки", { StopAllSoundsBrick() }),
+            ("Установить громкость 100%", { SetVolumeToBrick(100) }),
+            ("Изменить громкость на 10%", { ChangeVolumeByNBrick(10) }),
             ("Сказать «Привет!»", { SpeakBrick("Привет!") }),
             ("Сказать и ждать", { SpeakAndWaitBrick("Привет!") })
         ]),
