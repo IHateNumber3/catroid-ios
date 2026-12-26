@@ -234,7 +234,8 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
                 self.saveProject()
                 self.rebuild()
             }
-        } else if let variableBrick = brick as? UserVariableBrickWithFormula {
+        } else if let variableBrick = brick as? UserVariableBrickWithFormula,
+                  !(brick is AndroidCompatibleBrick) || (brick as? AndroidCompatibleBrick)?.requiresVariableSelection == true {
             chooseVariable(for: variableBrick)
         } else if let formula = brick as? FormulaBrick {
             editFormula(formula)
@@ -250,7 +251,8 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
             let editor = PocketCodeBlockEditorViewController(sprite: sprite, script: script,
                 title: title(for: child), get: { composite.nestedBricks }, set: { composite.nestedBricks = $0 })
             navigationController?.pushViewController(editor, animated: true)
-        } else if let variableBrick = child as? UserVariableBrickWithFormula {
+        } else if let variableBrick = child as? UserVariableBrickWithFormula,
+                  !(child is AndroidCompatibleBrick) || (child as? AndroidCompatibleBrick)?.requiresVariableSelection == true {
             chooseVariable(for: variableBrick)
         } else if let formula = child as? FormulaBrick {
             editFormula(formula)
@@ -398,6 +400,7 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
     }
 
     private func title(for brick: Brick) -> String {
+        if let compatible = brick as? AndroidCompatibleBrick { return compatible.displayTitle }
         if brick is MoveNStepsBrick { return "Двигаться на шагов" }
         if brick is TurnLeftBrick { return "Повернуть влево" }
         if brick is TurnRightBrick { return "Повернуть вправо" }
@@ -454,7 +457,8 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
 
     private func detail(for brick: Brick) -> String {
         if let composite = brick as? CompositeBrick { return "Вложено блоков: \(composite.nestedBricks.count) · нажми, чтобы открыть" }
-        if let variableBrick = brick as? UserVariableBrickWithFormula {
+        if let variableBrick = brick as? UserVariableBrickWithFormula,
+           !(brick is AndroidCompatibleBrick) || (brick as? AndroidCompatibleBrick)?.requiresVariableSelection == true {
             return variableBrick.userVariable?.name ?? "Нажми, чтобы выбрать переменную"
         }
         if let soundBrick = brick as? PlaySoundBrick {
