@@ -539,7 +539,7 @@ public final class FlashBrick: AndroidCompatibleBrick {
 public final class ForItemInUserListBrick: RepeatBrick, UserVariableSelectableBrick {
     public var userVariable: UserVariable?
     public required init() { super.init(); formulaMap.remove(.timesToRepeat) }
-    open override func copyState(from other: BrickBaseType) {
+    public override func copyState(from other: BrickBaseType) {
         super.copyState(from: other)
         userVariable = (other as? ForItemInUserListBrick)?.userVariable
     }
@@ -567,7 +567,7 @@ public final class ForVariableFromToBrick: RepeatBrick, UserVariableSelectableBr
         addAllowedBrickField(.forLoopFrom)
         addAllowedBrickField(.forLoopTo)
     }
-    open override func copyState(from other: BrickBaseType) {
+    public override func copyState(from other: BrickBaseType) {
         super.copyState(from: other)
         userVariable = (other as? ForVariableFromToBrick)?.userVariable
     }
