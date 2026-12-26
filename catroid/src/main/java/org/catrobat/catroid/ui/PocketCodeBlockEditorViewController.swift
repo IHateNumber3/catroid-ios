@@ -256,10 +256,10 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
             presentCompositeOptions(child, composite: composite, variableBrick: variableBrick)
         } else if let composite = child as? CompositeBrick {
             openNested(child, composite: composite)
-        } else if let variableBrick = child as? UserVariableSelectableBrick {
-            chooseVariable(for: variableBrick)
         } else if let compatibleBrick = child as? AndroidCompatibleBrick, compatibleBrick.requiresVariableSelection {
             chooseVariable(for: compatibleBrick)
+        } else if let variableBrick = child as? UserVariableSelectableBrick {
+            chooseVariable(for: variableBrick)
         } else if let formula = child as? FormulaBrick, formula.hasEditableFormulaField {
             editFormula(formula)
         }
