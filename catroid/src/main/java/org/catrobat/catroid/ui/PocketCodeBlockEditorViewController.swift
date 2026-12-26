@@ -245,6 +245,10 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
                 self.saveProject()
                 self.rebuild()
             }
+        } else if let rotation = brick as? SetRotationStyleBrick {
+            presentRotationStyleSettings(rotation)
+        } else if let physics = brick as? SetPhysicsObjectTypeBrick {
+            presentPhysicsTypeSettings(physics)
         } else if let compatibleBrick = brick as? AndroidCompatibleBrick {
             presentAndroidBrickSettings(compatibleBrick)
         } else if let variableBrick = brick as? UserVariableSelectableBrick {
@@ -268,6 +272,10 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
             presentCompositeOptions(child, composite: composite, variableBrick: variableBrick)
         } else if let composite = child as? CompositeBrick {
             openNested(child, composite: composite)
+        } else if let rotation = child as? SetRotationStyleBrick {
+            presentRotationStyleSettings(rotation)
+        } else if let physics = child as? SetPhysicsObjectTypeBrick {
+            presentPhysicsTypeSettings(physics)
         } else if let compatibleBrick = child as? AndroidCompatibleBrick {
             presentAndroidBrickSettings(compatibleBrick)
         } else if let variableBrick = child as? UserVariableSelectableBrick {
@@ -512,6 +520,74 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         if let value = field.base as? BrickField { return value.rawValue.replacingOccurrences(of: "_", with: " ").lowercased().capitalized }
         if let value = field.base as? AndroidBrickFormulaField { return value.rawValue.replacingOccurrences(of: "_", with: " ").lowercased().capitalized }
         return "Параметр \(index + 1)"
+    }
+
+    private func presentRotationStyleSettings(_ brick: SetRotationStyleBrick) {
+        let labels: [(Int, String)] = [
+            (Look.rotationStyleLeftRightOnly, "Влево / вправо"),
+            (Look.rotationStyleAllAround, "Во все стороны"),
+            (Look.rotationStyleNone, "Не вращать")
+        ]
+        let row = AndroidBrickSettingRow(
+            title: "Стиль вращения",
+            value: {
+                labels.first(where: { $0.0 == brick.rotationStyle })?.1 ?? "Во все стороны"
+            },
+            action: { [weak self] presenter in
+                let sheet = UIAlertController(title: "Стиль вращения", message: nil, preferredStyle: .actionSheet)
+                for (value, label) in labels {
+                    sheet.addAction(UIAlertAction(title: label, style: .default) { [weak self] _ in
+                        guard let self else { return }
+                        brick.rotationStyle = value
+                        self.saveProject()
+                        self.rebuild()
+                    })
+                }
+                sheet.addAction(UIAlertAction(title: "Отмена", style: .cancel))
+                if let pop = sheet.popoverPresentationController {
+                    pop.sourceView = presenter.view
+                    pop.sourceRect = CGRect(x: presenter.view.bounds.midX, y: presenter.view.bounds.midY, width: 1, height: 1)
+                }
+                presenter.present(sheet, animated: true)
+            }
+        )
+        let editor = AndroidBrickSettingsViewController(blockTitle: title(for: brick), rows: [row])
+        let navigation = UINavigationController(rootViewController: editor)
+        navigation.modalPresentationStyle = .formSheet
+        present(navigation, animated: true)
+    }
+
+    private func presentPhysicsTypeSettings(_ brick: SetPhysicsObjectTypeBrick) {
+        let choices: [(PhysicsObject.PhysicsType, String)] = [
+            (.dynamic, "Динамический"), (.fixed, "Фиксированный"), (.none, "Без физики")
+        ]
+        let row = AndroidBrickSettingRow(
+            title: "Тип физики",
+            value: {
+                choices.first(where: { $0.0 == brick.physicsType })?.1 ?? "Без физики"
+            },
+            action: { [weak self] presenter in
+                let sheet = UIAlertController(title: "Тип физики", message: nil, preferredStyle: .actionSheet)
+                for (value, label) in choices {
+                    sheet.addAction(UIAlertAction(title: label, style: .default) { [weak self] _ in
+                        guard let self else { return }
+                        brick.physicsType = value
+                        self.saveProject()
+                        self.rebuild()
+                    })
+                }
+                sheet.addAction(UIAlertAction(title: "Отмена", style: .cancel))
+                if let pop = sheet.popoverPresentationController {
+                    pop.sourceView = presenter.view
+                    pop.sourceRect = CGRect(x: presenter.view.bounds.midX, y: presenter.view.bounds.midY, width: 1, height: 1)
+                }
+                presenter.present(sheet, animated: true)
+            }
+        )
+        let editor = AndroidBrickSettingsViewController(blockTitle: title(for: brick), rows: [row])
+        let navigation = UINavigationController(rootViewController: editor)
+        navigation.modalPresentationStyle = .formSheet
+        present(navigation, animated: true)
     }
 
     private func presentAndroidBrickSettings(_ brick: AndroidCompatibleBrick) {
@@ -778,6 +854,20 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
     }
 
     private func title(for brick: Brick) -> String {
+        if let rotation = brick as? SetRotationStyleBrick {
+            switch rotation.rotationStyle {
+            case Look.rotationStyleLeftRightOnly: return "Влево / вправо"
+            case Look.rotationStyleNone: return "Не вращать"
+            default: return "Во все стороны"
+            }
+        }
+        if let physics = brick as? SetPhysicsObjectTypeBrick {
+            switch physics.physicsType {
+            case .dynamic: return "Динамический"
+            case .fixed: return "Фиксированный"
+            case .none: return "Без физики"
+            }
+        }
         if let compatible = brick as? AndroidCompatibleBrick { return compatible.displayTitle }
         if brick is ParameterizedBrick { return "Для каждого элемента списка" }
         if brick is ParameterizedEndBrick { return "Проверить результат" }
