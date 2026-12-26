@@ -8,7 +8,7 @@ public struct AndroidBrickFormulaField: Hashable {
 
 /// Shared model for Android brick types whose action implementation is provided by
 /// ActionFactory. It retains the exact Android type and every formula category.
-open class AndroidCompatibleBrick: FormulaBrick {
+open class AndroidCompatibleBrick: UserVariableBrickWithFormula {
     public private(set) var androidTypeName: String = ""
     public var selectedUserVariable: UserVariable?
 
@@ -41,6 +41,14 @@ open class AndroidCompatibleBrick: FormulaBrick {
 
     public func formula(_ field: BrickField, _ fallback: Double = 0) -> Formula {
         return formulaWithBrickField(field) ?? Formula(fallback)
+    }
+
+    private func selectedOrCreateVariable(in sprite: Sprite, name: String = "Переменная") -> UserVariable {
+        if let userVariable { return userVariable }
+        let variable = sprite.userVariables.first ?? UserVariable(name: name)
+        if !sprite.userVariables.contains(where: { $0 === variable }) { sprite.addUserVariable(variable) }
+        userVariable = variable
+        return variable
     }
 
     private func archivedText(_ key: String) -> String {
@@ -282,8 +290,7 @@ open class AndroidCompatibleBrick: FormulaBrick {
             if sprite.userVariables.isEmpty { sprite.addUserVariable(variable) }
             sequence.addAction(factory.createAskAction(sprite, sequence, formula(.askQuestion), variable))
         case "AskSpeechBrick":
-            let variable = sprite.userVariables.first ?? UserVariable(name: "Ответ")
-            if sprite.userVariables.isEmpty { sprite.addUserVariable(variable) }
+            let variable = selectedOrCreateVariable(in: sprite, name: "Ответ")
             sequence.addAction(factory.createAskSpeechAction(sprite, sequence, formula(.askSpeechQuestion), variable))
         case "PlayNoteForBeatsBrick":
             sequence.addAction(factory.createPlayNoteForBeatsAction(sprite, sequence, formula(.noteToPlay), formula(.beatsToPlayNote)))
@@ -334,6 +341,11 @@ private enum AndroidCompatibleBrickMetadata {
         case "SetPenColorBrick": return [.penColorRed, .penColorGreen, .penColorBlue]
         case "SetThreadColorBrick": return [.threadColor]
         case "PlayNoteForBeatsBrick": return [.noteToPlay, .beatsToPlayNote]
+        case "PlayDrumForBeatsBrick": return [.playDrum, .beatsToPlayNote]
+        case "PlaySoundAtBrick": return [.playSoundAt]
+        case "SetInstrumentBrick": return [.note]
+        case "ShowTextBrick": return [.showtext]
+        case "ShowTextColorSizeAlignmentBrick": return [.showtext, .horizontalFlexibility, .verticalFlexibility]
         case "PlaySoundAtBrick": return [.playSoundAt]
         case "SetInstrumentBrick": return [.note]
         case "SetListeningLanguageBrick": return [.string]
