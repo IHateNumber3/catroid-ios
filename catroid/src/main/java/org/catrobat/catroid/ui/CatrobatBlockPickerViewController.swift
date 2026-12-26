@@ -171,9 +171,7 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
     private func prototypeHeight(for brick: Brick) -> CGFloat {
         if brick is CompositeBrick { return 96 }
         let parameterCount = (brick as? FormulaBrick)?.formulaMap.count ?? 0
-        if parameterCount > 0,
-           let compatible = brick as? AndroidCompatibleBrick,
-           compatible.requiresVariableSelection { return 96 }
+        if brick is UserVariableSelectableBrick { return max(96, parameterCount >= 3 ? 120 : 96) }
         if parameterCount >= 3 { return 120 }
         if parameterCount == 2 { return 96 }
         return 72
@@ -303,9 +301,8 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
         let selectionToken: UIView?
         if let soundBrick = brick as? PlaySoundBrick {
             selectionToken = prototypeToken(soundBrick.sound?.name ?? "Выбрать звук")
-        } else if let compatible = brick as? AndroidCompatibleBrick,
-                  compatible.requiresVariableSelection {
-            selectionToken = prototypeToken(compatible.selectedUserVariable?.name ?? "Выбрать переменную")
+        } else if let variableBrick = brick as? UserVariableSelectableBrick {
+            selectionToken = prototypeToken(variableBrick.userVariable?.name ?? "Выбрать переменную")
         } else {
             selectionToken = nil
         }
