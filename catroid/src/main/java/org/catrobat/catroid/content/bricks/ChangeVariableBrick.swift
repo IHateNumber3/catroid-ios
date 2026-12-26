@@ -1,7 +1,7 @@
 import Foundation
 
-/// Adds a formula result to the selected object's first variable.
-open class ChangeVariableBrick: FormulaBrick {
+/// Adds a formula result to the selected variable.
+open class ChangeVariableBrick: UserVariableBrickWithFormula {
     public required init() {
         super.init()
         addAllowedBrickField(.variableChange)
@@ -13,17 +13,16 @@ open class ChangeVariableBrick: FormulaBrick {
     }
 
     open override func addActionToSequence(sprite: Sprite, sequence: ScriptSequenceAction) {
-        let selectedName = getFormulaWithBrickField(.variableChange).root?.getValue()
-        let project = ProjectManager.shared.currentProject
-        let allVariables = sprite.userVariables + (project?.userVariables ?? []) + (project?.multiplayerVariables ?? [])
         let variable: UserVariable
-        if let selected = allVariables.first(where: { $0.name == selectedName }) {
+        if let selected = userVariable {
             variable = selected
         } else if let existing = sprite.userVariables.first {
             variable = existing
+            userVariable = existing
         } else {
             variable = UserVariable(name: "Переменная")
-            sprite.userVariables.append(variable)
+            sprite.addUserVariable(variable)
+            userVariable = variable
         }
         sequence.addAction(sprite.actionFactory.createChangeVariableAction(sprite, sequence, getFormulaWithBrickField(.variableChange), variable))
     }
