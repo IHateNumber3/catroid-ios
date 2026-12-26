@@ -476,7 +476,8 @@ public final class FlashBrick: AndroidCompatibleBrick {
     public required init() { super.init(androidTypeName: "FlashBrick") }
 }
 
-public final class ForItemInUserListBrick: RepeatBrick {
+public final class ForItemInUserListBrick: RepeatBrick, UserVariableSelectableBrick {
+    public var userVariable: UserVariable?
     public required init() { super.init(); formulaMap.remove(.timesToRepeat) }
 
     open override func addActionToSequence(sprite: Sprite, sequence: ScriptSequenceAction) {
@@ -485,15 +486,17 @@ public final class ForItemInUserListBrick: RepeatBrick {
         for brick in nestedBricks where !brick.isCommentedOut {
             brick.addActionToSequence(sprite: sprite, sequence: loopSequence)
         }
-        let variable = sprite.userVariables.first ?? UserVariable(name: "Элемент")
-        if sprite.userVariables.isEmpty { sprite.addUserVariable(variable) }
+        let variable = userVariable ?? sprite.userVariables.first ?? UserVariable(name: "Элемент")
+        if !sprite.userVariables.contains(where: { $0 === variable }) { sprite.addUserVariable(variable) }
+        userVariable = variable
         let list = sprite.userLists.first ?? UserList(name: "Список")
         if sprite.userLists.isEmpty { sprite.addUserList(list) }
         sequence.addAction(sprite.actionFactory.createForItemInUserListAction(list, variable, loopSequence, isLoopDelay))
     }
 }
 
-public final class ForVariableFromToBrick: RepeatBrick {
+public final class ForVariableFromToBrick: RepeatBrick, UserVariableSelectableBrick {
+    public var userVariable: UserVariable?
     public required init() {
         super.init()
         formulaMap.remove(.timesToRepeat)
@@ -507,8 +510,9 @@ public final class ForVariableFromToBrick: RepeatBrick {
         for brick in nestedBricks where !brick.isCommentedOut {
             brick.addActionToSequence(sprite: sprite, sequence: loopSequence)
         }
-        let variable = sprite.userVariables.first ?? UserVariable(name: "Счётчик")
-        if sprite.userVariables.isEmpty { sprite.addUserVariable(variable) }
+        let variable = userVariable ?? sprite.userVariables.first ?? UserVariable(name: "Счётчик")
+        if !sprite.userVariables.contains(where: { $0 === variable }) { sprite.addUserVariable(variable) }
+        userVariable = variable
         sequence.addAction(sprite.actionFactory.createForVariableFromToAction(
             sprite, sequence, variable, getFormulaWithBrickField(.forLoopFrom),
             getFormulaWithBrickField(.forLoopTo), loopSequence, isLoopDelay
