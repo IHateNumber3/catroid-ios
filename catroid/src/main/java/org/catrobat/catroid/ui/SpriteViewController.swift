@@ -176,6 +176,7 @@ public final class ScriptEditorViewController: UIViewController {
             UIBarButtonItem(barButtonSystemItem: .add, target: self, action: #selector(addBlock)),
             UIBarButtonItem(title: "Готово", style: .done, target: self, action: #selector(done))
         ]
+        navigationItem.leftBarButtonItem = UIBarButtonItem(title: "Порядок", style: .plain, target: self, action: #selector(toggleReorder))
         tableView.translatesAutoresizingMaskIntoConstraints = false
         tableView.backgroundColor = .clear
         tableView.separatorStyle = .none
@@ -193,6 +194,11 @@ public final class ScriptEditorViewController: UIViewController {
     }
 
     @objc private func done() { persist(); navigationController?.popViewController(animated: true) }
+
+    @objc private func toggleReorder() {
+        tableView.setEditing(!tableView.isEditing, animated: true)
+        navigationItem.leftBarButtonItem?.title = tableView.isEditing ? "Готово" : "Порядок"
+    }
 
     @objc private func addBlock() {
         let sheet = UIAlertController(title: "Блоки", message: "Выбери категорию и команду.", preferredStyle: .actionSheet)
