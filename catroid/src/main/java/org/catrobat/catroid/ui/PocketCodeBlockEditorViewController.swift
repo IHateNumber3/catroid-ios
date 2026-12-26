@@ -550,25 +550,26 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
                                 choices: [("0", "Слева"), ("1", "По центру"), ("2", "Справа")], to: &rows)
         case "LegoEv3MotorMoveBrick", "LegoEv3MotorStopBrick", "LegoEv3MotorTurnAngleBrick",
              "LegoNxtMotorMoveBrick", "LegoNxtMotorStopBrick", "LegoNxtMotorTurnAngleBrick":
-            var motors = [("MOTOR_A", "Мотор A"), ("MOTOR_B", "Мотор B"), ("MOTOR_C", "Мотор C"), ("MOTOR_B_C", "Моторы B+C")]
-            if type.hasPrefix("LegoEv3") { motors.insert(("MOTOR_D", "Мотор D"), at: 3) }
+            var motors = [("MOTOR_A", "A"), ("MOTOR_B", "B"), ("MOTOR_C", "C"), ("MOTOR_B_C", "B+C")]
+            if type.hasPrefix("LegoEv3") { motors.insert(("MOTOR_D", "D"), at: 3) }
             if type == "LegoEv3MotorStopBrick" || type == "LegoNxtMotorStopBrick" {
-                motors.append(("ALL_MOTORS", "Все моторы"))
+                motors.append(("ALL_MOTORS", "Все"))
             }
             addArchiveChoiceRow(brick, key: "motor", title: "Мотор", defaultValue: "MOTOR_A", choices: motors, to: &rows)
         case "LegoEv3SetLedBrick":
             addArchiveChoiceRow(brick, key: "ledStatus", title: "Светодиод", defaultValue: "GREEN",
-                                choices: [("GREEN", "Зелёный"), ("RED", "Красный"), ("ORANGE", "Оранжевый"),
-                                          ("OFF", "Выключен"), ("GREEN_FLASHING", "Зелёный мигающий"),
-                                          ("RED_FLASHING", "Красный мигающий"), ("ORANGE_FLASHING", "Оранжевый мигающий"),
-                                          ("GREEN_PULSE", "Зелёный импульс"), ("RED_PULSE", "Красный импульс"),
-                                          ("ORANGE_PULSE", "Оранжевый импульс")], to: &rows)
+                                choices: [("OFF", "Выкл."), ("GREEN", "Зеленый"), ("RED", "Красный"),
+                                          ("ORANGE", "Оранжевый"), ("GREEN_FLASHING", "Мигающий зеленый"),
+                                          ("RED_FLASHING", "Мигающий красный"), ("ORANGE_FLASHING", "Мигающий оранжевый"),
+                                          ("GREEN_PULSE", "Пульсирующий зеленый"), ("RED_PULSE", "Пульсирующий красный"),
+                                          ("ORANGE_PULSE", "Пульсирующий оранжевый")], to: &rows)
         case "PhiroMotorMoveBackwardBrick", "PhiroMotorMoveForwardBrick", "PhiroMotorStopBrick":
             addArchiveChoiceRow(brick, key: "motor", title: "Мотор", defaultValue: "MOTOR_BOTH",
                                 choices: [("MOTOR_LEFT", "Левый"), ("MOTOR_RIGHT", "Правый"), ("MOTOR_BOTH", "Оба")], to: &rows)
         case "PhiroPlayToneBrick":
             addArchiveChoiceRow(brick, key: "tone", title: "Тон", defaultValue: "TONE_1",
-                                choices: (1...7).map { ("TONE_\($0)", "Тон \($0)") }, to: &rows)
+                                choices: [("TONE_1", "До"), ("TONE_2", "Ре"), ("TONE_3", "Ми"),
+                                          ("TONE_4", "Фа"), ("TONE_5", "Соль"), ("TONE_6", "Ля"), ("TONE_7", "Си")], to: &rows)
         case "PhiroRGBLightBrick":
             addArchiveChoiceRow(brick, key: "eye", title: "Свет", defaultValue: "BOTH",
                                 choices: [("LEFT", "Левый"), ("RIGHT", "Правый"), ("BOTH", "Оба")], to: &rows)
