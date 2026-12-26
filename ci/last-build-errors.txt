@@ -3,4 +3,4 @@ BUILD ERRORS: 1 unique
 == Missing symbols (count) ==
 
 == First errors ==
-catroid/src/main/java/org/catrobat/catroid/content/ActionFactory.swift:21:16: error: value of type 'BroadcastAction' has no member 'setWait'
+catroid/src/main/java/org/catrobat/catroid/ui/CatrobatBlockPickerViewController.swift:102:91: error: cannot convert value of type '[Any]' to closure result type '(category: String, title: String, factory: () -> any Brick)'
