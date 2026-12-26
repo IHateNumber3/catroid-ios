@@ -203,6 +203,27 @@ open class AndroidCompatibleBrick: UserVariableBrickWithFormula {
             sequence.addAction(factory.createPhiroPlayToneActionAction(sprite, sequence, .TONE_1, formula(.phiroDurationInSeconds)))
         case "PhiroRGBLightBrick":
             sequence.addAction(factory.createPhiroRgbLedEyeActionAction(sprite, sequence, .BOTH, formula(.phiroLightRed), formula(.phiroLightGreen), formula(.phiroLightBlue)))
+        case "ArcBrick":
+            sequence.addAction(factory.createArcAction(sprite, sequence, .CLOCKWISE, formula(.arcRadius), formula(.degrees)))
+        case "GoThroughBrick":
+            sequence.addAction(factory.createGoThroughAction(sprite, sequence, formula(.goThroughX1), formula(.goThroughY1), formula(.goThroughX2), formula(.goThroughY2)))
+        case "CameraBrick":
+            sequence.addAction(factory.createUpdateCameraPreviewAction(true))
+        case "ChooseCameraBrick":
+            sequence.addAction(factory.createSetBackCameraAction())
+        case "SetLookBrick":
+            sequence.addAction(factory.createSetLookByIndexAction(sprite, sequence, formula(.lookIndex)))
+        case "PlaySoundAtBrick":
+            if let sound = sprite.soundList.first {
+                sequence.addAction(factory.createPlaySoundAtAction(sprite, sequence, formula(.playSoundAt), sound))
+            }
+        case "SetInstrumentBrick":
+            let instrumentValue = Int(formula(.note).root?.getValue() ?? "") ?? 0
+            sequence.addAction(factory.createSetInstrumentAction(PickableMusicalInstrument(rawValue: instrumentValue) ?? .piano))
+        case "ShowTextBrick", "ShowTextColorSizeAlignmentBrick":
+            sequence.addAction(factory.createSetTextAction(sprite, sequence, formula(.xPosition), formula(.yPosition), formula(.showtext)))
+        case "LookRequestBrick":
+            sequence.addAction(factory.createLookRequestAction(sprite, sequence, formula(.lookRequest)))
         case "CloneBrick":
             sequence.addAction(factory.createCloneAction(sprite))
         case "DeleteLookBrick":
@@ -344,8 +365,6 @@ private enum AndroidCompatibleBrickMetadata {
         case "PlayDrumForBeatsBrick": return [.playDrum, .beatsToPlayNote]
         case "PlaySoundAtBrick": return [.playSoundAt]
         case "SetInstrumentBrick": return [.note]
-        case "ShowTextBrick": return [.showtext]
-        case "ShowTextColorSizeAlignmentBrick": return [.showtext, .horizontalFlexibility, .verticalFlexibility]
         case "PlaySoundAtBrick": return [.playSoundAt]
         case "SetInstrumentBrick": return [.note]
         case "SetListeningLanguageBrick": return [.string]
@@ -361,6 +380,9 @@ private enum AndroidCompatibleBrickMetadata {
         case "StoreCSVIntoUserListBrick": return [.storeCsvIntoUserlistColumn, .storeCsvIntoUserlistCsv]
         case "ForVariableFromToBrick": return [.forLoopFrom, .forLoopTo]
         case "SetLookBrick": return [.lookIndex]
+        case "ShowTextBrick": return [.xPosition, .yPosition, .showtext]
+        case "ShowTextColorSizeAlignmentBrick": return [.xPosition, .yPosition, .showtext, .size, .color, .horizontalFlexibility]
+        case "SceneStartBrick", "SceneTransitionBrick": return [.string]
         case "ArcBrick": return [.arcRadius, .degrees]
         case "GoThroughBrick": return [.goThroughX1, .goThroughY1, .goThroughX2, .goThroughY2]
         case "ShowTextBrick": return [.xPosition, .yPosition, .showtext]
