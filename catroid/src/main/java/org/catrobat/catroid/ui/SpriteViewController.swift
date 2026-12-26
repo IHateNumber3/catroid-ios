@@ -259,7 +259,13 @@ extension SpriteViewController: UITableViewDataSource, UITableViewDelegate {
         let names = ["MoveNSteps": "Двигаться", "TurnLeft": "Повернуть влево", "TurnRight": "Повернуть вправо",
                      "Wait": "Ждать", "SetX": "Установить X", "SetY": "Установить Y",
                      "ChangeXByN": "Изменить X", "ChangeYByN": "Изменить Y",
-                     "Show": "Показать", "Hide": "Скрыть", "Forever": "Всегда"]
+                     "Show": "Показать", "Hide": "Скрыть", "Forever": "Всегда",
+                     "Repeat": "Повторить", "RepeatUntil": "Повторять до",
+                     "IfThenLogicBegin": "Если", "IfLogicBegin": "Если / иначе",
+                     "SetSizeTo": "Размер", "ChangeSizeByN": "Изменить размер",
+                     "SetTransparency": "Прозрачность", "PenDown": "Перо вниз",
+                     "PenUp": "Перо вверх", "SetPenSize": "Размер пера",
+                     "Speak": "Сказать", "SpeakAndWait": "Сказать и ждать"]
         return names[name] ?? name
     }
 }
