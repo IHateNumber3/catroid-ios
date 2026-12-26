@@ -303,7 +303,8 @@ open class AndroidCompatibleBrick: UserVariableBrickWithFormula {
         default:
             break
         }
-    }}
+    }
+}
 
 private enum AndroidCompatibleBrickMetadata {
     static func title(for type: String) -> String {
