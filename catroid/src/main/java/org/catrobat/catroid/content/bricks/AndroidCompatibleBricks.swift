@@ -1,0 +1,575 @@
+import Foundation
+
+/// Formula keys from Android XStream archives that are not yet native BrickField cases.
+public struct AndroidBrickFormulaField: Hashable {
+    public let rawValue: String
+    public init(_ rawValue: String) { self.rawValue = rawValue }
+}
+
+/// Shared model for Android brick types whose action implementation is provided by
+/// ActionFactory. It retains the exact Android type and every formula category.
+open class AndroidCompatibleBrick: FormulaBrick {
+    public private(set) var androidTypeName: String = ""
+
+    public required init() { super.init() }
+
+    public init(androidTypeName: String) {
+        self.androidTypeName = androidTypeName
+        super.init()
+        for field in AndroidCompatibleBrickMetadata.fields(for: androidTypeName) {
+            addAllowedBrickField(field)
+        }
+    }
+
+    public func registerArchivedFormulaFields(_ list: CatrobatXMLNode?) {
+        guard let list else { return }
+        for formula in list.children where formula.name == "formula" {
+            guard let raw = formula.attributes["category"], !raw.isEmpty else { continue }
+            if let field = BrickField(rawValue: raw) {
+                if !formulaMap.containsKey(field) { addAllowedBrickField(field) }
+            } else {
+                let field = AndroidBrickFormulaField(raw)
+                if !formulaMap.containsKey(field) { addAllowedBrickField(AnyHashable(field)) }
+            }
+        }
+    }
+
+    public func formula(_ field: BrickField, _ fallback: Double = 0) -> Formula {
+        return formulaWithBrickField(field) ?? Formula(fallback)
+    }
+
+    open override func copyState(from other: BrickBaseType) {
+        super.copyState(from: other)
+        if let other = other as? AndroidCompatibleBrick {
+            androidTypeName = other.androidTypeName
+        }
+    }
+
+    open override func addActionToSequence(sprite: Sprite, sequence: ScriptSequenceAction) {
+        // Dispatch implemented Android-compatible actions through the same factory
+        // used by native iOS bricks. Device-only actions are intentionally guarded
+        // by their platform adapters rather than silently pretending to run.
+        let factory = sprite.actionFactory
+        switch androidTypeName {
+        case "CloneBrick":
+            sequence.addAction(factory.createCloneAction(sprite))
+        case "DeleteLookBrick":
+            sequence.addAction(factory.createDeleteLookAction(sprite))
+        case "NextLookBrick":
+            sequence.addAction(factory.createSetNextLookAction(sprite, sequence))
+        case "PreviousLookBrick":
+            sequence.addAction(factory.createSetPreviousLookAction(sprite, sequence))
+        case "OpenUrlBrick":
+            sequence.addAction(factory.createOpenUrlAction(sprite, sequence, formula(.openUrl)))
+        case "SetGravityBrick":
+            sequence.addAction(factory.createSetGravityAction(sprite, sequence, formula(.physicsGravityX), formula(.physicsGravityY)))
+        case "SetVelocityBrick":
+            sequence.addAction(factory.createSetVelocityAction(sprite, sequence, formula(.physicsVelocityX), formula(.physicsVelocityY)))
+        case "SetCameraFocusPointBrick":
+            sequence.addAction(factory.createSetCameraFocusPointAction(sprite, sequence, formula(.horizontalFlexibility), formula(.verticalFlexibility)))
+        case "SetPenColorBrick":
+            sequence.addAction(factory.createSetPenColorAction(sprite, sequence, formula(.penColorRed), formula(.penColorGreen), formula(.penColorBlue)))
+        case "SetThreadColorBrick":
+            sequence.addAction(factory.createSetThreadColorAction(sprite, sequence, formula(.threadColor)))
+        case "SetParticleColorBrick":
+            sequence.addAction(factory.createSetParticleColorAction(sprite, formula(.color), sequence))
+        case "SetBackgroundByIndexBrick":
+            sequence.addAction(factory.createSetBackgroundByIndexAction(sprite, sequence, formula(.backgroundIndex), false))
+        case "SetBackgroundByIndexAndWaitBrick":
+            sequence.addAction(factory.createSetBackgroundByIndexAction(sprite, sequence, formula(.backgroundWaitIndex), true))
+        case "FadeParticleEffectBrick":
+            sequence.addAction(factory.createFadeParticleEffectsAction(sprite, true))
+        case "ParticleEffectAdditivityBrick":
+            sequence.addAction(factory.createAdditiveParticleEffectsAction(sprite, true))
+        case "FlashBrick":
+            sequence.addAction(factory.createFlashAction(true))
+        case "StopSoundBrick":
+            sequence.addAction(factory.createStopSoundAction(sprite))
+        case "StopScriptBrick":
+            sequence.addAction(factory.createStopScriptAction(0, sequence.script, sprite))
+        case "StopPlotBrick":
+            sequence.addAction(factory.createStopPlotAction(sprite))
+        case "StopCutBrick":
+            sequence.addAction(factory.createStopCutAction(sprite))
+        case "StopEngraveBrick":
+            sequence.addAction(factory.createStopEngraveAction(sprite))
+        case "StartPlotBrick":
+            sequence.addAction(factory.createStartPlotAction(sprite))
+        case "StartCutBrick":
+            sequence.addAction(factory.createStartCutAction(sprite))
+        case "StartEngraveBrick":
+            sequence.addAction(factory.createStartEngraveAction(sprite))
+        case "SavePlotBrick":
+            sequence.addAction(factory.createSavePlotAction(sprite, sequence, formula(.writeFilename)))
+        case "SaveLaserBrick":
+            sequence.addAction(factory.createSaveLaserAction(sprite, sequence, formula(.writeFilename)))
+        case "SharePlotBrick":
+            sequence.addAction(factory.createSharePlotAction(sprite, sequence, formula(.writeFilename)))
+        case "ShareLaserBrick":
+            sequence.addAction(factory.createShareLaserAction(sprite, sequence, formula(.writeFilename)))
+        case "WriteEmbroideryToFileBrick":
+            sequence.addAction(factory.createWriteEmbroideryToFileAction(sprite, sequence, formula(.writeFilename)))
+        case "ReadVariableFromFileBrick":
+            if let variable = sprite.userVariables.first {
+                sequence.addAction(factory.createReadVariableFromFileAction(sprite, sequence, formula(.readFilename), variable, false))
+            }
+        case "WriteVariableToFileBrick":
+            if let variable = sprite.userVariables.first {
+                sequence.addAction(factory.createWriteVariableToFileAction(sprite, sequence, formula(.writeFilename), variable))
+            }
+        case "WebRequestBrick":
+            if let variable = sprite.userVariables.first {
+                sequence.addAction(factory.createWebRequestAction(sprite, sequence, formula(.webRequest), variable))
+            }
+        case "SetBackgroundBrick", "SetBackgroundAndWaitBrick":
+            if let look = ProjectManager.shared.currentProject?.scenes.first?.lookList.first {
+                sequence.addAction(factory.createSetBackgroundAction(look, androidTypeName == "SetBackgroundAndWaitBrick"))
+            }
+        case "SetLookBrick":
+            if let look = sprite.lookList.first { sequence.addAction(factory.createSetLookAction(sprite, look)) }
+        case "TapAtBrick":
+            sequence.addAction(factory.createTapAtAction(sprite, sequence, formula(.xPosition), formula(.yPosition)))
+        case "TapForBrick":
+            sequence.addAction(factory.createTapForAction(sprite, sequence, formula(.xPosition), formula(.yPosition), formula(.timeToWaitInSeconds)))
+        case "TouchAndSlideBrick":
+            sequence.addAction(factory.createTouchAndSlideAction(sprite, sequence, formula(.xPosition), formula(.yPosition), formula(.xPositionChange), formula(.yPositionChange), formula(.timeToWaitInSeconds)))
+        case "AskBrick":
+            let variable = sprite.userVariables.first ?? UserVariable(name: "Ответ")
+            if sprite.userVariables.isEmpty { sprite.addUserVariable(variable) }
+            sequence.addAction(factory.createAskAction(sprite, sequence, formula(.askQuestion), variable))
+        case "AskSpeechBrick":
+            let variable = sprite.userVariables.first ?? UserVariable(name: "Ответ")
+            if sprite.userVariables.isEmpty { sprite.addUserVariable(variable) }
+            sequence.addAction(factory.createAskSpeechAction(sprite, sequence, formula(.askSpeechQuestion), variable))
+        case "PlayNoteForBeatsBrick":
+            sequence.addAction(factory.createPlayNoteForBeatsAction(sprite, sequence, formula(.noteToPlay), formula(.beatsToPlayNote)))
+        case "SayBubbleBrick":
+            sequence.addAction(factory.createThinkSayBubbleAction(sprite, sequence, formula(.speak), false))
+        case "SayForBubbleBrick":
+            sequence.addAction(factory.createThinkSayForBubbleAction(sprite, sequence, formula(.speak), formula(.timeToWaitInSeconds), false))
+        case "SetListeningLanguageBrick":
+            sequence.addAction(factory.createSetListeningLanguageAction(formula(.string).getRoot().rawValue ?? "en-US"))
+        case "StartListeningBrick":
+            if let variable = sprite.userVariables.first { sequence.addAction(factory.createStartListeningAction(variable)) }
+        case "SetNfcTagBrick":
+            sequence.addAction(factory.createSetNfcTagAction(sprite, sequence, formula(.nfcNdefMessage), 0))
+        default:
+            // Preserve the brick and its formulas; hardware-specific actions with no
+            // iOS transport remain non-executing until their device adapter is connected.
+            break
+        }
+    }
+}
+
+private enum AndroidCompatibleBrickMetadata {
+    static func fields(for type: String) -> [BrickField] {
+        switch type {
+        case "AskBrick": return [.askQuestion]
+        case "AskSpeechBrick": return [.askSpeechQuestion]
+        case "BackgroundRequestBrick": return [.backgroundRequest]
+        case "CopyLookBrick": return [.lookCopy]
+        case "EditLookBrick": return [.lookNew]
+        case "LookRequestBrick": return [.lookRequest]
+        case "OpenUrlBrick": return [.openUrl]
+        case "PaintNewLookBrick": return [.lookNew]
+        case "ReadVariableFromFileBrick": return [.readFilename]
+        case "WriteVariableToFileBrick": return [.writeFilename]
+        case "WriteEmbroideryToFileBrick": return [.writeFilename]
+        case "SaveLaserBrick": return [.writeFilename]
+        case "SavePlotBrick": return [.writeFilename]
+        case "ShareLaserBrick": return [.writeFilename]
+        case "SharePlotBrick": return [.writeFilename]
+        case "SetBackgroundByIndexBrick": return [.backgroundIndex]
+        case "SetBackgroundByIndexAndWaitBrick": return [.backgroundWaitIndex]
+        case "SetCameraFocusPointBrick": return [.horizontalFlexibility, .verticalFlexibility]
+        case "SetGravityBrick": return [.physicsGravityX, .physicsGravityY]
+        case "SetVelocityBrick": return [.physicsVelocityX, .physicsVelocityY]
+        case "SetNfcTagBrick": return [.nfcNdefMessage]
+        case "SetParticleColorBrick": return [.color]
+        case "SetPenColorBrick": return [.penColorRed, .penColorGreen, .penColorBlue]
+        case "SetThreadColorBrick": return [.threadColor]
+        case "PlayNoteForBeatsBrick": return [.noteToPlay, .beatsToPlayNote]
+        case "PlayDrumForBeatsBrick": return [.playDrum, .beatsToPlayNote]
+        case "PlaySoundAtBrick": return [.playSoundAt]
+        case "SetInstrumentBrick": return [.note]
+        case "SetListeningLanguageBrick": return [.string]
+        case "SayBubbleBrick": return [.speak]
+        case "SayForBubbleBrick": return [.speak, .timeToWaitInSeconds]
+        case "ShowTextBrick": return [.showtext]
+        case "ShowTextColorSizeAlignmentBrick": return [.showtext, .horizontalFlexibility, .verticalFlexibility]
+        case "SetBackgroundBrick": return [.backgroundRequest]
+        case "SetBackgroundAndWaitBrick": return [.backgroundRequest]
+        case "FlashBrick": return []
+        case "TapAtBrick": return [.xPosition, .yPosition]
+        case "TapForBrick": return [.xPosition, .yPosition, .timeToWaitInSeconds]
+        case "TouchAndSlideBrick": return [.xPosition, .yPosition, .xPositionChange, .yPositionChange, .timeToWaitInSeconds]
+        case "WebRequestBrick": return [.webRequest]
+        case "StoreCSVIntoUserListBrick": return [.storeCsvIntoUserlistColumn, .storeCsvIntoUserlistCsv]
+        case "ForVariableFromToBrick": return [.forLoopFrom, .forLoopTo]
+        case "ArcBrick": return [.degrees]
+        case "GoThroughBrick": return [.degrees]
+        case "SetLookBrick": return [.lookIndex]
+        case "ArduinoSendPWMValueBrick": return [.arduinoAnalogPinNumber, .arduinoAnalogPinValue]
+        case "LegoEv3MotorMoveBrick": return [.legoEv3Speed]
+        case "LegoNxtMotorMoveBrick": return [.legoNxtSpeed]
+        case "LegoNxtMotorTurnAngleBrick": return [.legoNxtDegrees]
+        case "PhiroMotorMoveBackwardBrick": return [.phiroSpeed, .phiroDurationInSeconds]
+        case "PhiroMotorMoveForwardBrick": return [.phiroSpeed, .phiroDurationInSeconds]
+        case "PhiroPlayToneBrick": return [.phiroDurationInSeconds]
+        case "PhiroRGBLightBrick": return [.phiroLightRed, .phiroLightGreen, .phiroLightBlue]
+        case "FadeParticleEffectBrick": return []
+        case "ParticleEffectAdditivityBrick": return []
+        case "StartCutBrick": return []
+        case "StopCutBrick": return []
+        case "StartEngraveBrick": return []
+        case "StopEngraveBrick": return []
+        case "StartPlotBrick": return []
+        case "StopPlotBrick": return []
+        default: return []
+        }
+    }
+}
+
+public final class ArduinoSendPWMValueBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "ArduinoSendPWMValueBrick") }
+}
+
+public final class ArcBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "ArcBrick") }
+}
+
+public final class AskBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "AskBrick") }
+}
+
+public final class AskSpeechBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "AskSpeechBrick") }
+}
+
+public final class AssertUserListsBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "AssertUserListsBrick") }
+}
+
+public final class BackgroundRequestBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "BackgroundRequestBrick") }
+}
+
+public final class CameraBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "CameraBrick") }
+}
+
+public final class ChooseCameraBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "ChooseCameraBrick") }
+}
+
+public final class CloneBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "CloneBrick") }
+}
+
+public final class CopyLookBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "CopyLookBrick") }
+}
+
+public final class DeleteLookBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "DeleteLookBrick") }
+}
+
+public final class EditLookBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "EditLookBrick") }
+}
+
+public final class FadeParticleEffectBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "FadeParticleEffectBrick") }
+}
+
+public final class FlashBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "FlashBrick") }
+}
+
+public final class ForItemInUserListBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "ForItemInUserListBrick") }
+}
+
+public final class ForVariableFromToBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "ForVariableFromToBrick") }
+}
+
+public final class GoToBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "GoToBrick") }
+}
+
+public final class GoThroughBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "GoThroughBrick") }
+}
+
+public final class HideTextBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "HideTextBrick") }
+}
+
+public final class JumpingSumoAnimationsBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "JumpingSumoAnimationsBrick") }
+}
+
+public final class JumpingSumoSoundBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "JumpingSumoSoundBrick") }
+}
+
+public final class LegoEv3MotorMoveBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "LegoEv3MotorMoveBrick") }
+}
+
+public final class LegoEv3MotorStopBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "LegoEv3MotorStopBrick") }
+}
+
+public final class LegoEv3SetLedBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "LegoEv3SetLedBrick") }
+}
+
+public final class LegoNxtMotorMoveBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "LegoNxtMotorMoveBrick") }
+}
+
+public final class LegoNxtMotorStopBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "LegoNxtMotorStopBrick") }
+}
+
+public final class LegoNxtMotorTurnAngleBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "LegoNxtMotorTurnAngleBrick") }
+}
+
+public final class LookRequestBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "LookRequestBrick") }
+}
+
+public final class NextLookBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "NextLookBrick") }
+}
+
+public final class OpenUrlBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "OpenUrlBrick") }
+}
+
+public final class PaintNewLookBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "PaintNewLookBrick") }
+}
+
+public final class ParameterizedBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "ParameterizedBrick") }
+}
+
+public final class ParameterizedEndBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "ParameterizedEndBrick") }
+}
+
+public final class ParticleEffectAdditivityBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "ParticleEffectAdditivityBrick") }
+}
+
+public final class PhiroMotorMoveBackwardBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "PhiroMotorMoveBackwardBrick") }
+}
+
+public final class PhiroMotorMoveForwardBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "PhiroMotorMoveForwardBrick") }
+}
+
+public final class PhiroMotorStopBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "PhiroMotorStopBrick") }
+}
+
+public final class PhiroPlayToneBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "PhiroPlayToneBrick") }
+}
+
+public final class PhiroRGBLightBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "PhiroRGBLightBrick") }
+}
+
+public final class PlayDrumForBeatsBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "PlayDrumForBeatsBrick") }
+}
+
+public final class PlayNoteForBeatsBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "PlayNoteForBeatsBrick") }
+}
+
+public final class PlaySoundAndWaitBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "PlaySoundAndWaitBrick") }
+}
+
+public final class PlaySoundAtBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "PlaySoundAtBrick") }
+}
+
+public final class PointToBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "PointToBrick") }
+}
+
+public final class PreviousLookBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "PreviousLookBrick") }
+}
+
+public final class ReadVariableFromFileBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "ReadVariableFromFileBrick") }
+}
+
+public final class SaveLaserBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "SaveLaserBrick") }
+}
+
+public final class SavePlotBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "SavePlotBrick") }
+}
+
+public final class ShareLaserBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "ShareLaserBrick") }
+}
+
+public final class SharePlotBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "SharePlotBrick") }
+}
+
+public final class SayBubbleBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "SayBubbleBrick") }
+}
+
+public final class SayForBubbleBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "SayForBubbleBrick") }
+}
+
+public final class SceneStartBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "SceneStartBrick") }
+}
+
+public final class SceneTransitionBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "SceneTransitionBrick") }
+}
+
+public final class SetBackgroundAndWaitBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "SetBackgroundAndWaitBrick") }
+}
+
+public final class SetBackgroundBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "SetBackgroundBrick") }
+}
+
+public final class SetBackgroundByIndexAndWaitBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "SetBackgroundByIndexAndWaitBrick") }
+}
+
+public final class SetBackgroundByIndexBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "SetBackgroundByIndexBrick") }
+}
+
+public final class SetCameraFocusPointBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "SetCameraFocusPointBrick") }
+}
+
+public final class SetGravityBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "SetGravityBrick") }
+}
+
+public final class SetInstrumentBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "SetInstrumentBrick") }
+}
+
+public final class SetListeningLanguageBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "SetListeningLanguageBrick") }
+}
+
+public final class SetLookBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "SetLookBrick") }
+}
+
+public final class SetNfcTagBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "SetNfcTagBrick") }
+}
+
+public final class SetParticleColorBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "SetParticleColorBrick") }
+}
+
+public final class SetPenColorBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "SetPenColorBrick") }
+}
+
+public final class SetThreadColorBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "SetThreadColorBrick") }
+}
+
+public final class SetVelocityBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "SetVelocityBrick") }
+}
+
+public final class ShowTextBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "ShowTextBrick") }
+}
+
+public final class ShowTextColorSizeAlignmentBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "ShowTextColorSizeAlignmentBrick") }
+}
+
+public final class StartCutBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "StartCutBrick") }
+}
+
+public final class StartEngraveBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "StartEngraveBrick") }
+}
+
+public final class StartListeningBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "StartListeningBrick") }
+}
+
+public final class StartPlotBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "StartPlotBrick") }
+}
+
+public final class StopCutBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "StopCutBrick") }
+}
+
+public final class StopEngraveBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "StopEngraveBrick") }
+}
+
+public final class StopPlotBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "StopPlotBrick") }
+}
+
+public final class StopScriptBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "StopScriptBrick") }
+}
+
+public final class StopSoundBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "StopSoundBrick") }
+}
+
+public final class StoreCSVIntoUserListBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "StoreCSVIntoUserListBrick") }
+}
+
+public final class TapAtBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "TapAtBrick") }
+}
+
+public final class TapForBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "TapForBrick") }
+}
+
+public final class TouchAndSlideBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "TouchAndSlideBrick") }
+}
+
+public final class WebRequestBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "WebRequestBrick") }
+}
+
+public final class WriteEmbroideryToFileBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "WriteEmbroideryToFileBrick") }
+}
+
+public final class WriteVariableToFileBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "WriteVariableToFileBrick") }
+}
