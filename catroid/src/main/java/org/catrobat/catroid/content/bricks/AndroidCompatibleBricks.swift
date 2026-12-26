@@ -698,10 +698,16 @@ public final class ParameterizedBrick: BrickBaseType, ListSelectorBrick, Composi
 
     private func linkedPairs(sprite: Sprite) -> [(UserList, UserVariable)] {
         let project = ProjectManager.shared.currentProject
-        return userLists.compactMap { list in
+        return userLists.map { list in
             if let variable = project?.userVariables.first(where: { $0.name == list.name }) { return (list, variable) }
             if let variable = sprite.userVariables.first(where: { $0.name == list.name }) { return (list, variable) }
-            return nil
+            let variable = UserVariable(name: list.name)
+            if project?.userLists.contains(where: { $0 === list }) == true {
+                project?.addUserVariable(variable)
+            } else {
+                sprite.addUserVariable(variable)
+            }
+            return (list, variable)
         }
     }
 
@@ -752,6 +758,7 @@ public final class ParameterizedBrick: BrickBaseType, ListSelectorBrick, Composi
     }
 
     open override func addActionToSequence(sprite: Sprite, sequence: ScriptSequenceAction) {
+        if userLists.isEmpty { userLists = sprite.userLists }
         let repeated = ActionFactory.createScriptSequenceAction(sequence.script) as! ScriptSequenceAction
         let isLoopDelay = LoopUtil.checkLoopBrickForLoopDelay(self, sequence.script)
         for child in nestedBricks where !child.isCommentedOut {
