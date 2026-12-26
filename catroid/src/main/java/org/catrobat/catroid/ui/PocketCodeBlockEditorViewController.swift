@@ -158,7 +158,8 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
                                        detail: detail(for: brick),
                                        color: color(for: brick),
                                        isControl: brick is CompositeBrick,
-                                       androidBackground: androidBackground(for: brick))
+                                       androidBackground: androidBackground(for: brick),
+                                       minimumHeight: androidHeight(for: brick))
         card.tag = index
         card.isUserInteractionEnabled = true
         card.isAccessibilityElement = true
@@ -178,7 +179,8 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
                                                     detail: detail(for: child),
                                                     color: color(for: child),
                                                     isControl: child is CompositeBrick,
-                                                    androidBackground: androidBackground(for: child))
+                                                    androidBackground: androidBackground(for: child),
+                                                    minimumHeight: androidHeight(for: child))
                 childCard.addTarget(self, action: #selector(nestedBrickTapped(_:)), for: .touchUpInside)
                 childCard.accessibilityHint = "Вложенный блок"
                 childCard.accessibilityIdentifier = String(describing: child.brickID)
@@ -703,6 +705,14 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         return "Нажми для настройки"
     }
 
+    private func androidHeight(for brick: Brick) -> CGFloat {
+        if brick is CompositeBrick { return 96 }
+        let parameterCount = (brick as? FormulaBrick)?.formulaMap.count ?? 0
+        if parameterCount >= 3 { return 120 }
+        if parameterCount == 2 { return 96 }
+        return 72
+    }
+
     private func androidBackground(for brick: Brick) -> UIImage? {
         let typeName = String(describing: type(of: brick))
         let category: String
@@ -730,7 +740,7 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
                     typeName.contains("SceneTransition") || typeName.contains("When") {
             category = "События"
         } else if typeName.contains("StopScript") || typeName.contains("ForVariableFromTo") ||
-                    typeName.contains("ForItemInUserList") {
+                    typeName.contains("ForItemInUserList") || typeName.contains("Parameterized") {
             category = "Управление"
         } else if typeName.contains("Variable") || typeName.contains("UserList") ||
                     typeName.contains("CSV") || typeName.contains("Parameterized") ||
@@ -765,16 +775,17 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
             category = "Устройство"
         } else if typeName.contains("Ask") || typeName.contains("Assert") ||
                     typeName.contains("Variable") || typeName.contains("UserList") ||
-                    typeName.contains("CSV") || typeName.contains("Parameterized") {
+                    typeName.contains("CSV") {
             category = "Данные"
         } else {
             return nil
         }
 
+        let height = Int(androidHeight(for: brick) / 24)
         if category == "Управление" {
-            return PocketCodeAndroidAssets.controlBrickBackground(height: brick is CompositeBrick ? 2 : 1)
+            return PocketCodeAndroidAssets.controlBrickBackground(height: min(height, 2))
         }
-        return PocketCodeAndroidAssets.brickBackground(for: category, height: brick is CompositeBrick ? 2 : 1)
+        return PocketCodeAndroidAssets.brickBackground(for: category, height: height)
     }
 
     private func color(for brick: Brick) -> UIColor {
@@ -799,8 +810,10 @@ private final class PocketCodeBrickCard: UIControl {
     private let blockColor: UIColor
     private let controlShape: Bool
     private let androidBackgroundView = UIImageView()
+    private let minimumHeight: CGFloat
 
-    init(title: String, detail: String, color: UIColor, isControl: Bool, androidBackground: UIImage?) {
+    init(title: String, detail: String, color: UIColor, isControl: Bool, androidBackground: UIImage?, minimumHeight: CGFloat) {
+        self.minimumHeight = minimumHeight
         self.blockColor = color
         self.controlShape = isControl
         super.init(frame: .zero)
@@ -838,7 +851,7 @@ private final class PocketCodeBrickCard: UIControl {
             labels.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -14),
             labels.topAnchor.constraint(equalTo: topAnchor, constant: 8),
             labels.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -8),
-            heightAnchor.constraint(greaterThanOrEqualToConstant: 58)
+            heightAnchor.constraint(greaterThanOrEqualToConstant: minimumHeight)
         ])
         accessibilityTraits = .button
         accessibilityLabel = title + ". " + detail
