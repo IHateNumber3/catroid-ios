@@ -2,7 +2,7 @@ import UIKit
 import CoreGraphics
 
 /// Loads original Pocket Code Android drawables bundled by the XcodeGen resource target.
-/// Android nine-patch guide pixels are removed and converted to UIKit stretch insets.
+/// Android nine-patch guide pixels are removed and translated into UIKit stretch insets.
 public enum PocketCodeAndroidAssets {
     private static let lock = NSLock()
     private static var imageCache: [String: UIImage] = [:]
@@ -11,15 +11,19 @@ public enum PocketCodeAndroidAssets {
         ("drawable-xxhdpi", 3), ("drawable-xxxhdpi", 4)
     ]
 
-    private static var resourceIndex: [String: URL] = {
+    private static var bundledResourceURLs: [URL] = {
         guard let root = Bundle.main.resourceURL,
-              let enumerator = FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil) else { return [:] }
-        var result: [String: URL] = [:]
-        for case let url as URL in enumerator where result[url.lastPathComponent] == nil {
-            result[url.lastPathComponent] = url
-        }
-        return result
+              let enumerator = FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil) else { return [] }
+        return enumerator.compactMap { $0 as? URL }
     }()
+
+    private static func resourceURL(named filename: String, in folder: String? = nil) -> URL? {
+        bundledResourceURLs.first { url in
+            guard url.lastPathComponent == filename else { return false }
+            guard let folder else { return true }
+            return url.path.contains("/\(folder)/")
+        }
+    }
 
     public static func brickBackground(for category: String) -> UIImage? {
         guard let color = androidBrickColor(for: category) else { return nil }
@@ -30,7 +34,7 @@ public enum PocketCodeAndroidAssets {
         lock.lock()
         if let cached = imageCache[filename] { lock.unlock(); return cached }
         lock.unlock()
-        guard let url = resourceIndex[filename],
+        guard let url = resourceURL(named: filename),
               let data = try? Data(contentsOf: url),
               let image = UIImage(data: data) else { return nil }
         lock.lock()
@@ -45,8 +49,7 @@ public enum PocketCodeAndroidAssets {
         lock.unlock()
 
         for density in densities {
-            guard let url = resourceIndex[filename],
-                  url.path.contains("/\(density.folder)/"),
+            guard let url = resourceURL(named: filename, in: density.folder),
                   let data = try? Data(contentsOf: url),
                   let source = UIImage(data: data, scale: density.scale),
                   let cgImage = source.cgImage,
@@ -106,7 +109,7 @@ public enum PocketCodeAndroidAssets {
         return nil
     }
 
-    /// Color families copied from Catrobat/Catroid res/values/styles.xml.
+    /// Category-to-color mapping from Catrobat/Catroid res/values/styles.xml.
     private static func androidBrickColor(for category: String) -> String? {
         switch category {
         case "Движение": return "blue"
