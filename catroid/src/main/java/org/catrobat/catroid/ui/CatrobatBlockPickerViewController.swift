@@ -221,6 +221,14 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
         let prototype = item.factory()
         var details: [String] = []
         if selectedCategory.isEmpty { details.append(item.category) }
+        if let compatible = prototype as? AndroidCompatibleBrick,
+           compatible.requiresVariableSelection {
+            details.append("Переменная: " + (compatible.selectedUserVariable?.name ?? "выбрать"))
+        }
+        if let soundBrick = prototype as? PlaySoundBrick,
+           let sound = soundBrick.sound {
+            details.append("Звук: " + sound.name)
+        }
         if let preview = formulaPreview(for: prototype) { details.append(preview) }
         var content = cell.defaultContentConfiguration()
         content.text = item.title
