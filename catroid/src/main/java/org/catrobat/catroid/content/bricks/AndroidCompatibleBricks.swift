@@ -204,6 +204,12 @@ open class AndroidCompatibleBrick: UserVariableBrickWithFormula {
             sequence.addAction(factory.createPhiroPlayToneActionAction(sprite, sequence, .TONE_1, formula(.phiroDurationInSeconds)))
         case "PhiroRGBLightBrick":
             sequence.addAction(factory.createPhiroRgbLedEyeActionAction(sprite, sequence, .BOTH, formula(.phiroLightRed), formula(.phiroLightGreen), formula(.phiroLightBlue)))
+        case "CopyLookBrick":
+            sequence.addAction(factory.createCopyLookAction(sprite, sequence, formula(.lookCopy), SetNextLookAction()))
+        case "EditLookBrick":
+            sequence.addAction(factory.createEditLookAction(sprite, sequence, SetNextLookAction()))
+        case "PaintNewLookBrick":
+            sequence.addAction(factory.createPaintNewLookAction(sprite, sequence, formula(.lookNew), SetNextLookAction()))
         case "CloneBrick":
             sequence.addAction(factory.createCloneAction(sprite))
         case "DeleteLookBrick":
