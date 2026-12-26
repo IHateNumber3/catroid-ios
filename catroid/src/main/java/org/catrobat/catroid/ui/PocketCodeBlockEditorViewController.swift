@@ -661,6 +661,16 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         return String(describing: Swift.type(of: brick)).replacingOccurrences(of: "Brick", with: "")
     }
 
+    private func formulaSummary(_ brick: FormulaBrick) -> String {
+        let fields = brick.formulaMap.keys
+        let values = fields.enumerated().map { index, field -> String in
+            let value = brick.getFormulaWithBrickField(field).root?.getValue() ?? "0"
+            if fields.count == 1 { return value }
+            return "\(formulaFieldTitle(field, index: index)): \(value)"
+        }
+        return values.isEmpty ? "Нажми для настройки" : values.joined(separator: "  ·  ")
+    }
+
     private func detail(for brick: Brick) -> String {
         if let parameterized = brick as? ParameterizedBrick {
             return "Списков: \(parameterized.userLists.count) · вложено блоков: \(parameterized.nestedBricks.count)"
@@ -682,13 +692,8 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         if let soundBrick = brick as? PlaySoundBrick {
             return soundBrick.sound?.name ?? "Нажми, чтобы выбрать звук"
         }
-        if let compatible = brick as? AndroidCompatibleBrick, let field = compatible.defaultAndroidFormulaField {
-            let value = compatible.getFormulaWithBrickField(field).root?.getValue() ?? ""
-            return value.isEmpty ? "Нажми, чтобы изменить значение" : value
-        }
         if let formula = brick as? FormulaBrick, formula.hasEditableFormulaField {
-            let value = formula.formulaWithBrickField(formula.defaultBrickField)?.root?.getValue() ?? ""
-            return value.isEmpty ? "Нажми, чтобы изменить значение" : value
+            return formulaSummary(formula)
         }
         return "Нажми для настройки"
     }
