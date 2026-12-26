@@ -347,7 +347,7 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
         }
         root.addArrangedSubview(prototypeRow(topItems))
 
-        if fields.count > 1 {
+        if fields.count > 1 || (selectionToken != nil && !fields.isEmpty) {
             var parameterItems: [UIView] = []
             let isVariableRange = fields.contains(where: { $0.0 == "от" }) &&
                 fields.contains(where: { $0.0 == "до" })
