@@ -795,6 +795,8 @@ public enum CatrobatScriptArchiveCodec {
     private static func makeBrick(_ name: String) -> BrickBaseType? {
         switch name {
         case "MoveNStepsBrick": return MoveNStepsBrick()
+        case "GlideToBrick": return GlideToBrick()
+        case "PlaceAtBrick": return PlaceAtBrick()
         case "GoNStepsBackBrick": return GoNStepsBackBrick()
         case "TurnLeftBrick": return TurnLeftBrick()
         case "TurnRightBrick": return TurnRightBrick()
