@@ -590,7 +590,12 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         present(navigation, animated: true)
     }
 
+    private static func isRestrictedHardwareBrick(_ type: String) -> Bool {
+        ["SaveLaserBrick", "ShareLaserBrick", "StartCutBrick", "StopCutBrick", "StartEngraveBrick", "StopEngraveBrick"].contains(type)
+    }
+
     private func presentAndroidBrickSettings(_ brick: AndroidCompatibleBrick) {
+        guard !Self.isRestrictedHardwareBrick(brick.androidTypeName) else { return }
         var rows: [AndroidBrickSettingRow] = []
 
         if brick.requiresVariableSelection {
@@ -971,6 +976,7 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
             return "Вложено блоков: \(composite.nestedBricks.count) · нажми, чтобы открыть"
         }
         if let compatible = brick as? AndroidCompatibleBrick {
+            if Self.isRestrictedHardwareBrick(compatible.androidTypeName) { return "Недоступно в этой сборке" }
             let summary = androidParameterSummary(compatible)
             return summary.isEmpty ? "Нажми для настроек" : summary
         }
