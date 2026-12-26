@@ -622,13 +622,16 @@ public enum CatrobatScriptArchiveCodec {
         guard let list = list else { return }
         for formulaNode in list.children where formulaNode.name == "formula" {
             let field: FormulaField
-            if let rawField = formulaNode.attributes["category"],
-               let nativeField = BrickField(rawValue: rawField) {
-                field = nativeField
-            } else if let archivedField = map.keys.first(where: {
-                ($0 as? AndroidBrickFormulaField)?.rawValue == rawField
-            }) {
-                field = archivedField
+            if let rawField = formulaNode.attributes["category"] {
+                if let nativeField = BrickField(rawValue: rawField) {
+                    field = nativeField
+                } else if let archivedField = map.keys.first(where: {
+                    ($0 as? AndroidBrickFormulaField)?.rawValue == rawField
+                }) {
+                    field = archivedField
+                } else {
+                    continue
+                }
             } else if let inputName = formulaNode.attributes["input"], !inputName.isEmpty {
                 field = InputFormulaField(inputName)
             } else {
