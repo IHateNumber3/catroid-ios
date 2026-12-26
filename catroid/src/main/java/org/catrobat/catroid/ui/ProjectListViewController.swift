@@ -13,7 +13,7 @@ public final class ProjectListViewController: UIViewController {
 
     public override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = .systemGroupedBackground
+        CatroidMaterial3.apply(to: self, title: isImportMode ? "Импорт проекта" : "Мои проекты")
         title = isImportMode ? "Импорт проекта" : "Мои проекты"
         projects = ProjectStore.projectNames()
         setupNavigationBar()
@@ -43,6 +43,7 @@ public final class ProjectListViewController: UIViewController {
         tableView.delegate = self
         tableView.dataSource = self
         tableView.rowHeight = 70
+        CatroidMaterial3.style(tableView)
         tableView.backgroundColor = .clear
         view.addSubview(tableView)
         NSLayoutConstraint.activate([
@@ -128,6 +129,7 @@ extension ProjectListViewController: UITableViewDataSource, UITableViewDelegate 
         content.secondaryText = "Нажми, чтобы открыть проект"
         content.image = UIImage(systemName: "folder.fill")
         cell.contentConfiguration = content
+        CatroidMaterial3.styleCell(cell)
         cell.accessoryType = .disclosureIndicator
         return cell
     }
