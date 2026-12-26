@@ -69,6 +69,21 @@ open class AndroidCompatibleBrick: FormulaBrick {
 
     open override func addRequiredResources(_ resourcesSet: ResourcesSet) {
         switch androidTypeName {
+        case "CameraBrick", "ChooseCameraBrick":
+            resourcesSet.add(.cameraBack)
+        case "FlashBrick":
+            resourcesSet.add(.cameraFlash)
+        case "AskSpeechBrick", "StartListeningBrick":
+            resourcesSet.add(.speechRecognition)
+            resourcesSet.add(.microphone)
+        case "SetNfcTagBrick":
+            resourcesSet.add(.nfcAdapter)
+        case "WebRequestBrick", "OpenUrlBrick":
+            resourcesSet.add(.networkConnection)
+        case "ReadVariableFromFileBrick":
+            resourcesSet.add(.storageRead)
+        case "WriteVariableToFileBrick", "WriteEmbroideryToFileBrick", "SavePlotBrick", "SaveLaserBrick":
+            resourcesSet.add(.storageWrite)
         case "ArduinoSendPWMValueBrick":
             resourcesSet.add(.bluetoothSensorsArduino)
         case "LegoEv3MotorMoveBrick", "LegoEv3MotorStopBrick", "LegoEv3SetLedBrick":
