@@ -37,7 +37,7 @@ public final class ProjectViewController: UIViewController {
     @objc private func backTapped() { navigationController?.popViewController(animated: true) }
     @objc private func addSceneTapped() {
         let alert = UIAlertController(title: "Добавить сцену", message: nil, preferredStyle: .alert)
-        alert.addTextField { $0.placeholder = "Сцена"; $0.text = "Сцена \((project?.sceneList.count ?? 0) + 1)" }
+        alert.addTextField { [weak self] field in field.placeholder = "Сцена"; field.text = "Сцена \((self?.project?.sceneList.count ?? 0) + 1)" }
         alert.addAction(UIAlertAction(title: "Отмена", style: .cancel))
         alert.addAction(UIAlertAction(title: "Добавить", style: .default) { [weak self, weak alert] _ in
             guard let self, let project = self.project,
