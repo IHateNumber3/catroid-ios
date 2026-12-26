@@ -164,6 +164,17 @@ public enum PocketCodeAndroidAssets {
         return nil
     }
 
+    /// Three-dot overflow glyph from Android res/drawable/ic_more_vert.xml.
+    public static func overflowIcon(tint: UIColor) -> UIImage {
+        let renderer = UIGraphicsImageRenderer(size: CGSize(width: 24, height: 24))
+        return renderer.image { context in
+            context.cgContext.setFillColor(tint.cgColor)
+            for y: CGFloat in [6, 12, 18] {
+                context.cgContext.fillEllipse(in: CGRect(x: 10, y: y - 2, width: 4, height: 4))
+            }
+        }
+    }
+
     /// Vector paths transcribed from Android ic_program_menu_*.xml resources (48dp viewport).
     public static func spriteTabIcon(named name: String, tint: UIColor) -> UIImage? {
         let renderer = UIGraphicsImageRenderer(size: CGSize(width: 40, height: 40))
