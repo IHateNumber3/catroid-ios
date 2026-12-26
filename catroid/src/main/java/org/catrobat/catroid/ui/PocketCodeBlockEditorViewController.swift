@@ -246,7 +246,7 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         } else if let variableBrick = brick as? UserVariableSelectableBrick {
             chooseVariable(for: variableBrick)
         } else if let formula = brick as? FormulaBrick, formula.hasEditableFormulaField {
-            editFormula(formula)
+            editFormulaFields(formula)
         }
     }
 
@@ -269,7 +269,7 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         } else if let variableBrick = child as? UserVariableSelectableBrick {
             chooseVariable(for: variableBrick)
         } else if let formula = child as? FormulaBrick, formula.hasEditableFormulaField {
-            editFormula(formula)
+            editFormulaFields(formula)
         }
     }
 
@@ -354,7 +354,7 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
                 brick.userList = list
                 self.saveProject()
                 self.rebuild()
-                if brick.hasEditableFormulaField { self.editFormula(brick) }
+                if brick.hasEditableFormulaField { self.editFormulaFields(brick) }
             })
         }
         sheet.addAction(UIAlertAction(title: "Отмена", style: .cancel))
@@ -414,7 +414,7 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
                 self.saveProject()
                 self.rebuild()
                 if !(brick is CompositeBrick), let formulaBrick = brick as? FormulaBrick, formulaBrick.hasEditableFormulaField {
-                    self.editFormula(formulaBrick)
+                    self.editFormulaFields(formulaBrick)
                 }
             })
         }
@@ -463,7 +463,7 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
                 brick.selectedUserVariable = variable
                 self.saveProject()
                 self.rebuild()
-                self.editFormula(brick)
+                self.editFormulaFields(brick)
             })
         }
         sheet.addAction(UIAlertAction(title: "＋ Создать переменную…", style: .default) { [weak self] _ in
@@ -499,8 +499,37 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         present(alert, animated: true)
     }
 
-    private func editFormula(_ brick: FormulaBrick) {
-        let field: AnyHashable = (brick as? AndroidCompatibleBrick)?.defaultAndroidFormulaField
+    private func formulaFieldTitle(_ field: AnyHashable, index: Int) -> String {
+        if let value = field.base as? BrickField { return value.rawValue }
+        if let value = field.base as? AndroidBrickFormulaField { return value.rawValue }
+        return "Параметр \(index + 1)"
+    }
+
+    private func editFormulaFields(_ brick: FormulaBrick) {
+        let fields = brick.formulaMap.keys
+        guard !fields.isEmpty else { return }
+        guard fields.count > 1 else {
+            editFormula(brick, field: fields[0])
+            return
+        }
+        let sheet = UIAlertController(title: title(for: brick), message: "У блока \(fields.count) параметров. Выбери, какой настроить.", preferredStyle: .actionSheet)
+        for (index, field) in fields.enumerated() {
+            let value = brick.getFormulaWithBrickField(field).root?.getValue() ?? "0"
+            sheet.addAction(UIAlertAction(title: "\(formulaFieldTitle(field, index: index)):  \(value)", style: .default) { [weak self] _ in
+                self?.editFormula(brick, field: field)
+            })
+        }
+        sheet.addAction(UIAlertAction(title: "Готово", style: .cancel))
+        if let pop = sheet.popoverPresentationController {
+            pop.sourceView = view
+            pop.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.maxY - 24, width: 1, height: 1)
+        }
+        present(sheet, animated: true)
+    }
+
+    private func editFormula(_ brick: FormulaBrick, field selectedField: AnyHashable? = nil) {
+        let field: AnyHashable = selectedField
+            ?? (brick as? AndroidCompatibleBrick)?.defaultAndroidFormulaField
             ?? AnyHashable(brick.defaultBrickField)
         let current = brick.getFormulaWithBrickField(field).root?.getValue() ?? "0"
         let isTextFormula = ((field as? BrickField).map { BrickField.isExpectingStringValue($0) } ?? false)
