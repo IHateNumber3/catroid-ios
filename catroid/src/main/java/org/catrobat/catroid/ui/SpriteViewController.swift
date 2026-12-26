@@ -579,7 +579,7 @@ private final class NestedBrickStackViewController: UIViewController, UITableVie
         cell.backgroundColor = color(for: brick)
         cell.layer.cornerRadius = 12
         cell.clipsToBounds = true
-        cell.accessoryType = (brick is CompositeBrick || brick is FormulaBrick) ? .disclosureIndicator : .none
+        cell.accessoryType = brick is FormulaBrick ? .detailButton : (brick is CompositeBrick ? .disclosureIndicator : .none)
         return cell
     }
 
@@ -591,6 +591,11 @@ private final class NestedBrickStackViewController: UIViewController, UITableVie
         } else if let formula = brick as? FormulaBrick {
             editFormula(formula)
         }
+    }
+
+    func tableView(_ tableView: UITableView, accessoryButtonTappedForRowWith indexPath: IndexPath) {
+        guard let brick = getBricks()[safe: indexPath.row] as? FormulaBrick else { return }
+        editFormula(brick)
     }
 
     func tableView(_ tableView: UITableView, canEditRowAt indexPath: IndexPath) -> Bool { true }
