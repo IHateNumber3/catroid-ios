@@ -29,6 +29,51 @@ public enum PocketCodeAndroidAssets {
         }
     }
 
+    /// Raster form of Android res/drawable/brick_categories_*.xml vector backgrounds.
+    public static func categoryBackground(for category: String) -> UIImage? {
+        guard let hex = androidCategoryHex(for: category) else { return nil }
+        let renderer = UIGraphicsImageRenderer(size: CGSize(width: 348, height: 90))
+        return renderer.image { context in
+            let cg = context.cgContext
+            let color = UIColor(
+                red: CGFloat((hex >> 16) & 0xff) / 255,
+                green: CGFloat((hex >> 8) & 0xff) / 255,
+                blue: CGFloat(hex & 0xff) / 255,
+                alpha: 1
+            )
+            cg.setFillColor(color.cgColor)
+            cg.fill(CGRect(x: 0, y: 2, width: 348, height: 87))
+            cg.setFillColor(UIColor.white.withAlphaComponent(0.4).cgColor)
+            cg.fill(CGRect(x: 0, y: 2, width: 348, height: 1))
+            cg.setFillColor(UIColor(red: 56/255, green: 56/255, blue: 56/255, alpha: 0.75).cgColor)
+            cg.fill(CGRect(x: 0, y: 1, width: 348, height: 1))
+            cg.setFillColor(UIColor(red: 34/255, green: 34/255, blue: 34/255, alpha: 1).cgColor)
+            cg.fill(CGRect(x: 0, y: 89, width: 348, height: 1))
+        }
+    }
+
+    private static func androidCategoryHex(for category: String) -> UInt32? {
+        switch category {
+        case "Движение": return 0x408ac5
+        case "Внешний вид", "Образ": return 0x6b9c49
+        case "Звук и речь", "Звук": return 0x8f4cba
+        case "Управление", "Условия": return 0xf99761
+        case "Данные", "Переменные": return 0xf24e50
+        case "События": return 0xcf5717
+        case "Устройство": return 0x95750c
+        case "Перо": return 0x305716
+        case "Графики", "Плоттер": return 0x910d06
+        case "Лазер": return 0xaa274e
+        case "Дрон": return 0xaea626
+        case "LEGO", "LEGO NXT", "LEGO EV3": return 0xfccb41
+        case "Вышивка": return 0xcf7aa6
+        case "Phiro": return 0x26a6ae
+        case "Chromecast": return 0x866a4e
+        case "Мои блоки": return 0x395cab
+        default: return nil
+        }
+    }
+
     public static func brickBackground(for category: String, height: Int = 1) -> UIImage? {
         guard let color = androidBrickColor(for: category), (1...3).contains(height) else { return nil }
         return ninePatch(named: "brick_\(height)h_\(color).9.png")
