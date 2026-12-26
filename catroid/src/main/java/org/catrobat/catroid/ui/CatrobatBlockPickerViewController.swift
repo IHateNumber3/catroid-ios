@@ -189,6 +189,8 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
         case .durationInSeconds, .timeToWaitInSeconds: return "секунд"
         case .timesToRepeat: return "повторить"
         case .variable: return "значение"
+        case .forLoopFrom: return "от"
+        case .forLoopTo: return "до"
         case .variableChange: return "изменить на"
         case .size: return "размер"
         case .sizeChange: return "изменить размер на"
@@ -305,7 +307,7 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
             selectionToken = nil
         }
 
-        let topItems: [UIView] = [icon, titleLabel]
+        var topItems: [UIView] = [icon, titleLabel]
         if fields.count <= 1, let field = fields.first {
             topItems.append(prototypeToken(field.1, editable: true))
             topItems.append(prototypeToken(field.0))
