@@ -3,4 +3,4 @@ BUILD ERRORS: 1 unique
 == Missing symbols (count) ==
 
 == First errors ==
-catroid/src/main/java/org/catrobat/catroid/content/actions/BroadcastAction.swift:4:12: error: invalid redeclaration of 'BroadcastAction'
+catroid/src/main/java/org/catrobat/catroid/content/ActionFactory.swift:21:16: error: value of type 'BroadcastAction' has no member 'setWait'
