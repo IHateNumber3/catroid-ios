@@ -41,7 +41,7 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         view.backgroundColor = UIColor(red: 0.12, green: 0.14, blue: 0.18, alpha: 1)
         navigationItem.rightBarButtonItem = UIBarButtonItem(title: "Готово", style: .done, target: self, action: #selector(done))
         if isRoot {
-            navigationItem.leftBarButtonItem = UIBarButtonItem(title: "Запуск", style: .plain, target: self, action: #selector(showEventInfo))
+            navigationItem.leftBarButtonItem = UIBarButtonItem(title: "Переменные", style: .plain, target: self, action: #selector(manageVariables))
         }
         scrollView.translatesAutoresizingMaskIntoConstraints = false
         scrollView.alwaysBounceVertical = true
@@ -85,10 +85,32 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         navigationController?.popViewController(animated: true)
     }
 
-    @objc private func showEventInfo() {
-        let event = script is StartScript ? "Когда программа запускается" : "Событие запуска скрипта"
-        let alert = UIAlertController(title: event, message: "Блоки выполняются сверху вниз. Вложенные блоки принадлежат своему циклу или условию.", preferredStyle: .alert)
-        alert.addAction(UIAlertAction(title: "Понятно", style: .default))
+    @objc private func manageVariables() {
+        let names = sprite.userVariables.map { $0.name }.joined(separator: ", ")
+        let alert = UIAlertController(title: "Переменные объекта", message: names.isEmpty ? "Переменных пока нет." : names, preferredStyle: .actionSheet)
+        alert.addAction(UIAlertAction(title: "＋ Создать переменную", style: .default) { [weak self] _ in self?.createVariable() })
+        for variable in sprite.userVariables {
+            alert.addAction(UIAlertAction(title: "Удалить: " + variable.name, style: .destructive) { [weak self] _ in
+                guard let self else { return }
+                self.sprite.userVariables.removeAll { $0 === variable }
+                self.saveProject()
+            })
+        }
+        alert.addAction(UIAlertAction(title: "Закрыть", style: .cancel))
+        if let pop = alert.popoverPresentationController { pop.barButtonItem = navigationItem.leftBarButtonItem }
+        present(alert, animated: true)
+    }
+
+    private func createVariable() {
+        let alert = UIAlertController(title: "Новая переменная", message: "Имя будет доступно в формулах этого объекта.", preferredStyle: .alert)
+        alert.addTextField { $0.placeholder = "например, Счёт" }
+        alert.addAction(UIAlertAction(title: "Отмена", style: .cancel))
+        alert.addAction(UIAlertAction(title: "Создать", style: .default) { [weak self, weak alert] _ in
+            guard let self, let name = alert?.textFields?.first?.text?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty else { return }
+            guard !self.sprite.userVariables.contains(where: { $0.name == name }) else { return }
+            self.sprite.addUserVariable(UserVariable(name: name))
+            self.saveProject()
+        })
         present(alert, animated: true)
     }
 
