@@ -628,13 +628,15 @@ enum CatrobatBlockPalette {
             ("Изменить яркость на 10", { ChangeBrightnessByNBrick(10) }),
             ("Изменить цвет на 10", { ChangeColorByNBrick(10) }),
             ("Изменить прозрачность на 10", { ChangeTransparencyByNBrick(10) }),
-            ("Подумать «Хмм…»", { ThinkBubbleBrick("Хмм…") })
+            ("Подумать «Хмм…»", { ThinkBubbleBrick("Хмм…") }),
+            ("Подумать 2 секунды", { ThinkForBubbleBrick("Хмм…", 2) })
         ]),
         ("Перо", [
             ("Опустить перо", { PenDownBrick() }),
             ("Поднять перо", { PenUpBrick() }),
             ("Установить размер пера 2", { SetPenSizeBrick(2) }),
-            ("Очистить рисунок", { ClearBackgroundBrick() })
+            ("Очистить рисунок", { ClearBackgroundBrick() }),
+            ("Остановить вышивание", { StopRunningStitchBrick() })
         ]),
         ("Данные", [
             ("Задать переменную", { SetVariableBrick(0) }),
@@ -778,6 +780,15 @@ private final class NestedBrickStackViewController: UIViewController, UITableVie
         if brick is SetPenSizeBrick { return "Размер пера" }
         if brick is SpeakBrick { return "Сказать" }
         if brick is SpeakAndWaitBrick { return "Сказать и ждать" }
+        if brick is ThinkForBubbleBrick { return "Подумать и ждать" }
+        if brick is ThinkBubbleBrick { return "Подумать" }
+        if brick is StopRunningStitchBrick { return "Остановить вышивание" }
+        if brick is PlaySoundBrick { return "Воспроизвести звук" }
+        if brick is StopAllSoundsBrick { return "Остановить все звуки" }
+        if brick is ResetTimerBrick { return "Сбросить таймер" }
+        if brick is VibrationBrick { return "Вибрировать" }
+        if brick is StampBrick { return "Оставить отпечаток" }
+        if brick is ClearBackgroundBrick { return "Очистить рисунок" }
         return String(describing: type(of: brick)).replacingOccurrences(of: "Brick", with: "")
     }
 
@@ -805,17 +816,31 @@ private final class NestedBrickStackViewController: UIViewController, UITableVie
     private func editFormula(_ brick: FormulaBrick) {
         let field = brick.defaultBrickField
         let current = brick.formulaWithBrickField(field)?.root?.getValue() ?? "0"
-        let isSpeech = brick is SpeakBrick || brick is SpeakAndWaitBrick
-        let alert = UIAlertController(title: title(for: brick), message: isSpeech ? "Текст для озвучивания" : "Значение формулы", preferredStyle: .alert)
-        alert.addTextField { field in
-            field.keyboardType = isSpeech ? .default : .decimalPad
-            field.text = current
+        let isSpeech = brick is SpeakBrick || brick is SpeakAndWaitBrick || brick is ThinkForBubbleBrick
+        let isTimedThought = brick is ThinkForBubbleBrick
+        let alert = UIAlertController(title: title(for: brick), message: isSpeech ? "Текст для реплики" : "Значение формулы", preferredStyle: .alert)
+        alert.addTextField { textField in
+            textField.keyboardType = isSpeech ? .default : .decimalPad
+            textField.placeholder = isSpeech ? "Текст" : "Значение"
+            textField.text = current
+        }
+        if let thought = brick as? ThinkForBubbleBrick {
+            alert.addTextField { textField in
+                textField.keyboardType = .decimalPad
+                textField.placeholder = "Длительность в секундах"
+                textField.text = thought.formulaWithBrickField(.durationInSeconds)?.root?.getValue() ?? "2"
+            }
         }
         alert.addAction(UIAlertAction(title: "Отмена", style: .cancel))
         alert.addAction(UIAlertAction(title: "Сохранить", style: .default) { [weak self, weak alert] _ in
             guard let self, let raw = alert?.textFields?.first?.text else { return }
             if isSpeech {
                 brick.setFormulaWithBrickField(field, Formula(raw))
+                if isTimedThought, let thought = brick as? ThinkForBubbleBrick,
+                   let durationRaw = alert?.textFields?.dropFirst().first?.text,
+                   let duration = Double(durationRaw.replacingOccurrences(of: ",", with: ".")) {
+                    thought.setFormulaWithBrickField(.durationInSeconds, Formula(duration))
+                }
             } else {
                 guard let value = Double(raw.replacingOccurrences(of: ",", with: ".")) else { return }
                 brick.setFormulaWithBrickField(field, Formula(value))
