@@ -1,6 +1,7 @@
-BUILD ERRORS: 1 unique
+BUILD ERRORS: 2 unique
 
 == Missing symbols (count) ==
 
 == First errors ==
+catroid/src/main/java/org/catrobat/catroid/ui/SpriteViewController.swift:514:86: error: value of type 'ScriptEditorViewController' has no member 'changed'
 catroid/src/main/java/org/catrobat/catroid/ui/SpriteViewController.swift:811:86: error: value of type 'NestedBrickStackViewController' has no member 'persist'
