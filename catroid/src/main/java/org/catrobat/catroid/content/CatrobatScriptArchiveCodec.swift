@@ -322,6 +322,22 @@ public enum CatrobatScriptArchiveCodec {
                 CatrobatXMLNode(name: "deviceValueKey", text: variable.deviceValueKey.uuidString)
             ]))
         }
+        if let parameterized = brick as? ParameterizedBrick, !parameterized.userLists.isEmpty {
+            node.setChild(CatrobatXMLNode(name: "userLists", children: parameterized.userLists.map { list in
+                CatrobatXMLNode(name: "userList", children: [
+                    CatrobatXMLNode(name: "name", text: list.name),
+                    CatrobatXMLNode(name: "initialIndex", text: String(list.initialIndex)),
+                    CatrobatXMLNode(name: "deviceListKey", text: list.deviceListKey.uuidString)
+                ])
+            }))
+        }
+        if let parameterizedEnd = brick as? ParameterizedEndBrick, let list = parameterizedEnd.userList {
+            node.setChild(CatrobatXMLNode(name: "userList", children: [
+                CatrobatXMLNode(name: "name", text: list.name),
+                CatrobatXMLNode(name: "initialIndex", text: String(list.initialIndex)),
+                CatrobatXMLNode(name: "deviceListKey", text: list.deviceListKey.uuidString)
+            ]))
+        }
         if let userBrick = brick as? UserDefinedBrick {
             let oldData = node[child: "userDefinedBrickDataList"]
             var dataNodes = userBrick.userDefinedBrickDataList.map { item -> CatrobatXMLNode in
@@ -545,6 +561,23 @@ public enum CatrobatScriptArchiveCodec {
                     ?? project?.userVariables.first(where: { $0.name == name })
                     ?? project?.multiplayerVariables.first(where: { $0.name == name })
             }
+        }
+        if let parameterized = brick as? ParameterizedBrick,
+           let listNode = node[child: "userLists"] {
+            let names = listNode.children.compactMap { child -> String? in
+                child[child: "name"]?.text ?? (child.name == "userList" ? child.text : nil)
+            }
+            let projectLists = ProjectManager.shared.currentProject?.userLists ?? []
+            parameterized.userLists = names.compactMap { name in
+                sprite?.userLists.first(where: { $0.name == name })
+                    ?? projectLists.first(where: { $0.name == name })
+            }
+        }
+        if let parameterizedEnd = brick as? ParameterizedEndBrick,
+           let name = node[child: "userList"]?[child: "name"]?.text {
+            let projectLists = ProjectManager.shared.currentProject?.userLists ?? []
+            parameterizedEnd.userList = sprite?.userLists.first(where: { $0.name == name })
+                ?? projectLists.first(where: { $0.name == name })
         }
         if let broadcastBrick = brick as? BroadcastBrick {
             broadcastBrick.broadcastMessage = node[child: "broadcastMessage"]?.text
