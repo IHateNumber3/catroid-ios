@@ -127,23 +127,35 @@ public final class SceneEditorViewController: UIViewController {
 }
 
 private final class SceneObjectPreviewCell: UITableViewCell {
+    private let previewFrame = UIView()
     private let preview = UIImageView()
     private let nameLabel = UILabel()
     private let subtitleLabel = UILabel()
 
     override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
         super.init(style: style, reuseIdentifier: reuseIdentifier)
+        previewFrame.translatesAutoresizingMaskIntoConstraints = false
+        previewFrame.layer.cornerRadius = 10
+        previewFrame.layer.shadowColor = UIColor.black.cgColor
+        previewFrame.layer.shadowOpacity = 0.22
+        previewFrame.layer.shadowRadius = 5
+        previewFrame.layer.shadowOffset = CGSize(width: 0, height: 3)
+        previewFrame.layer.borderWidth = 1
+        previewFrame.layer.borderColor = UIColor.black.cgColor
+        previewFrame.clipsToBounds = false
+
         preview.translatesAutoresizingMaskIntoConstraints = false
         preview.contentMode = .scaleAspectFill
         preview.backgroundColor = .white
-        preview.layer.cornerRadius = 10
-        preview.layer.borderWidth = 1
-        preview.layer.borderColor = UIColor.black.cgColor
-        preview.layer.shadowColor = UIColor.black.cgColor
-        preview.layer.shadowOpacity = 0.22
-        preview.layer.shadowRadius = 5
-        preview.layer.shadowOffset = CGSize(width: 0, height: 3)
+        preview.layer.cornerRadius = 9
         preview.clipsToBounds = true
+        previewFrame.addSubview(preview)
+        NSLayoutConstraint.activate([
+            preview.leadingAnchor.constraint(equalTo: previewFrame.leadingAnchor),
+            preview.trailingAnchor.constraint(equalTo: previewFrame.trailingAnchor),
+            preview.topAnchor.constraint(equalTo: previewFrame.topAnchor),
+            preview.bottomAnchor.constraint(equalTo: previewFrame.bottomAnchor)
+        ])
 
         nameLabel.font = .systemFont(ofSize: 17, weight: .regular)
         nameLabel.textColor = CatroidMaterial3.onSurface
@@ -156,14 +168,14 @@ private final class SceneObjectPreviewCell: UITableViewCell {
         labels.alignment = .leading
         labels.spacing = 3
         labels.translatesAutoresizingMaskIntoConstraints = false
-        contentView.addSubview(preview)
+        contentView.addSubview(previewFrame)
         contentView.addSubview(labels)
         NSLayoutConstraint.activate([
-            preview.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 40),
-            preview.centerYAnchor.constraint(equalTo: contentView.centerYAnchor),
-            preview.widthAnchor.constraint(equalToConstant: 72),
-            preview.heightAnchor.constraint(equalToConstant: 65),
-            labels.leadingAnchor.constraint(equalTo: preview.trailingAnchor, constant: 12),
+            previewFrame.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 40),
+            previewFrame.centerYAnchor.constraint(equalTo: contentView.centerYAnchor),
+            previewFrame.widthAnchor.constraint(equalToConstant: 72),
+            previewFrame.heightAnchor.constraint(equalToConstant: 65),
+            labels.leadingAnchor.constraint(equalTo: previewFrame.trailingAnchor, constant: 12),
             labels.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -44),
             labels.centerYAnchor.constraint(equalTo: contentView.centerYAnchor),
             subtitleLabel.widthAnchor.constraint(lessThanOrEqualTo: labels.widthAnchor)
@@ -198,7 +210,19 @@ extension SceneEditorViewController: UITableViewDataSource, UITableViewDelegate 
         let image = sprite.lookList.first.flatMap { UIImage(contentsOfFile: $0.file.path) }
         cell.configure(name: sprite.name, subtitle: "\(sprite.scriptList.count) скриптов  ·  \(sprite.lookList.count) образов  ·  \(sprite.soundList.count) звуков", image: image, isBackground: indexPath.section == 0)
         CatroidMaterial3.styleCell(cell)
-        cell.accessoryType = .disclosureIndicator
+        let overflow = UIButton(type: .system)
+        overflow.setImage(PocketCodeAndroidAssets.overflowIcon(tint: CatroidMaterial3.onSurfaceVariant), for: .normal)
+        overflow.frame = CGRect(x: 0, y: 0, width: 40, height: 48)
+        overflow.menu = UIMenu(children: [
+            UIAction(title: "Открыть") { [weak self] _ in self?.open(sprite) },
+            UIAction(title: "Удалить объект", attributes: .destructive) { [weak self] _ in
+                guard let self, self.scene.spriteList.firstIndex(where: { $0 === sprite }) ?? 0 > 0 else { return }
+                _ = self.scene.removeSprite(sprite)
+                self.save()
+            }
+        ])
+        overflow.showsMenuAsPrimaryAction = true
+        cell.accessoryView = overflow
         cell.selectionStyle = .default
         return cell
     }
