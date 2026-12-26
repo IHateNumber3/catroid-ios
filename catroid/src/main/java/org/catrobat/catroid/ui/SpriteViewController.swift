@@ -927,6 +927,7 @@ enum CatrobatBlockPalette {
                 let typeName = String(describing: type(of: sample))
                 guard seenTypes.insert(typeName).inserted else { continue }
                 let category = androidCategory(for: sample, legacyGroup: legacyGroup)
+                guard !category.isEmpty else { continue }
                 grouped[category, default: []].append(item)
             }
         }
@@ -952,10 +953,9 @@ enum CatrobatBlockPalette {
         if typeName.contains("Embroidery") || typeName.contains("Stitch") || typeName.contains("SewUp") {
             return "Вышивка"
         }
+        if typeName.contains("Laser") || typeName.contains("Engrave") ||
+            typeName.contains("StartCut") || typeName.contains("StopCut") { return "" }
         if typeName.contains("Plot") { return "Плоттер" }
-        if typeName.contains("Laser") || typeName.contains("Engrave") || typeName.contains("Cut") {
-            return "Лазерный резак"
-        }
         if typeName.contains("Assert") { return "Тестирование" }
         if typeName.contains("Parameterized") || typeName.contains("UserDefined") ||
             typeName.contains("ReportBrick") || typeName.contains("SetTextBrick") || typeName.contains("NoteBrick") {
