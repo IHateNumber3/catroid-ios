@@ -10,6 +10,6 @@ public final class WhenTouchDownScript: Script {
     }
 
     public override func createEventId(for sprite: Sprite) -> EventId? {
-        return EventId(EventId.tapBackground)
+        return EventId(EventId.tap)
     }
 }
