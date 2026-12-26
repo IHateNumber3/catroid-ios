@@ -1,47 +1,5 @@
-BUILD ERRORS: 37 unique
+BUILD ERRORS: 0 unique
 
 == Missing symbols (count) ==
-   6  view
-   3  present
-   2  navigationItem
-   1  BaseViewController
-   1  title
 
 == First errors ==
-catroid/src/main/java/org/catrobat/catroid/stage/SpeechRecognitionHolder.swift:26:60: error: 'StageViewController' is ambiguous for type lookup in this context
-catroid/src/main/java/org/catrobat/catroid/stage/SpeechRecognitionHolderFactory.swift:37:53: error: 'StageViewController' is ambiguous for type lookup in this context
-catroid/src/main/java/org/catrobat/catroid/stage/SpeechRecognitionHolderInterface.swift:13:30: error: 'StageViewController' is ambiguous for type lookup in this context
-catroid/src/main/java/org/catrobat/catroid/ui/SpriteViewController.swift:12:26: error: method does not override any method from its superclass
-catroid/src/main/java/org/catrobat/catroid/ui/SpriteViewController.swift:3:42: error: cannot find type 'BaseViewController' in scope
-catroid/src/main/java/org/catrobat/catroid/ui/SpriteViewController.swift:49:1: error: cannot declare conformance to 'NSObjectProtocol' in Swift; 'SpriteViewController' should inherit 'NSObject' instead
-catroid/src/main/java/org/catrobat/catroid/ui/SpriteViewController.swift:10:57: error: 'super' cannot be used in class 'SpriteViewController' because it has no superclass
-catroid/src/main/java/org/catrobat/catroid/ui/SpriteViewController.swift:10:77: error: 'nil' requires a contextual type
-catroid/src/main/java/org/catrobat/catroid/ui/SpriteViewController.swift:10:90: error: 'nil' requires a contextual type
-catroid/src/main/java/org/catrobat/catroid/ui/SpriteViewController.swift:13:9: error: 'super' cannot be used in class 'SpriteViewController' because it has no superclass
-catroid/src/main/java/org/catrobat/catroid/ui/SpriteViewController.swift:14:9: error: cannot find 'view' in scope
-catroid/src/main/java/org/catrobat/catroid/ui/SpriteViewController.swift:15:9: error: cannot find 'title' in scope
-catroid/src/main/java/org/catrobat/catroid/ui/SpriteViewController.swift:16:9: error: cannot find 'navigationItem' in scope
-catroid/src/main/java/org/catrobat/catroid/ui/SpriteViewController.swift:19:9: error: cannot find 'view' in scope
-catroid/src/main/java/org/catrobat/catroid/ui/SpriteViewController.swift:21:53: error: cannot find 'view' in scope
-catroid/src/main/java/org/catrobat/catroid/ui/SpriteViewController.swift:22:57: error: cannot find 'view' in scope
-catroid/src/main/java/org/catrobat/catroid/ui/SpriteViewController.swift:23:58: error: cannot find 'view' in scope
-catroid/src/main/java/org/catrobat/catroid/ui/SpriteViewController.swift:24:56: error: cannot find 'view' in scope
-catroid/src/main/java/org/catrobat/catroid/ui/SpriteViewController.swift:38:80: error: cannot find 'navigationItem' in scope
-catroid/src/main/java/org/catrobat/catroid/ui/SpriteViewController.swift:39:9: error: cannot find 'present' in scope
-catroid/src/main/java/org/catrobat/catroid/ui/SpriteViewController.swift:44:77: error: cannot find 'present' in scope
-catroid/src/main/java/org/catrobat/catroid/ui/SpriteViewController.swift:75:9: error: cannot find 'present' in scope
-catroid/src/main/java/org/catrobat/catroid/stage/StageActivity.swift:121:34: error: 'StageViewController' is ambiguous for type lookup in this context
-catroid/src/main/java/org/catrobat/catroid/stage/StageActivity.swift:23:41: error: 'StageViewController' is ambiguous for type lookup in this context
-catroid/src/main/java/org/catrobat/catroid/stage/StageActivity.swift:4:14: error: invalid redeclaration of 'StageViewController'
-catroid/src/main/java/org/catrobat/catroid/stage/StageActivity.swift:13:34: error: trailing closure passed to parameter of type 'DispatchWorkItem' that does not accept a closure
-catroid/src/main/java/org/catrobat/catroid/stage/StageActivity.swift:41:39: error: type 'StageViewController' has no member 'tag'
-catroid/src/main/java/org/catrobat/catroid/stage/StageActivity.swift:97:39: error: type 'StageViewController' has no member 'tag'
-catroid/src/main/java/org/catrobat/catroid/stage/StageActivity.swift:116:39: error: type 'StageViewController' has no member 'tag'
-catroid/src/main/java/org/catrobat/catroid/stage/StageLifeCycleController.swift:14:61: error: 'StageViewController' is ambiguous for type lookup in this context
-catroid/src/main/java/org/catrobat/catroid/stage/StageLifeCycleController.swift:49:60: error: 'StageViewController' is ambiguous for type lookup in this context
-catroid/src/main/java/org/catrobat/catroid/stage/StageLifeCycleController.swift:62:61: error: 'StageViewController' is ambiguous for type lookup in this context
-catroid/src/main/java/org/catrobat/catroid/stage/StageLifeCycleController.swift:72:62: error: 'StageViewController' is ambiguous for type lookup in this context
-catroid/src/main/java/org/catrobat/catroid/stage/StageResourceHolder.swift:10:46: error: 'StageViewController' is ambiguous for type lookup in this context
-catroid/src/main/java/org/catrobat/catroid/stage/StageResourceHolder.swift:14:38: error: 'StageViewController' is ambiguous for type lookup in this context
-catroid/src/main/java/org/catrobat/catroid/stage/StageResourceHolder.swift:100:81: error: 'nil' requires a contextual type
-catroid/src/main/java/org/catrobat/catroid/ui/StageViewController.swift:5:41: error: 'StageViewController' is ambiguous for type lookup in this context
