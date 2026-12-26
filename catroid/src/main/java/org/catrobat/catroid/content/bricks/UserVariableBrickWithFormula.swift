@@ -1,7 +1,11 @@
 import Foundation
 
 /// Formula brick whose target is a selectable object-, project-, or multiplayer variable.
-open class UserVariableBrickWithFormula: FormulaBrick {
+public protocol UserVariableSelectableBrick: AnyObject {
+    var userVariable: UserVariable? { get set }
+}
+
+open class UserVariableBrickWithFormula: FormulaBrick, UserVariableSelectableBrick {
     public var userVariable: UserVariable?
 
     public func getUserVariable() -> UserVariable? { userVariable }
