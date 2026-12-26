@@ -435,6 +435,8 @@ public final class ScriptEditorViewController: UIViewController {
         if brick is SetPenSizeBrick { return "Размер пера" }
         if brick is PlaySoundBrick { return "Воспроизвести звук" }
         if brick is StopAllSoundsBrick { return "Остановить все звуки" }
+        if brick is PlaySoundBrick { return "Воспроизвести звук" }
+        if brick is StopAllSoundsBrick { return "Остановить все звуки" }
         if brick is SpeakBrick { return "Сказать" }
         if brick is SpeakAndWaitBrick { return "Сказать и ждать" }
         if brick is ForeverBrick { return "Всегда" }
