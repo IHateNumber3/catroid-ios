@@ -624,10 +624,18 @@ enum CatrobatBlockPalette {
         ]),
         ("Данные", [
             ("Задать переменную", { SetVariableBrick(0) }),
-            ("Изменить переменную на", { ChangeVariableBrick(1) })
+            ("Изменить переменную на", { ChangeVariableBrick(1) }),
+            ("Добавить элемент в список", { AddItemToUserListBrick("Элемент") }),
+            ("Удалить элемент списка №", { DeleteItemOfUserListBrick(1) }),
+            ("Очистить список", { ClearUserListBrick() }),
+            ("Вставить элемент в список", { InsertItemIntoUserListBrick("Элемент", 1) }),
+            ("Заменить элемент списка", { ReplaceItemInUserListBrick("Элемент", 1) })
         ]),
         ("Устройство", [
             ("Считать переменную с устройства", { ReadVariableFromDeviceBrick() }),
+            ("Записать переменную на устройство", { WriteVariableOnDeviceBrick() }),
+            ("Считать список с устройства", { ReadListFromDeviceBrick() }),
+            ("Записать список на устройство", { WriteListOnDeviceBrick() }),
             ("Сбросить таймер", { ResetTimerBrick() }),
             ("Вибрировать", { VibrationBrick(1) })
         ]),
