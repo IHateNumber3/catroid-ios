@@ -12,7 +12,7 @@ public class SettingsViewController: UIViewController {
     public override func viewDidLoad() {
         super.viewDidLoad()
         
-        view.backgroundColor = .systemBackground
+        CatroidMaterial3.apply(to: self, title: "Настройки")
         title = "Настройки" // Эквивалент R.string.preference_title
         
         setupNavigationBar()
@@ -38,6 +38,7 @@ public class SettingsViewController: UIViewController {
         tableView.delegate = self
         tableView.dataSource = self
         
+        CatroidMaterial3.style(tableView)
         view.addSubview(tableView)
         
         NSLayoutConstraint.activate([
@@ -90,6 +91,7 @@ extension SettingsViewController: UITableViewDelegate, UITableViewDataSource {
             cell.textLabel?.text = ""
         }
         
+        CatroidMaterial3.styleCell(cell)
         cell.accessoryType = .disclosureIndicator
         return cell
     }
