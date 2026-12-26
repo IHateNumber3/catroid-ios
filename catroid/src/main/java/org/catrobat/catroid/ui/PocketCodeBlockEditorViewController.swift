@@ -538,21 +538,9 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         case "CameraBrick", "ChooseCameraBrick":
             addArchiveChoiceRow(brick, key: "camera", title: "Камера", defaultValue: "back",
                                 choices: [("back", "Задняя камера"), ("front", "Передняя камера")], to: &rows)
-        case "GoToBrick", "PointToBrick":
-            if type == "GoToBrick" {
-                addArchiveChoiceRow(brick, key: "spinnerSelection", title: "Куда перейти", defaultValue: "82",
-                                    choices: [("80", "К месту касания"), ("81", "В случайное место"), ("82", "К другому объекту")], to: &rows)
-            }
-            rows.append(AndroidBrickSettingRow(
-                title: "Объект назначения",
-                value: { [weak self] in
-                    guard let self else { return "Нет других объектов" }
-                    let stored = brick.catrobatXMLArchive?[child: "destinationSprite"]?.text ?? ""
-                    let candidates = self.scene.spriteList.dropFirst().filter { $0 !== self.sprite }
-                    return candidates.first(where: { $0.name == stored })?.name ?? candidates.first?.name ?? "Нет других объектов"
-                },
-                action: { [weak self] presenter in self?.presentAndroidTargetSpritePicker(for: brick, from: presenter) }
-            ))
+        case "GoToBrick":
+            addArchiveChoiceRow(brick, key: "spinnerSelection", title: "Куда перейти", defaultValue: "82",
+                                choices: [("80", "К месту касания"), ("81", "В случайное место"), ("82", "К другому объекту")], to: &rows)
         case "SceneStartBrick", "SceneTransitionBrick":
             let scenes = ProjectManager.shared.currentProject?.sceneList.map { $0.name } ?? []
             addArchiveChoiceRow(brick, key: "sceneName", title: "Сцена", defaultValue: scenes.first ?? "",
@@ -680,25 +668,6 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         presenter.present(sheet, animated: true)
     }
 
-    private func presentAndroidTargetSpritePicker(for brick: AndroidCompatibleBrick, from presenter: UIViewController) {
-        let targets = scene.spriteList.dropFirst().filter { $0 !== sprite }
-        let sheet = UIAlertController(title: "Объект назначения", message: nil, preferredStyle: .actionSheet)
-        for target in targets {
-            sheet.addAction(UIAlertAction(title: target.name, style: .default) { [weak self] _ in
-                guard let self else { return }
-                if brick.catrobatXMLArchive == nil { brick.catrobatXMLArchive = CatrobatXMLNode(name: "brick") }
-                brick.catrobatXMLArchive?.setText(target.name, forChild: "destinationSprite")
-                self.saveProject()
-                self.rebuild()
-            })
-        }
-        sheet.addAction(UIAlertAction(title: "Отмена", style: .cancel))
-        if let pop = sheet.popoverPresentationController {
-            pop.sourceView = presenter.view
-            pop.sourceRect = CGRect(x: presenter.view.bounds.midX, y: presenter.view.bounds.midY, width: 1, height: 1)
-        }
-        presenter.present(sheet, animated: true)
-    }
 
     private func editFormulaFields(_ brick: FormulaBrick) {
         let fields = formulaFields(for: brick)
@@ -935,7 +904,6 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         if !stored("tone").isEmpty { parts.append("Тон: " + stored("tone").replacingOccurrences(of: "TONE_", with: "")) }
         if !stored("eye").isEmpty { parts.append("Свет: " + stored("eye")) }
         if !stored("sceneName").isEmpty { parts.append("Сцена: " + stored("sceneName")) }
-        if !stored("destinationSprite").isEmpty { parts.append("Объект: " + stored("destinationSprite")) }
         if let alignment = Int(stored("alignment")) {
             let label = ["Слева", "По центру", "Справа"].indices.contains(alignment) ? ["Слева", "По центру", "Справа"][alignment] : stored("alignment")
             parts.append("Выравнивание: " + label)
