@@ -31,13 +31,12 @@ public final class FormulaExpressionEditorViewController: UIViewController {
 
     public override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = UIColor(red: 0.10, green: 0.12, blue: 0.16, alpha: 1)
+        CatroidMaterial3.apply(to: self, title: "Редактор формул")
         navigationItem.leftBarButtonItem = UIBarButtonItem(title: "Отмена", style: .plain, target: self, action: #selector(cancel))
         navigationItem.rightBarButtonItem = UIBarButtonItem(title: "Готово", style: .done, target: self, action: #selector(save))
         field.text = initialValue
-        field.borderStyle = .roundedRect
-        field.backgroundColor = .white
-        field.textColor = .black
+        field.borderStyle = .none
+        CatroidMaterial3.styleTextField(field)
         field.font = .monospacedSystemFont(ofSize: 20, weight: .medium)
         field.autocorrectionType = .no
         field.autocapitalizationType = .none
@@ -85,7 +84,7 @@ public final class FormulaExpressionEditorViewController: UIViewController {
         if values.isEmpty {
             let hint = UILabel()
             hint.text = "Создай переменную кнопкой «Переменные» в редакторе блоков."
-            hint.textColor = .white
+            hint.textColor = CatroidMaterial3.onSurfaceVariant
             hint.numberOfLines = 0
             keys.addArrangedSubview(hint)
             return
@@ -98,11 +97,14 @@ public final class FormulaExpressionEditorViewController: UIViewController {
             for value in values[offset..<min(offset + 4, values.count)] {
                 let button = UIButton(type: .system)
                 button.setTitle(value, for: .normal)
-                button.setTitleColor(.white, for: .normal)
+                button.setTitleColor(CatroidMaterial3.onSurface, for: .normal)
                 button.titleLabel?.font = .systemFont(ofSize: 15, weight: .semibold)
                 button.titleLabel?.adjustsFontSizeToFitWidth = true
-                button.backgroundColor = UIColor(red: 0.22, green: 0.27, blue: 0.35, alpha: 1)
-                button.layer.cornerRadius = 9
+                button.backgroundColor = CatroidMaterial3.surfaceContainerHigh
+                button.layer.cornerRadius = 14
+                button.layer.cornerCurve = .continuous
+                button.layer.borderWidth = 1
+                button.layer.borderColor = CatroidMaterial3.outline.withAlphaComponent(0.45).cgColor
                 button.heightAnchor.constraint(equalToConstant: 48).isActive = true
                 button.addAction(UIAction { [weak self] _ in self?.insert(value) }, for: .touchUpInside)
                 row.addArrangedSubview(button)
