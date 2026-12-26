@@ -860,6 +860,7 @@ private final class SpriteDrawingViewController: UIViewController {
         navigationItem.rightBarButtonItems = [
             UIBarButtonItem(title: "Сохранить", style: .done, target: self, action: #selector(saveDrawing)),
             UIBarButtonItem(title: "Цвет", image: nil, primaryAction: nil, menu: menu),
+            UIBarButtonItem(title: "Отменить", style: .plain, target: self, action: #selector(undoStroke)),
             UIBarButtonItem(title: "Очистить", style: .plain, target: self, action: #selector(clearCanvas))
         ]
         NSLayoutConstraint.activate([
@@ -870,6 +871,7 @@ private final class SpriteDrawingViewController: UIViewController {
         ])
     }
     @objc private func clearCanvas() { canvas.clear() }
+    @objc private func undoStroke() { canvas.undo() }
     @objc private func saveDrawing() {
         let renderer = UIGraphicsImageRenderer(bounds: canvas.bounds)
         let image = renderer.image { context in
@@ -912,6 +914,7 @@ private final class DrawingCanvasView: UIView {
         currentPath = nil
         setNeedsDisplay()
     }
+    func undo() { if !paths.isEmpty { paths.removeLast(); setNeedsDisplay() } }
     func clear() { paths.removeAll(); currentPath = nil; setNeedsDisplay() }
 }
 
