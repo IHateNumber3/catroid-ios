@@ -1,6 +1,5 @@
-BUILD ERRORS: 1 unique
+BUILD ERRORS: 0 unique
 
 == Missing symbols (count) ==
 
 == First errors ==
-catroid/src/main/java/org/catrobat/catroid/ui/CatrobatBlockPickerViewController.swift:102:91: error: cannot convert value of type '[Any]' to closure result type '(category: String, title: String, factory: () -> any Brick)'
