@@ -321,6 +321,9 @@ open class AndroidCompatibleBrick: UserVariableBrickWithFormula {
             sequence.addAction(factory.createAskSpeechAction(sprite, sequence, formula(.askSpeechQuestion), variable))
         case "PlayNoteForBeatsBrick":
             sequence.addAction(factory.createPlayNoteForBeatsAction(sprite, sequence, formula(.noteToPlay), formula(.beatsToPlayNote)))
+        case "PlayDrumForBeatsBrick":
+            let drumValue = Int(formula(.playDrum).getRoot().rawValue ?? "0") ?? 0
+            sequence.addAction(factory.createPlayDrumForBeatsAction(sprite, sequence, formula(.beatsToPlayNote), PickableDrum(drumValue)))
         case "SayBubbleBrick":
             sequence.addAction(factory.createThinkSayBubbleAction(sprite, sequence, AndroidStringProvider(), formula(.speak), 0))
         case "SayForBubbleBrick":
