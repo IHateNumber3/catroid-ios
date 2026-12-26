@@ -1,7 +1,5 @@
-BUILD ERRORS: 1 unique
+BUILD ERRORS: 0 unique
 
 == Missing symbols (count) ==
-   1  presentSoundPicker
 
 == First errors ==
-catroid/src/main/java/org/catrobat/catroid/ui/PocketCodeBlockEditorViewController.swift:209:13: error: cannot find 'presentSoundPicker' in scope
