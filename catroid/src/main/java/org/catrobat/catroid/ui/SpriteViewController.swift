@@ -706,6 +706,60 @@ enum CatrobatBlockPalette {
         ("Условия", [
             ("Если условие", { IfThenLogicBeginBrick(Formula(1)) }),
             ("Если / иначе", { IfLogicBeginBrick(Formula(1)) })
+        ]),
+        ("Дополнительные события", [
+            ("Когда получено сообщение", { BroadcastReceiverBrick() }),
+            ("Когда условие истинно", { WhenConditionBrick() }),
+            ("Когда нажата кнопка геймпада", { WhenGamepadButtonBrick() }),
+            ("Когда обнаружен NFC", { WhenNfcBrick() }),
+            ("Когда изменился вывод Raspberry Pi", { WhenRaspiPinChangedBrick() }),
+            ("Событие", { WhenBrick() })
+        ]),
+        ("Роботы и устройства", [
+            ("Arduino: цифровой вывод", { ArduinoSendDigitalValueBrick() }),
+            ("Raspberry Pi: PWM", { RaspiPwmBrick() }),
+            ("Raspberry Pi: цифровой вывод", { RaspiSendDigitalValueBrick() }),
+            ("LEGO EV3: повернуть мотор на угол", { LegoEv3MotorTurnAngleBrick() }),
+            ("LEGO EV3: воспроизвести тон", { LegoEv3PlayToneBrick() }),
+            ("LEGO NXT: воспроизвести тон", { LegoNxtPlayToneBrick() }),
+            ("Условие Phiro", { PhiroIfLogicBeginBrick() }),
+            ("Условие Raspberry Pi", { RaspiIfLogicBeginBrick() }),
+            ("Дрон: аварийная остановка", { DroneEmergencyBrick() }),
+            ("Дрон: переворот", { DroneFlipBrick() }),
+            ("Дрон: движение назад", { DroneMoveBackwardBrick() }),
+            ("Дрон: движение вниз", { DroneMoveDownBrick() }),
+            ("Дрон: движение вперёд", { DroneMoveForwardBrick() }),
+            ("Дрон: движение влево", { DroneMoveLeftBrick() }),
+            ("Дрон: движение вправо", { DroneMoveRightBrick() }),
+            ("Дрон: движение вверх", { DroneMoveUpBrick() }),
+            ("Дрон: анимация LED", { DronePlayLedAnimationBrick() }),
+            ("Дрон: переключить камеру", { DroneSwitchCameraBrick() }),
+            ("Дрон: взлёт / посадка", { DroneTakeOffLandBrick() }),
+            ("Дрон: поворот влево", { DroneTurnLeftBrick() }),
+            ("Дрон: поворот вправо", { DroneTurnRightBrick() }),
+            ("Jumping Sumo: высокий прыжок", { JumpingSumoJumpHighBrick() }),
+            ("Jumping Sumo: длинный прыжок", { JumpingSumoJumpLongBrick() }),
+            ("Jumping Sumo: движение назад", { JumpingSumoMoveBackwardBrick() }),
+            ("Jumping Sumo: движение вперёд", { JumpingSumoMoveForwardBrick() }),
+            ("Jumping Sumo: без звука", { JumpingSumoNoSoundBrick() }),
+            ("Jumping Sumo: поворот влево", { JumpingSumoRotateLeftBrick() }),
+            ("Jumping Sumo: поворот вправо", { JumpingSumoRotateRightBrick() }),
+            ("Jumping Sumo: снимок", { JumpingSumoTakingPictureBrick() }),
+            ("Jumping Sumo: повернуть", { JumpingSumoTurnBrick() })
+        ]),
+        ("Вышивка", [
+            ("Стежок", { StitchBrick() }),
+            ("Тройной стежок", { TripleStitchBrick() }),
+            ("Зигзагообразный стежок", { ZigZagStitchBrick() })
+        ]),
+        ("Данные и пользовательские блоки", [
+            ("Проверить равенство", { AssertEqualsBrick() }),
+            ("Выбрать список", { ListSelectorBrick() }),
+            ("Отчёт", { ReportBrick() }),
+            ("Установить текст", { SetTextBrick() }),
+            ("Нота", { NoteBrick() }),
+            ("Пользовательский блок", { UserDefinedBrick() }),
+            ("Получатель пользовательского блока", { UserDefinedReceiverBrick() })
         ])
     ]
 }
