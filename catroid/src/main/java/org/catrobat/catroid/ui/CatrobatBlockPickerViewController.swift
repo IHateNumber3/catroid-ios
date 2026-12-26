@@ -320,11 +320,21 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
 
         if fields.count > 1 || (selectionToken != nil && !fields.isEmpty) {
             var parameterItems: [UIView] = []
+            let isVariableRange = fields.contains(where: { $0.0 == "от" }) &&
+                fields.contains(where: { $0.0 == "до" })
             for (label, value) in fields {
-                parameterItems.append(prototypeToken(value, editable: true))
-                parameterItems.append(prototypeToken(label))
+                if isVariableRange {
+                    parameterItems.append(prototypeToken(label))
+                    parameterItems.append(prototypeToken(value, editable: true))
+                } else {
+                    parameterItems.append(prototypeToken(value, editable: true))
+                    parameterItems.append(prototypeToken(label))
+                }
             }
-            if let selectionToken { parameterItems.append(selectionToken) }
+            if let selectionToken {
+                if isVariableRange { parameterItems.append(prototypeToken("в")) }
+                parameterItems.append(selectionToken)
+            }
             root.addArrangedSubview(prototypeRow(parameterItems))
         }
 
