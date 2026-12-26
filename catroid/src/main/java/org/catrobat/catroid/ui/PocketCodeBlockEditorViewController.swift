@@ -729,6 +729,9 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         } else if typeName.contains("Broadcast") || typeName.contains("SceneStart") ||
                     typeName.contains("SceneTransition") || typeName.contains("When") {
             category = "События"
+        } else if typeName.contains("StopScript") || typeName.contains("ForVariableFromTo") ||
+                    typeName.contains("ForItemInUserList") {
+            category = "Управление"
         } else if typeName.contains("Variable") || typeName.contains("UserList") ||
                     typeName.contains("CSV") || typeName.contains("Parameterized") ||
                     typeName.contains("Assert") || typeName.contains("ReadVariableFromFile") ||
@@ -754,9 +757,7 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         } else if brick is ForeverBrick || brick is RepeatBrick || brick is RepeatUntilBrick ||
                     brick is WaitBrick || brick is WaitUntilBrick || brick is ResetTimerBrick ||
                     brick is FinishStageBrick || brick is ExitStageBrick ||
-                    brick is IfLogicBeginBrick || brick is IfThenLogicBeginBrick ||
-                    typeName.contains("StopScript") || typeName.contains("ForVariableFromTo") ||
-                    typeName.contains("ForItemInUserList") {
+                    brick is IfLogicBeginBrick || brick is IfThenLogicBeginBrick {
             category = "Управление"
         } else if typeName.contains("Gravity") || typeName.contains("Velocity") ||
                     typeName.contains("Physics") || typeName.contains("Bounce") ||
