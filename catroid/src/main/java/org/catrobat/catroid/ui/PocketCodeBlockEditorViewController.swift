@@ -273,16 +273,16 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
     private func editFormula(_ brick: FormulaBrick) {
         let field = brick.defaultBrickField
         let current = brick.formulaWithBrickField(field)?.root?.getValue() ?? "0"
-        let isSpeech = brick is SpeakBrick || brick is SpeakAndWaitBrick
-        let alert = UIAlertController(title: title(for: brick), message: isSpeech ? "Текст блока" : "Значение блока", preferredStyle: .alert)
+        let isTextFormula = brick is SpeakBrick || brick is SpeakAndWaitBrick || brick is ThinkBubbleBrick
+        let alert = UIAlertController(title: title(for: brick), message: isTextFormula ? "Текст блока" : "Значение блока", preferredStyle: .alert)
         alert.addTextField { input in
             input.text = current
-            input.keyboardType = isSpeech ? .default : .decimalPad
+            input.keyboardType = isTextFormula ? .default : .decimalPad
         }
         alert.addAction(UIAlertAction(title: "Отмена", style: .cancel))
         alert.addAction(UIAlertAction(title: "Готово", style: .default) { [weak self, weak alert] _ in
             guard let self, let value = alert?.textFields?.first?.text else { return }
-            if isSpeech {
+            if isTextFormula {
                 brick.setFormulaWithBrickField(field, Formula(value))
             } else if let number = Double(value.replacingOccurrences(of: ",", with: ".")) {
                 brick.setFormulaWithBrickField(field, Formula(number))
@@ -335,6 +335,21 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         if brick is SetColorBrick { return "Установить цвет" }
         if brick is SetVolumeToBrick { return "Установить громкость" }
         if brick is ChangeVolumeByNBrick { return "Изменить громкость на" }
+        if brick is ChangeBrightnessByNBrick { return "Изменить яркость на" }
+        if brick is ChangeColorByNBrick { return "Изменить цвет на" }
+        if brick is ChangeTransparencyByNBrick { return "Изменить прозрачность на" }
+        if brick is ThinkBubbleBrick { return "Подумать" }
+        if brick is ClearBackgroundBrick { return "Очистить рисунок" }
+        if brick is WaitUntilBrick { return "Ждать до условия" }
+        if brick is ResetTimerBrick { return "Сбросить таймер" }
+        if brick is FinishStageBrick { return "Завершить сцену" }
+        if brick is ExitStageBrick { return "Выйти со сцены" }
+        if brick is SetBounceBrick { return "Установить отскок" }
+        if brick is SetMassBrick { return "Установить массу" }
+        if brick is SetFrictionBrick { return "Установить трение" }
+        if brick is SetTempoBrick { return "Установить темп" }
+        if brick is ChangeTempoByNBrick { return "Изменить темп на" }
+        if brick is PauseForBeatsBrick { return "Пауза на доли" }
         if brick is WaitBrick { return "Ждать" }
         if brick is ShowBrick { return "Показать" }
         if brick is HideBrick { return "Спрятать" }
@@ -376,7 +391,10 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         if brick is ShowBrick || brick is HideBrick || brick is SetSizeToBrick || brick is ChangeSizeByNBrick || brick is SetTransparencyBrick || brick is ComeToFrontBrick || brick is SetLookByIndexBrick || brick is StampBrick || brick is ClearGraphicEffectBrick || brick is SetBrightnessBrick || brick is SetColorBrick { return UIColor(red: 0.55, green: 0.34, blue: 0.76, alpha: 1) }
         if brick is WaitBrick { return UIColor(red: 0.93, green: 0.62, blue: 0.16, alpha: 1) }
         if brick is PenDownBrick || brick is PenUpBrick || brick is SetPenSizeBrick { return UIColor(red: 0.05, green: 0.57, blue: 0.58, alpha: 1) }
-        if brick is PlaySoundBrick || brick is StopAllSoundsBrick || brick is SpeakBrick || brick is SpeakAndWaitBrick || brick is SetVolumeToBrick || brick is ChangeVolumeByNBrick { return UIColor(red: 0.80, green: 0.30, blue: 0.45, alpha: 1) }
+        if brick is PlaySoundBrick || brick is StopAllSoundsBrick || brick is SpeakBrick || brick is SpeakAndWaitBrick || brick is SetVolumeToBrick || brick is ChangeVolumeByNBrick || brick is SetTempoBrick || brick is ChangeTempoByNBrick || brick is PauseForBeatsBrick || brick is ThinkBubbleBrick { return UIColor(red: 0.80, green: 0.30, blue: 0.45, alpha: 1) }
+        if brick is ClearBackgroundBrick { return UIColor(red: 0.05, green: 0.57, blue: 0.58, alpha: 1) }
+        if brick is SetBounceBrick || brick is SetMassBrick || brick is SetFrictionBrick { return UIColor(red: 0.22, green: 0.52, blue: 0.50, alpha: 1) }
+        if brick is WaitUntilBrick || brick is ResetTimerBrick || brick is FinishStageBrick || brick is ExitStageBrick { return UIColor(red: 0.94, green: 0.52, blue: 0.13, alpha: 1) }
         return UIColor(red: 0.34, green: 0.39, blue: 0.47, alpha: 1)
     }
 }
