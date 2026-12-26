@@ -26,6 +26,8 @@ public final class SceneEditorViewController: UIViewController {
         tableView.delegate = self
         CatroidMaterial3.style(tableView)
         tableView.backgroundColor = .clear
+        tableView.rowHeight = 116
+        tableView.separatorStyle = .none
         view.addSubview(stagePreview)
         view.addSubview(tableView)
 
@@ -124,6 +126,56 @@ public final class SceneEditorViewController: UIViewController {
     }
 }
 
+private final class SceneObjectPreviewCell: UITableViewCell {
+    private let preview = UIImageView()
+    private let nameLabel = UILabel()
+    private let subtitleLabel = UILabel()
+    private let typeLabel = UILabel()
+
+    override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
+        super.init(style: style, reuseIdentifier: reuseIdentifier)
+        preview.translatesAutoresizingMaskIntoConstraints = false
+        preview.contentMode = .scaleAspectFit
+        preview.backgroundColor = CatroidMaterial3.surfaceContainerHigh
+        preview.layer.cornerRadius = 15
+        preview.clipsToBounds = true
+        nameLabel.font = .systemFont(ofSize: 16, weight: .bold)
+        nameLabel.textColor = CatroidMaterial3.onSurface
+        subtitleLabel.font = .systemFont(ofSize: 12, weight: .medium)
+        subtitleLabel.textColor = CatroidMaterial3.onSurfaceVariant
+        typeLabel.font = .systemFont(ofSize: 10, weight: .bold)
+        typeLabel.textColor = CatroidMaterial3.primary
+        let labels = UIStackView(arrangedSubviews: [typeLabel, nameLabel, subtitleLabel])
+        labels.axis = .vertical
+        labels.alignment = .leading
+        labels.spacing = 5
+        labels.translatesAutoresizingMaskIntoConstraints = false
+        contentView.addSubview(preview)
+        contentView.addSubview(labels)
+        NSLayoutConstraint.activate([
+            preview.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 14),
+            preview.centerYAnchor.constraint(equalTo: contentView.centerYAnchor),
+            preview.widthAnchor.constraint(equalToConstant: 88),
+            preview.heightAnchor.constraint(equalToConstant: 88),
+            labels.leadingAnchor.constraint(equalTo: preview.trailingAnchor, constant: 14),
+            labels.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -36),
+            labels.centerYAnchor.constraint(equalTo: contentView.centerYAnchor),
+            subtitleLabel.widthAnchor.constraint(lessThanOrEqualTo: labels.widthAnchor)
+        ])
+        backgroundColor = CatroidMaterial3.surface
+    }
+
+    required init?(coder: NSCoder) { nil }
+
+    func configure(name: String, subtitle: String, image: UIImage?, isBackground: Bool) {
+        nameLabel.text = name
+        subtitleLabel.text = subtitle
+        typeLabel.text = isBackground ? "ФОН СЦЕНЫ" : "ОБЪЕКТ"
+        preview.image = image ?? UIImage(systemName: isBackground ? "photo.on.rectangle" : "person.crop.square")
+        preview.tintColor = CatroidMaterial3.primary
+    }
+}
+
 extension SceneEditorViewController: UITableViewDataSource, UITableViewDelegate {
     public func numberOfSections(in tableView: UITableView) -> Int { 2 }
     public func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
@@ -135,16 +187,12 @@ extension SceneEditorViewController: UITableViewDataSource, UITableViewDelegate 
     }
     public func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let sprite = indexPath.section == 0 ? scene.spriteList[indexPath.row] : scene.spriteList[indexPath.row + 1]
-        let cell = UITableViewCell(style: .subtitle, reuseIdentifier: "Object")
-        var c = cell.defaultContentConfiguration()
-        c.text = sprite.name
-        c.secondaryText = "\(sprite.scriptList.count) скриптов  ·  \(sprite.lookList.count) образов  ·  \(sprite.soundList.count) звуков"
-        c.image = UIImage(systemName: indexPath.section == 0 ? "photo" : "person.crop.square")
-        if let look = sprite.lookList.first, let image = UIImage(contentsOfFile: look.file.path) { c.image = image }
-        c.imageProperties.cornerRadius = 7
-        cell.contentConfiguration = c
+        let cell = SceneObjectPreviewCell(style: .default, reuseIdentifier: "SceneObjectPreview")
+        let image = sprite.lookList.first.flatMap { UIImage(contentsOfFile: $0.file.path) }
+        cell.configure(name: sprite.name, subtitle: "\(sprite.scriptList.count) скриптов  ·  \(sprite.lookList.count) образов  ·  \(sprite.soundList.count) звуков", image: image, isBackground: indexPath.section == 0)
         CatroidMaterial3.styleCell(cell)
         cell.accessoryType = .disclosureIndicator
+        cell.selectionStyle = .default
         return cell
     }
     public func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
