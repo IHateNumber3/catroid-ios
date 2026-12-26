@@ -745,7 +745,8 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
                     brick is IfOnEdgeBounceBrick || brick is TurnLeftBrick || brick is TurnRightBrick ||
                     brick is SetXBrick || brick is SetYBrick || brick is ChangeXByNBrick ||
                     brick is ChangeYByNBrick || brick is GlideToBrick || brick is GoToBrick ||
-                    brick is GoThroughBrick || brick is PlaceAtBrick {
+                    brick is GoThroughBrick || brick is PlaceAtBrick ||
+                    typeName.contains("Arc") || typeName.contains("PointTo") {
             category = "Движение"
         } else if brick is PenDownBrick || brick is PenUpBrick || brick is SetPenSizeBrick ||
                     typeName.contains("PenColor") {
@@ -759,8 +760,7 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
             category = "Управление"
         } else if typeName.contains("Gravity") || typeName.contains("Velocity") ||
                     typeName.contains("Physics") || typeName.contains("Bounce") ||
-                    typeName.contains("Mass") || typeName.contains("Friction") ||
-                    typeName.contains("Arc") || typeName.contains("PointTo") {
+                    typeName.contains("Mass") || typeName.contains("Friction") {
             category = "Устройство"
         } else if typeName.contains("Ask") || typeName.contains("Assert") ||
                     typeName.contains("Variable") || typeName.contains("UserList") ||
