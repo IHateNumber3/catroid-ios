@@ -732,7 +732,6 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         }
         if category == "Управление" {
             return PocketCodeAndroidAssets.controlBrickBackground(height: brick is CompositeBrick ? 2 : 1)
-                ?? PocketCodeAndroidAssets.brickBackground(for: "События", height: 1)
         }
         return PocketCodeAndroidAssets.brickBackground(for: category, height: brick is CompositeBrick ? 2 : 1)
     }
