@@ -45,12 +45,51 @@ open class AndroidCompatibleBrick: FormulaBrick {
         }
     }
 
+    open override func addRequiredResources(_ resourcesSet: ResourcesSet) {
+        switch androidTypeName {
+        case "ArduinoSendPWMValueBrick":
+            resourcesSet.add(.bluetoothSensorsArduino)
+        case "LegoEv3MotorMoveBrick", "LegoEv3MotorStopBrick", "LegoEv3SetLedBrick":
+            resourcesSet.add(.bluetoothLegoEv3)
+        case "LegoNxtMotorMoveBrick", "LegoNxtMotorStopBrick", "LegoNxtMotorTurnAngleBrick":
+            resourcesSet.add(.bluetoothLegoNxt)
+        case "PhiroMotorMoveBackwardBrick", "PhiroMotorMoveForwardBrick", "PhiroMotorStopBrick", "PhiroPlayToneBrick", "PhiroRGBLightBrick":
+            resourcesSet.add(.bluetoothPhiro)
+        default: break
+        }
+        super.addRequiredResources(resourcesSet)
+    }
+
     open override func addActionToSequence(sprite: Sprite, sequence: ScriptSequenceAction) {
         // Dispatch implemented Android-compatible actions through the same factory
         // used by native iOS bricks. Device-only actions are intentionally guarded
         // by their platform adapters rather than silently pretending to run.
         let factory = sprite.actionFactory
         switch androidTypeName {
+        case "ArduinoSendPWMValueBrick":
+            sequence.addAction(factory.createSendPWMArduinoValueAction(sprite, sequence, formula(.arduinoAnalogPinNumber), formula(.arduinoAnalogPinValue)))
+        case "LegoEv3MotorMoveBrick":
+            sequence.addAction(factory.createLegoEv3SingleMotorMoveAction(sprite, sequence, .MOTOR_A, formula(.legoEv3Speed)))
+        case "LegoEv3MotorStopBrick":
+            sequence.addAction(factory.createLegoEv3MotorStopAction(.MOTOR_A))
+        case "LegoEv3SetLedBrick":
+            sequence.addAction(factory.createLegoEv3SetLedAction(.GREEN))
+        case "LegoNxtMotorMoveBrick":
+            sequence.addAction(factory.createLegoNxtMotorMoveAction(sprite, sequence, .MOTOR_A, formula(.legoNxtSpeed)))
+        case "LegoNxtMotorStopBrick":
+            sequence.addAction(factory.createLegoNxtMotorStopAction(.MOTOR_A))
+        case "LegoNxtMotorTurnAngleBrick":
+            sequence.addAction(factory.createLegoNxtMotorTurnAngleAction(sprite, sequence, .MOTOR_A, formula(.legoNxtDegrees)))
+        case "PhiroMotorMoveForwardBrick":
+            sequence.addAction(factory.createPhiroMotorMoveForwardActionAction(sprite, sequence, .MOTOR_BOTH, formula(.phiroSpeed)))
+        case "PhiroMotorMoveBackwardBrick":
+            sequence.addAction(factory.createPhiroMotorMoveBackwardActionAction(sprite, sequence, .MOTOR_BOTH, formula(.phiroSpeed)))
+        case "PhiroMotorStopBrick":
+            sequence.addAction(factory.createPhiroMotorStopActionAction(.MOTOR_BOTH))
+        case "PhiroPlayToneBrick":
+            sequence.addAction(factory.createPhiroPlayToneActionAction(sprite, sequence, .TONE_1, formula(.phiroDurationInSeconds)))
+        case "PhiroRGBLightBrick":
+            sequence.addAction(factory.createPhiroRgbLedEyeActionAction(sprite, sequence, .BOTH, formula(.phiroLightRed), formula(.phiroLightGreen), formula(.phiroLightBlue)))
         case "CloneBrick":
             sequence.addAction(factory.createCloneAction(sprite))
         case "DeleteLookBrick":
@@ -231,6 +270,14 @@ private enum AndroidCompatibleBrickMetadata {
     }
 }
 
+public enum PhiroMotorType: String { case MOTOR_LEFT, MOTOR_RIGHT, MOTOR_BOTH }
+public enum PhiroEyeType: String { case LEFT, RIGHT, BOTH }
+
+public final class ArcBrick: AndroidCompatibleBrick {
+    public enum Directions: String { case CLOCKWISE, COUNTERCLOCKWISE }
+    public required init() { super.init(androidTypeName: "ArcBrick") }
+}
+
 public final class ArduinoSendPWMValueBrick: AndroidCompatibleBrick {
     public required init() { super.init(androidTypeName: "ArduinoSendPWMValueBrick") }
 }
@@ -316,26 +363,32 @@ public final class JumpingSumoSoundBrick: AndroidCompatibleBrick {
 }
 
 public final class LegoEv3MotorMoveBrick: AndroidCompatibleBrick {
+    public typealias Motor = LegoEv3MotorTurnAngleBrick.Motor
     public required init() { super.init(androidTypeName: "LegoEv3MotorMoveBrick") }
 }
 
 public final class LegoEv3MotorStopBrick: AndroidCompatibleBrick {
+    public typealias Motor = LegoEv3MotorTurnAngleBrick.Motor
     public required init() { super.init(androidTypeName: "LegoEv3MotorStopBrick") }
 }
 
 public final class LegoEv3SetLedBrick: AndroidCompatibleBrick {
+    public enum LedStatus: String { case OFF, GREEN, RED, ORANGE, GREEN_PULSE, RED_PULSE, ORANGE_PULSE }
     public required init() { super.init(androidTypeName: "LegoEv3SetLedBrick") }
 }
 
 public final class LegoNxtMotorMoveBrick: AndroidCompatibleBrick {
+    public enum Motor: String { case MOTOR_A, MOTOR_B, MOTOR_C, MOTOR_ALL, MOTOR_A_B }
     public required init() { super.init(androidTypeName: "LegoNxtMotorMoveBrick") }
 }
 
 public final class LegoNxtMotorStopBrick: AndroidCompatibleBrick {
+    public typealias Motor = LegoNxtMotorMoveBrick.Motor
     public required init() { super.init(androidTypeName: "LegoNxtMotorStopBrick") }
 }
 
 public final class LegoNxtMotorTurnAngleBrick: AndroidCompatibleBrick {
+    public typealias Motor = LegoNxtMotorMoveBrick.Motor
     public required init() { super.init(androidTypeName: "LegoNxtMotorTurnAngleBrick") }
 }
 
@@ -368,22 +421,27 @@ public final class ParticleEffectAdditivityBrick: AndroidCompatibleBrick {
 }
 
 public final class PhiroMotorMoveBackwardBrick: AndroidCompatibleBrick {
+    public typealias Motor = PhiroMotorType
     public required init() { super.init(androidTypeName: "PhiroMotorMoveBackwardBrick") }
 }
 
 public final class PhiroMotorMoveForwardBrick: AndroidCompatibleBrick {
+    public typealias Motor = PhiroMotorType
     public required init() { super.init(androidTypeName: "PhiroMotorMoveForwardBrick") }
 }
 
 public final class PhiroMotorStopBrick: AndroidCompatibleBrick {
+    public typealias Motor = PhiroMotorType
     public required init() { super.init(androidTypeName: "PhiroMotorStopBrick") }
 }
 
 public final class PhiroPlayToneBrick: AndroidCompatibleBrick {
+    public enum Tone: String { case TONE_1, TONE_2, TONE_3, TONE_4, TONE_5 }
     public required init() { super.init(androidTypeName: "PhiroPlayToneBrick") }
 }
 
 public final class PhiroRGBLightBrick: AndroidCompatibleBrick {
+    public typealias Eye = PhiroEyeType
     public required init() { super.init(androidTypeName: "PhiroRGBLightBrick") }
 }
 
