@@ -871,8 +871,8 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         if let compatible = brick as? AndroidCompatibleBrick { return compatible.displayTitle }
         if brick is ParameterizedBrick { return "Для каждого элемента списка" }
         if brick is ParameterizedEndBrick { return "Проверить результат" }
-        if brick is BroadcastBrick { return "Отправить сообщение" }
         if brick is BroadcastWaitBrick { return "Отправить сообщение и ждать" }
+        if brick is BroadcastBrick { return "Отправить сообщение" }
         if brick is GlideToBrick { return "Плавно скользить к X / Y" }
         if brick is PlaceAtBrick { return "Перейти к X / Y" }
         if brick is MoveNStepsBrick { return "Двигаться на шагов" }
