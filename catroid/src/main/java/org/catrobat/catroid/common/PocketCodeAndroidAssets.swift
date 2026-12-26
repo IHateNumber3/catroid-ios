@@ -1,42 +1,38 @@
 import UIKit
 import CoreGraphics
 
-/// Loads the original Pocket Code Android drawable resources already bundled by project.yml.
-/// Nine-patch files are decoded with their one-pixel guide border removed and their stretch
-/// regions translated into UIImage cap insets, so UIKit stretches them like Android does.
+/// Loads original Pocket Code Android drawables bundled by the XcodeGen resource target.
+/// Android nine-patch guide pixels are removed and converted to UIKit stretch insets.
 public enum PocketCodeAndroidAssets {
     private static let lock = NSLock()
     private static var imageCache: [String: UIImage] = [:]
     private static let densities: [(folder: String, scale: CGFloat)] = [
-        ("drawable-xhdpi", 2),
-        ("drawable-hdpi", 1.5),
-        ("drawable-mdpi", 1),
-        ("drawable-xxhdpi", 3),
-        ("drawable-xxxhdpi", 4)
+        ("drawable-xhdpi", 2), ("drawable-hdpi", 1.5), ("drawable-mdpi", 1),
+        ("drawable-xxhdpi", 3), ("drawable-xxxhdpi", 4)
     ]
+
+    private static var resourceIndex: [String: URL] = {
+        guard let root = Bundle.main.resourceURL,
+              let enumerator = FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil) else { return [:] }
+        var result: [String: URL] = [:]
+        for case let url as URL in enumerator where result[url.lastPathComponent] == nil {
+            result[url.lastPathComponent] = url
+        }
+        return result
+    }()
 
     public static func brickBackground(for category: String) -> UIImage? {
         guard let color = androidBrickColor(for: category) else { return nil }
         return ninePatch(named: "brick_1h_\(color).9.png")
     }
 
-    public static func categoryBackground(for category: String) -> UIImage? {
-        guard let color = androidBrickColor(for: category) else { return nil }
-        return drawable(named: "brick_categories_\(color).xml")
-    }
-
     public static func drawable(named filename: String) -> UIImage? {
         lock.lock()
-        if let cached = imageCache[filename] {
-            lock.unlock()
-            return cached
-        }
+        if let cached = imageCache[filename] { lock.unlock(); return cached }
         lock.unlock()
-
-        guard let url = resourceURL(named: filename),
+        guard let url = resourceIndex[filename],
               let data = try? Data(contentsOf: url),
               let image = UIImage(data: data) else { return nil }
-
         lock.lock()
         imageCache[filename] = image
         lock.unlock()
@@ -45,14 +41,12 @@ public enum PocketCodeAndroidAssets {
 
     public static func ninePatch(named filename: String) -> UIImage? {
         lock.lock()
-        if let cached = imageCache[filename] {
-            lock.unlock()
-            return cached
-        }
+        if let cached = imageCache[filename] { lock.unlock(); return cached }
         lock.unlock()
 
         for density in densities {
-            guard let url = Bundle.main.resourceURL?.appendingPathComponent("catroid/src/main/res/\(density.folder)/\(filename)"),
+            guard let url = resourceIndex[filename],
+                  url.path.contains("/\(density.folder)/"),
                   let data = try? Data(contentsOf: url),
                   let source = UIImage(data: data, scale: density.scale),
                   let cgImage = source.cgImage,
@@ -63,23 +57,25 @@ public enum PocketCodeAndroidAssets {
             let bytesPerPixel = 4
             let bytesPerRow = width * bytesPerPixel
             var pixels = [UInt8](repeating: 0, count: height * bytesPerRow)
-            guard let context = CGContext(
-                data: &pixels,
-                width: width,
-                height: height,
-                bitsPerComponent: 8,
-                bytesPerRow: bytesPerRow,
-                space: CGColorSpaceCreateDeviceRGB(),
-                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-            ) else { continue }
-            context.draw(cgImage, in: CGRect(x: 0, y: 0, width: width, height: height))
+            let rendered = pixels.withUnsafeMutableBytes { buffer -> Bool in
+                guard let address = buffer.baseAddress,
+                      let context = CGContext(
+                        data: address, width: width, height: height, bitsPerComponent: 8,
+                        bytesPerRow: bytesPerRow, space: CGColorSpaceCreateDeviceRGB(),
+                        bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+                      ) else { return false }
+                context.translateBy(x: 0, y: CGFloat(height))
+                context.scaleBy(x: 1, y: -1)
+                context.draw(cgImage, in: CGRect(x: 0, y: 0, width: width, height: height))
+                return true
+            }
+            guard rendered else { continue }
 
             func isGuidePixel(_ x: Int, _ y: Int) -> Bool {
                 let offset = y * bytesPerRow + x * bytesPerPixel
                 return pixels[offset] < 24 && pixels[offset + 1] < 24 &&
                     pixels[offset + 2] < 24 && pixels[offset + 3] > 220
             }
-
             func guideRange(_ points: [(Int, Int)]) -> (Int, Int)? {
                 let indexes = points.filter { isGuidePixel($0.0, $0.1) }.map { $0.0 }
                 guard let first = indexes.first, let last = indexes.last else { return nil }
@@ -88,8 +84,7 @@ public enum PocketCodeAndroidAssets {
 
             let horizontal = guideRange((1..<(width - 1)).map { ($0, 0) })
             let vertical = guideRange((1..<(height - 1)).map { (0, $0) })
-            let crop = CGRect(x: 1, y: 1, width: width - 2, height: height - 2)
-            guard let cropped = cgImage.cropping(to: crop) else { continue }
+            guard let cropped = cgImage.cropping(to: CGRect(x: 1, y: 1, width: width - 2, height: height - 2)) else { continue }
 
             let pointWidth = CGFloat(width - 2) / density.scale
             let pointHeight = CGFloat(height - 2) / density.scale
@@ -97,15 +92,12 @@ public enum PocketCodeAndroidAssets {
             let right = CGFloat(max(0, width - (horizontal?.1 ?? (width - 2)))) / density.scale
             let top = CGFloat(max(0, (vertical?.0 ?? 1) - 1)) / density.scale
             let bottom = CGFloat(max(0, height - (vertical?.1 ?? (height - 2)))) / density.scale
-            let safeInsets = UIEdgeInsets(
-                top: min(top, pointHeight / 2),
-                left: min(left, pointWidth / 2),
-                bottom: min(bottom, pointHeight / 2),
-                right: min(right, pointWidth / 2)
+            let insets = UIEdgeInsets(
+                top: min(top, pointHeight / 2), left: min(left, pointWidth / 2),
+                bottom: min(bottom, pointHeight / 2), right: min(right, pointWidth / 2)
             )
             let image = UIImage(cgImage: cropped, scale: density.scale, orientation: .up)
-                .resizableImage(withCapInsets: safeInsets, resizingMode: .stretch)
-
+                .resizableImage(withCapInsets: insets, resizingMode: .stretch)
             lock.lock()
             imageCache[filename] = image
             lock.unlock()
@@ -114,17 +106,7 @@ public enum PocketCodeAndroidAssets {
         return nil
     }
 
-    private static func resourceURL(named filename: String) -> URL? {
-        guard let root = Bundle.main.resourceURL else { return nil }
-        let folders = ["drawable-nodpi", "drawable", "drawable-xhdpi", "drawable-hdpi", "drawable-mdpi"]
-        for folder in folders {
-            let url = root.appendingPathComponent("catroid/src/main/res/\(folder)/\(filename)")
-            if FileManager.default.fileExists(atPath: url.path) { return url }
-        }
-        return nil
-    }
-
-    /// Exact color families from Catrobat/Catroid's BrickCategory styles.xml.
+    /// Color families copied from Catrobat/Catroid res/values/styles.xml.
     private static func androidBrickColor(for category: String) -> String? {
         switch category {
         case "Движение": return "blue"
