@@ -785,6 +785,8 @@ public enum CatrobatScriptArchiveCodec {
         case "WaitBrick": return WaitBrick()
         case "LoopEndBrick": return LoopEndBrick()
         case "LoopEndlessBrick": return LoopEndlessBrick()
+        case "ElseBrick": return ElseBrick()
+        case "EndBrick": return EndBrick()
         case "NoteBrick": return NoteBrick()
         case "BroadcastReceiverBrick": return BroadcastReceiverBrick()
         case "UserDefinedBrick": return UserDefinedBrick()
