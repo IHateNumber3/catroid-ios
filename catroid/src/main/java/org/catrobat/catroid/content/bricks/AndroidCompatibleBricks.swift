@@ -69,6 +69,25 @@ open class AndroidCompatibleBrick: FormulaBrick {
 
     open override func addRequiredResources(_ resourcesSet: ResourcesSet) {
         switch androidTypeName {
+        case "ArduinoSendPWMValueBrick":
+            resourcesSet.add(.bluetoothSensorsArduino)
+        case "LegoEv3MotorMoveBrick", "LegoEv3MotorStopBrick", "LegoEv3SetLedBrick":
+            resourcesSet.add(.bluetoothLegoEv3)
+        case "LegoNxtMotorMoveBrick", "LegoNxtMotorStopBrick", "LegoNxtMotorTurnAngleBrick":
+            resourcesSet.add(.bluetoothLegoNxt)
+        case "PhiroMotorMoveBackwardBrick", "PhiroMotorMoveForwardBrick", "PhiroMotorStopBrick", "PhiroPlayToneBrick", "PhiroRGBLightBrick":
+            resourcesSet.add(.bluetoothPhiro)
+        default: break
+        }
+        super.addRequiredResources(resourcesSet)
+    }
+
+    open override func addActionToSequence(sprite: Sprite, sequence: ScriptSequenceAction) {
+        // Dispatch implemented Android-compatible actions through the same factory
+        // used by native iOS bricks. Device-only actions are intentionally guarded
+        // by their platform adapters rather than silently pretending to run.
+        let factory = sprite.actionFactory
+        switch androidTypeName {
         case "CameraBrick":
             sequence.addAction(factory.createUpdateCameraPreviewAction(true))
         case "ChooseCameraBrick":
@@ -131,25 +150,6 @@ open class AndroidCompatibleBrick: FormulaBrick {
         case "SetInstrumentBrick":
             let value = Int(formula(.note).getRoot().rawValue ?? "0") ?? 0
             sequence.addAction(factory.createSetInstrumentAction(PickableMusicalInstrument(rawValue: value) ?? .piano))
-        case "ArduinoSendPWMValueBrick":
-            resourcesSet.add(.bluetoothSensorsArduino)
-        case "LegoEv3MotorMoveBrick", "LegoEv3MotorStopBrick", "LegoEv3SetLedBrick":
-            resourcesSet.add(.bluetoothLegoEv3)
-        case "LegoNxtMotorMoveBrick", "LegoNxtMotorStopBrick", "LegoNxtMotorTurnAngleBrick":
-            resourcesSet.add(.bluetoothLegoNxt)
-        case "PhiroMotorMoveBackwardBrick", "PhiroMotorMoveForwardBrick", "PhiroMotorStopBrick", "PhiroPlayToneBrick", "PhiroRGBLightBrick":
-            resourcesSet.add(.bluetoothPhiro)
-        default: break
-        }
-        super.addRequiredResources(resourcesSet)
-    }
-
-    open override func addActionToSequence(sprite: Sprite, sequence: ScriptSequenceAction) {
-        // Dispatch implemented Android-compatible actions through the same factory
-        // used by native iOS bricks. Device-only actions are intentionally guarded
-        // by their platform adapters rather than silently pretending to run.
-        let factory = sprite.actionFactory
-        switch androidTypeName {
         case "ArduinoSendPWMValueBrick":
             sequence.addAction(factory.createSendPWMArduinoValueAction(sprite, sequence, formula(.arduinoAnalogPinNumber), formula(.arduinoAnalogPinValue)))
         case "LegoEv3MotorMoveBrick":
