@@ -38,7 +38,7 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
 
     public override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = UIColor(red: 0.12, green: 0.14, blue: 0.18, alpha: 1)
+        CatroidMaterial3.apply(to: self, title: "Скрипт")
         navigationItem.rightBarButtonItem = UIBarButtonItem(title: "Готово", style: .done, target: self, action: #selector(done))
         if isRoot {
             navigationItem.leftBarButtonItem = UIBarButtonItem(title: "Переменные", style: .plain, target: self, action: #selector(manageVariables))
@@ -53,9 +53,7 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
 
         addButton.setTitle("＋  Добавить блок", for: .normal)
         addButton.titleLabel?.font = .systemFont(ofSize: 17, weight: .bold)
-        addButton.setTitleColor(.white, for: .normal)
-        addButton.backgroundColor = UIColor(red: 0.95, green: 0.48, blue: 0.12, alpha: 1)
-        addButton.layer.cornerRadius = 16
+        CatroidMaterial3.stylePrimaryButton(addButton)
         addButton.contentEdgeInsets = UIEdgeInsets(top: 15, left: 20, bottom: 15, right: 20)
         addButton.addTarget(self, action: #selector(addBlock), for: .touchUpInside)
         addButton.translatesAutoresizingMaskIntoConstraints = false
@@ -127,7 +125,7 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
             event.text = "  ⏱  " + (script is StartScript ? "Когда программа запускается" : "Событие")
             event.textColor = .white
             event.font = .systemFont(ofSize: 16, weight: .bold)
-            event.backgroundColor = UIColor(red: 0.18, green: 0.60, blue: 0.34, alpha: 1)
+            event.backgroundColor = CatroidMaterial3.secondary
             event.layer.cornerRadius = 13
             event.clipsToBounds = true
             event.heightAnchor.constraint(greaterThanOrEqualToConstant: 54).isActive = true
@@ -172,7 +170,7 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
             nested.spacing = 3
             nested.isLayoutMarginsRelativeArrangement = true
             nested.layoutMargins = UIEdgeInsets(top: 8, left: 22, bottom: 8, right: 8)
-            nested.backgroundColor = UIColor.white.withAlphaComponent(0.07)
+            nested.backgroundColor = CatroidMaterial3.surface.withAlphaComponent(0.72)
             nested.layer.cornerRadius = 12
             for child in composite.nestedBricks {
                 let childCard = PocketCodeBrickCard(title: title(for: child),
@@ -213,8 +211,8 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         let button = UIButton(type: .system)
         button.setTitle(title, for: .normal)
         button.titleLabel?.font = .systemFont(ofSize: 13, weight: .semibold)
-        button.setTitleColor(.white, for: .normal)
-        button.backgroundColor = UIColor.white.withAlphaComponent(0.12)
+        button.setTitleColor(CatroidMaterial3.onSurface, for: .normal)
+        button.backgroundColor = CatroidMaterial3.surfaceElevated
         button.layer.cornerRadius = 8
         button.contentEdgeInsets = UIEdgeInsets(top: 6, left: 12, bottom: 6, right: 12)
         button.isEnabled = enabled
@@ -450,7 +448,7 @@ private final class PocketCodeBrickCard: UIControl {
         backgroundColor = color
         layer.cornerRadius = 12
         layer.borderWidth = 1
-        layer.borderColor = UIColor.white.withAlphaComponent(0.22).cgColor
+        layer.borderColor = CatroidMaterial3.outline.withAlphaComponent(0.7).cgColor
         heading.text = title
         heading.textColor = .white
         heading.font = .systemFont(ofSize: 16, weight: .bold)
