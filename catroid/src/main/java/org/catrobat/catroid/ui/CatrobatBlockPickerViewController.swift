@@ -171,7 +171,10 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
     private func prototypeHeight(for brick: Brick) -> CGFloat {
         if brick is CompositeBrick { return 96 }
         let parameterCount = (brick as? FormulaBrick)?.formulaMap.count ?? 0
-        if brick is UserVariableSelectableBrick { return max(96, parameterCount >= 3 ? 120 : 96) }
+        if brick is PlaySoundBrick { return 96 }
+        if brick is UserVariableSelectableBrick {
+            return parameterCount > 0 ? 120 : 96
+        }
         if parameterCount >= 3 { return 120 }
         if parameterCount == 2 { return 96 }
         return 72
@@ -342,10 +345,9 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
             topItems.append(prototypeToken(field.1, editable: true))
             topItems.append(prototypeToken(field.0))
         }
-        if fields.isEmpty, let selectionToken { topItems.append(selectionToken) }
         root.addArrangedSubview(prototypeRow(topItems))
 
-        if fields.count > 1 || (selectionToken != nil && !fields.isEmpty) {
+        if fields.count > 1 {
             var parameterItems: [UIView] = []
             let isVariableRange = fields.contains(where: { $0.0 == "от" }) &&
                 fields.contains(where: { $0.0 == "до" })
@@ -358,11 +360,12 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
                     parameterItems.append(prototypeToken(label))
                 }
             }
-            if let selectionToken {
-                if isVariableRange { parameterItems.append(prototypeToken("в")) }
-                parameterItems.append(selectionToken)
-            }
             root.addArrangedSubview(prototypeRow(parameterItems))
+        }
+
+        // Android BrickLayout moves every Spinner onto its own line.
+        if let selectionToken {
+            root.addArrangedSubview(prototypeRow([selectionToken]))
         }
 
         cell.contentView.addSubview(root)
