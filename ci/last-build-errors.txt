@@ -1,5 +1,6 @@
-BUILD ERRORS: 0 unique
+BUILD ERRORS: 1 unique
 
 == Missing symbols (count) ==
 
 == First errors ==
+catroid/src/main/java/org/catrobat/catroid/content/actions/BroadcastAction.swift:4:12: error: invalid redeclaration of 'BroadcastAction'
