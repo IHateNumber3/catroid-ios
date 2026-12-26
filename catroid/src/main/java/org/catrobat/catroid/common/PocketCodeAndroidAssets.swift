@@ -59,8 +59,11 @@ public enum PocketCodeAndroidAssets {
         case "Звук и речь", "Звук": return 0x8f4cba
         case "Управление", "Условия": return 0xf99761
         case "Данные", "Переменные": return 0xf24e50
-        case "События": return 0xcf5717
-        case "Устройство": return 0x95750c
+        case "События", "Дополнительные события": return 0xcf5717
+        case "Устройство", "Роботы и устройства", "Камера и сенсоры", "Физика": return 0x95750c
+        case "Внешний вид и сцены": return 0x6b9c49
+        case "Движение и физика": return 0x408ac5
+        case "Данные и пользовательские блоки": return 0xf24e50
         case "Перо": return 0x305716
         case "Графики", "Плоттер": return 0x910d06
         case "Лазер": return 0xaa274e
@@ -273,8 +276,11 @@ public enum PocketCodeAndroidAssets {
         case "Звук и речь", "Звук": return "violet"
         case "Управление", "Условия": return "lightorange"
         case "Данные", "Переменные": return "red"
-        case "События": return "orange"
-        case "Устройство": return "gold"
+        case "События", "Дополнительные события": return "orange"
+        case "Устройство", "Роботы и устройства", "Камера и сенсоры", "Физика": return "gold"
+        case "Внешний вид и сцены": return "green"
+        case "Движение и физика": return "blue"
+        case "Данные и пользовательские блоки": return "red"
         case "Перо": return "darkgreen"
         case "Графики", "Плоттер": return "winered"
         case "Лазер": return "raspberry"
