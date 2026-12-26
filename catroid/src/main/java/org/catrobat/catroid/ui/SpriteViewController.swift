@@ -715,6 +715,7 @@ private final class NestedBrickStackViewController: UIViewController, UITableVie
             UIBarButtonItem(title: "Порядок", style: .plain, target: self, action: #selector(toggleReorder))
         ]
         tableView.translatesAutoresizingMaskIntoConstraints = false
+        CatroidMaterial3.style(tableView, grouped: false)
         tableView.backgroundColor = .clear
         tableView.separatorStyle = .none
         tableView.dataSource = self
