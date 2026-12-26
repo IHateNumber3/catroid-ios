@@ -597,18 +597,26 @@ enum CatrobatBlockPalette {
             ("Установить цвет 0", { SetColorBrick(0) }),
             ("Установить размер 100%", { SetSizeToBrick(100) }),
             ("Изменить размер на 10%", { ChangeSizeByNBrick(10) }),
-            ("Установить прозрачность 0%", { SetTransparencyBrick(0) })
+            ("Установить прозрачность 0%", { SetTransparencyBrick(0) }),
+            ("Изменить яркость на 10", { ChangeBrightnessByNBrick(10) }),
+            ("Изменить цвет на 10", { ChangeColorByNBrick(10) }),
+            ("Изменить прозрачность на 10", { ChangeTransparencyByNBrick(10) }),
+            ("Подумать «Хмм…»", { ThinkBubbleBrick("Хмм…") })
         ]),
         ("Перо", [
             ("Опустить перо", { PenDownBrick() }),
             ("Поднять перо", { PenUpBrick() }),
-            ("Установить размер пера 2", { SetPenSizeBrick(2) })
+            ("Установить размер пера 2", { SetPenSizeBrick(2) }),
+            ("Очистить рисунок", { ClearBackgroundBrick() })
         ]),
         ("Звук и речь", [
             ("Воспроизвести звук объекта", { PlaySoundBrick() }),
             ("Остановить все звуки", { StopAllSoundsBrick() }),
             ("Установить громкость 100%", { SetVolumeToBrick(100) }),
             ("Изменить громкость на 10%", { ChangeVolumeByNBrick(10) }),
+            ("Установить темп 120", { SetTempoBrick(120) }),
+            ("Изменить темп на 10", { ChangeTempoByNBrick(10) }),
+            ("Пауза на 1 долю", { PauseForBeatsBrick(1) }),
             ("Сказать «Привет!»", { SpeakBrick("Привет!") }),
             ("Сказать и ждать", { SpeakAndWaitBrick("Привет!") })
         ]),
@@ -616,7 +624,16 @@ enum CatrobatBlockPalette {
             ("Ждать 1 секунду", { WaitBrick(1000) }),
             ("Повторить 5 раз", { RepeatBrick(Formula(5)) }),
             ("Повторять всегда", { ForeverBrick() }),
-            ("Повторять до условия", { RepeatUntilBrick(Formula(0)) })
+            ("Повторять до условия", { RepeatUntilBrick(Formula(0)) }),
+            ("Ждать до условия", { WaitUntilBrick(Formula(1)) }),
+            ("Сбросить таймер", { ResetTimerBrick() }),
+            ("Завершить сцену", { FinishStageBrick() }),
+            ("Выйти со сцены", { ExitStageBrick() })
+        ]),
+        ("Физика", [
+            ("Установить отскок 0.5", { SetBounceBrick(0.5) }),
+            ("Установить массу 1", { SetMassBrick(1.0) }),
+            ("Установить трение 0.5", { SetFrictionBrick(0.5) })
         ]),
         ("Условия", [
             ("Если условие", { IfThenLogicBeginBrick(Formula(1)) }),
