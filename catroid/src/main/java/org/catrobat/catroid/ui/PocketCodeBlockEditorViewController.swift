@@ -748,7 +748,7 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
                     typeName.contains("WriteVariableToFile") {
             category = "Данные"
         } else if typeName.contains("Sound") || typeName.contains("Drum") ||
-                    typeName.contains("Note") || typeName.contains("Instrument") || typeName.contains("Speak") {
+                    typeName.contains("Note") || typeName.contains("Instrument") || typeName.contains("Speak") || typeName.contains("Think") {
             category = "Звук"
         } else if typeName.contains("Background") || typeName.contains("Look") ||
                     typeName.contains("Particle") || typeName.contains("Text") ||
