@@ -234,10 +234,9 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
                 self.saveProject()
                 self.rebuild()
             }
-        } else if let variableBrick = brick as? UserVariableSelectableBrick {
+        } else if let variableBrick = brick as? UserVariableSelectableBrick,
+                  !(brick is AndroidCompatibleBrick) || (brick as? AndroidCompatibleBrick)?.requiresVariableSelection == true {
             chooseVariable(for: variableBrick)
-        } else if let compatibleBrick = brick as? AndroidCompatibleBrick, compatibleBrick.requiresVariableSelection {
-            chooseVariable(for: compatibleBrick)
         } else if let formula = brick as? FormulaBrick, formula.hasEditableFormulaField {
             editFormula(formula)
         }
