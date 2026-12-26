@@ -322,6 +322,10 @@ open class AndroidCompatibleBrick: UserVariableBrickWithFormula {
             sequence.addAction(factory.createWaitForBubbleBrickAction(sprite, sequence, formula(.timeToWaitInSeconds)))
         case "SetListeningLanguageBrick":
             sequence.addAction(factory.createSetListeningLanguageAction(formula(.string).getRoot().rawValue ?? "en-US"))
+        case "SceneStartBrick":
+            sequence.addAction(factory.createSceneStartAction(formula(.string).root?.getValue() ?? "", sprite))
+        case "SceneTransitionBrick":
+            sequence.addAction(factory.createSceneTransitionAction(formula(.string).root?.getValue() ?? "", sprite))
         case "StartListeningBrick":
             if let variable = selectedUserVariable ?? sprite.userVariables.first { sequence.addAction(factory.createStartListeningAction(variable)) }
         case "SetNfcTagBrick":
