@@ -83,23 +83,22 @@ public enum PocketCodeAndroidAssets {
     private static func androidCategoryIconFilename(for category: String) -> String? {
         let name: String
         switch category {
-        case "События", "Дополнительные события": name = "ic_event_pos"
-        case "Движение", "Движение и физика": name = "ic_motion_pos"
-        case "Внешний вид", "Внешний вид и сцены", "Эффекты и частицы": name = "ic_look_pos"
-        case "Звук и речь", "Текст и речь", "Звук и музыка": name = "ic_sound_pos"
-        case "Управление", "Условия", "Управление скриптами": name = "ic_control_pos"
-        case "Данные", "Данные и пользовательские блоки", "Данные и файлы": name = "ic_data_pos"
-        case "Устройство", "Камера и сенсоры", "Физика", "Роботы и устройства": name = "ic_device_pos"
-        case "Перо", "Графики", "Плоттер": name = "ic_pen_pos"
-        case "Лазер": name = "ic_device_pos"
-        case "Дрон": name = "ic_ardrone_pos"
-        case "LEGO", "LEGO NXT", "LEGO EV3": name = "ic_legonxt_pos"
+        case "События": name = "ic_event_pos"
+        case "Движение": name = "ic_motion_pos"
+        case "Образы": name = "ic_look_pos"
+        case "Звук": name = "ic_sound_pos"
+        case "Управление": name = "ic_control_pos"
+        case "Данные": name = "ic_data_pos"
+        case "Устройство": name = "ic_device_pos"
+        case "Перо", "Плоттер": name = "ic_pen_pos"
+        case "AR.Drone 2.0", "Jumping Sumo": name = "ic_ardrone_pos"
+        case "LEGO NXT", "LEGO EV3": name = "ic_legonxt_pos"
         case "Вышивка": name = "ic_embroidery_pos"
-        case "Phiro", "Bluetooth": name = "ic_phiro_pos"
-        case "Chromecast", "Cast": name = "ic_chromecast_pos"
-        case "Мои блоки", "Userbrick": name = "ic_your_brick_pos"
-        case "Недавно использованные", "Recently Used": name = "ic_recently_used_pos"
-        case "Роботы, плоттеры и вышивка": name = "ic_device_pos"
+        case "Phiro": name = "ic_phiro_pos"
+        case "Arduino": name = "ic_arduino_pos"
+        case "Chromecast": name = "ic_chromecast_pos"
+        case "Raspberry Pi": name = "ic_raspberrypi_pos"
+        case "Ваши блоки": name = "ic_your_brick_pos"
         default: return nil
         }
         return name + ".xml"
@@ -132,36 +131,29 @@ public enum PocketCodeAndroidAssets {
     private static func androidCategoryHex(for category: String) -> UInt32? {
         switch category {
         case "Движение": return 0x408ac5
-        case "Внешний вид", "Образ": return 0x6b9c49
-        case "Звук и речь", "Звук": return 0x8f4cba
-        case "Управление", "Условия": return 0xf99761
-        case "Данные", "Переменные": return 0xf24e50
-        case "События", "Дополнительные события": return 0xcf5717
-        case "Устройство", "Роботы и устройства", "Камера и сенсоры", "Физика": return 0x95750c
-        case "Внешний вид и сцены": return 0x6b9c49
-        case "Движение и физика": return 0x408ac5
-        case "Данные и пользовательские блоки", "Данные и файлы": return 0xf24e50
-        case "Текст и речь", "Звук и музыка": return 0x8f4cba
-        case "Эффекты и частицы": return 0x6b9c49
-        case "Роботы, плоттеры и вышивка": return 0x95750c
-        case "Управление скриптами": return 0xf99761
+        case "Образы": return 0x6b9c49
+        case "Звук": return 0x8f4cba
+        case "Управление": return 0xf99761
+        case "Данные", "Тестирование": return 0xf24e50
+        case "События": return 0xcf5717
+        case "Устройство", "Arduino", "Raspberry Pi": return 0x95750c
         case "Перо": return 0x305716
-        case "Графики", "Плоттер": return 0x910d06
-        case "Лазер": return 0xaa274e
-        case "Дрон": return 0xaea626
-        case "LEGO", "LEGO NXT", "LEGO EV3": return 0xfccb41
+        case "Плоттер": return 0x910d06
+        case "Лазерный резак": return 0xaa274e
+        case "AR.Drone 2.0", "Jumping Sumo": return 0xaea626
+        case "LEGO NXT", "LEGO EV3": return 0xfccb41
         case "Вышивка": return 0xcf7aa6
-        case "Phiro", "Bluetooth": return 0x26a6ae
-        case "Chromecast", "Cast": return 0x866a4e
-        case "Мои блоки", "Userbrick": return 0x395cab
-        case "Недавно использованные", "Recently Used": return 0xaaaaaa
+        case "Phiro": return 0x26a6ae
+        case "Chromecast": return 0x866a4e
+        case "Ваши блоки": return 0x395cab
+        case "Недавно использованные": return 0xaaaaaa
         default: return nil
         }
     }
 
     public static func brickBackground(for category: String, height: Int = 1) -> UIImage? {
         guard (1...3).contains(height) else { return nil }
-        if category == "Управление" || category == "Условия" || category == "Управление скриптами" {
+        if category == "Управление" {
             return controlBrickBackground(height: min(height, 2))
         }
         guard let color = androidBrickColor(for: category) else { return nil }
@@ -360,33 +352,25 @@ public enum PocketCodeAndroidAssets {
     private static func androidBrickColor(for category: String) -> String? {
         switch category {
         case "Движение": return "blue"
-        case "Внешний вид", "Образ": return "green"
-        case "Звук и речь", "Звук": return "violet"
-        case "Управление", "Условия": return "lightorange"
-        case "Данные", "Переменные": return "red"
-        case "События", "Дополнительные события": return "orange"
-        case "Устройство", "Роботы и устройства", "Камера и сенсоры", "Физика": return "gold"
-        case "Внешний вид и сцены": return "green"
-        case "Движение и физика": return "blue"
-        case "Данные и пользовательские блоки", "Данные и файлы": return "red"
-        case "Текст и речь", "Звук и музыка": return "violet"
-        case "Эффекты и частицы": return "green"
-        case "Роботы, плоттеры и вышивка": return "gold"
-        case "Управление скриптами": return "lightorange"
+        case "Образы": return "green"
+        case "Звук": return "violet"
+        case "Управление": return "lightorange"
+        case "Данные", "Тестирование": return "red"
+        case "События": return "orange"
+        case "Устройство", "Arduino", "Raspberry Pi": return "gold"
         case "Перо": return "darkgreen"
-        case "Графики", "Плоттер": return "winered"
-        case "Лазер": return "raspberry"
-        case "Дрон": return "olive"
-        case "LEGO", "LEGO NXT", "LEGO EV3": return "yellow"
+        case "Плоттер": return "winered"
+        case "Лазерный резак": return "raspberry"
+        case "AR.Drone 2.0", "Jumping Sumo": return "olive"
+        case "LEGO NXT", "LEGO EV3": return "yellow"
         case "Вышивка": return "pink"
-        case "Phiro", "Bluetooth": return "cyan"
-        case "Chromecast", "Cast": return "brown"
-        case "Мои блоки", "Userbrick": return "darkblue"
-        case "Недавно использованные", "Recently Used": return "grey"
+        case "Phiro": return "cyan"
+        case "Chromecast": return "brown"
+        case "Ваши блоки": return "darkblue"
+        case "Недавно использованные": return "grey"
         default: return nil
         }
-    }
-}
+    }}
 
 /// Android VectorDrawable pathData subset used by Pocket Code category icons.
 /// The source resources use M/L/H/V/C/S/Z commands, including relative forms.
