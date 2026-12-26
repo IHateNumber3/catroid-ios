@@ -278,7 +278,18 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         let field = brick.defaultBrickField
         let current = brick.formulaWithBrickField(field)?.root?.getValue() ?? "0"
         let isTextFormula = brick is SpeakBrick || brick is SpeakAndWaitBrick || brick is ThinkBubbleBrick
-        let editor = FormulaExpressionEditorViewController(value: current, variables: sprite.userVariables.map { $0.name }) { [weak self] value in
+        let project = ProjectManager.shared.currentProject
+        let availableVariables = sprite.userVariables + (project?.userVariables ?? []) + (project?.multiplayerVariables ?? [])
+        let variableNames = Array(Set(availableVariables.map { $0.name })).sorted()
+        let editor = FormulaExpressionEditorViewController(
+            value: current,
+            variables: variableNames,
+            onCreateVariable: { [weak self] name in
+                guard let self else { return }
+                self.sprite.addUserVariable(UserVariable(name: name))
+                self.saveProject()
+            }
+        ) { [weak self] value in
             guard let self else { return }
             if isTextFormula {
                 brick.setFormulaWithBrickField(field, Formula(value))
@@ -288,7 +299,10 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
                     var unknown: [String] = []
                     func collect(_ node: FormulaElement?) {
                         guard let node else { return }
-                        if node.elementType == .userVariable, let name = node.rawValue, !self.sprite.userVariables.contains(where: { $0.name == name }) { unknown.append(name) }
+                        if node.elementType == .userVariable, let name = node.rawValue,
+                           !availableVariables.contains(where: { $0.name == name }) {
+                            unknown.append(name)
+                        }
                         collect(node.leftChild); collect(node.rightChild)
                         node.additionalChildren.forEach { collect($0) }
                     }
