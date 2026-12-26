@@ -424,6 +424,14 @@ public final class ScriptEditorViewController: UIViewController {
         if brick is SetVariableBrick { return "Задать переменную" }
         if brick is ChangeVariableBrick { return "Изменить переменную" }
         if brick is ReadVariableFromDeviceBrick { return "Считать переменную с устройства" }
+        if brick is AddItemToUserListBrick { return "Добавить элемент в список" }
+        if brick is DeleteItemOfUserListBrick { return "Удалить элемент списка" }
+        if brick is ClearUserListBrick { return "Очистить список" }
+        if brick is InsertItemIntoUserListBrick { return "Вставить элемент в список" }
+        if brick is ReplaceItemInUserListBrick { return "Заменить элемент списка" }
+        if brick is ReadListFromDeviceBrick { return "Считать список с устройства" }
+        if brick is WriteListOnDeviceBrick { return "Записать список на устройство" }
+        if brick is WriteVariableOnDeviceBrick { return "Записать переменную на устройство" }
         if brick is ChangeXByNBrick { return "Изменить X на …" }
         if brick is ChangeYByNBrick { return "Изменить Y на …" }
         if brick is RepeatBrick { return "Повторить … раз" }
