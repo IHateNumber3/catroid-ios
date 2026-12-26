@@ -950,7 +950,7 @@ enum CatrobatBlockPalette {
         if typeName.hasPrefix("Raspi") || typeName.contains("Raspi") { return "Raspberry Pi" }
         if typeName.contains("Chromecast") { return "Chromecast" }
 
-        if typeName.contains("Embroidery") || typeName.contains("Stitch") || typeName.contains("SewUp") {
+        if typeName.contains("Embroidery") || typeName.contains("Stitch") || typeName.contains("SewUp") || typeName.contains("Thread") {
             return "Вышивка"
         }
         if typeName.contains("Laser") || typeName.contains("Engrave") ||
