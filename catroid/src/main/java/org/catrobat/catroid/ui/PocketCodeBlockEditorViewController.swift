@@ -310,23 +310,31 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
     }
 
     private func title(for brick: Brick) -> String {
-        let map: [(Brick.Type, String)] = [
-            (MoveNStepsBrick.self, "Двигаться на шагов"),
-            (TurnLeftBrick.self, "Повернуть влево"),
-            (TurnRightBrick.self, "Повернуть вправо"),
-            (SetXBrick.self, "Установить X"), (SetYBrick.self, "Установить Y"),
-            (ChangeXByNBrick.self, "Изменить X"), (ChangeYByNBrick.self, "Изменить Y"),
-            (WaitBrick.self, "Ждать"), (ShowBrick.self, "Показать"), (HideBrick.self, "Спрятать"),
-            (ForeverBrick.self, "Повторять всегда"), (RepeatBrick.self, "Повторить раз"),
-            (RepeatUntilBrick.self, "Повторять до условия"),
-            (IfThenLogicBeginBrick.self, "Если условие"), (IfLogicBeginBrick.self, "Если / иначе"),
-            (SetSizeToBrick.self, "Установить размер"), (ChangeSizeByNBrick.self, "Изменить размер"),
-            (SetTransparencyBrick.self, "Прозрачность"), (PenDownBrick.self, "Опустить перо"),
-            (PenUpBrick.self, "Поднять перо"), (SetPenSizeBrick.self, "Размер пера"),
-            (PlaySoundBrick.self, "Воспроизвести звук"), (StopAllSoundsBrick.self, "Остановить звуки"),
-            (SpeakBrick.self, "Сказать"), (SpeakAndWaitBrick.self, "Сказать и ждать")
-        ]
-        for (type, name) in map where type == Swift.type(of: brick) { return name }
+        if brick is MoveNStepsBrick { return "Двигаться на шагов" }
+        if brick is TurnLeftBrick { return "Повернуть влево" }
+        if brick is TurnRightBrick { return "Повернуть вправо" }
+        if brick is SetXBrick { return "Установить X" }
+        if brick is SetYBrick { return "Установить Y" }
+        if brick is ChangeXByNBrick { return "Изменить X" }
+        if brick is ChangeYByNBrick { return "Изменить Y" }
+        if brick is WaitBrick { return "Ждать" }
+        if brick is ShowBrick { return "Показать" }
+        if brick is HideBrick { return "Спрятать" }
+        if brick is ForeverBrick { return "Повторять всегда" }
+        if brick is RepeatBrick { return "Повторить раз" }
+        if brick is RepeatUntilBrick { return "Повторять до условия" }
+        if brick is IfThenLogicBeginBrick { return "Если условие" }
+        if brick is IfLogicBeginBrick { return "Если / иначе" }
+        if brick is SetSizeToBrick { return "Установить размер" }
+        if brick is ChangeSizeByNBrick { return "Изменить размер" }
+        if brick is SetTransparencyBrick { return "Прозрачность" }
+        if brick is PenDownBrick { return "Опустить перо" }
+        if brick is PenUpBrick { return "Поднять перо" }
+        if brick is SetPenSizeBrick { return "Размер пера" }
+        if brick is PlaySoundBrick { return "Воспроизвести звук" }
+        if brick is StopAllSoundsBrick { return "Остановить звуки" }
+        if brick is SpeakBrick { return "Сказать" }
+        if brick is SpeakAndWaitBrick { return "Сказать и ждать" }
         return String(describing: Swift.type(of: brick)).replacingOccurrences(of: "Brick", with: "")
     }
 
