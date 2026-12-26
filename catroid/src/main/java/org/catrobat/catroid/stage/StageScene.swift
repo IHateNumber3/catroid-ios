@@ -119,6 +119,62 @@ public class StageScene: SKScene {
         StageListener.shared.cameraPositioner.reset()
     }
     
+    // MARK: - Touch input (SpriteKit → Catrobat actor coordinates)
+    private var touchPointers: [ObjectIdentifier: Int] = [:]
+    private var nextTouchPointer = 0
+
+    override public func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+        super.touchesBegan(touches, with: event)
+        guard !isPausedState, !isFinished else { return }
+        for touch in touches {
+            let pointer = nextTouchPointer
+            nextTouchPointer += 1
+            touchPointers[ObjectIdentifier(touch)] = pointer
+            let point = touch.location(in: self)
+            let x = Float(point.x)
+            let y = Float(point.y)
+
+            // The Android stage dispatches an object tap only to the topmost
+            // opaque pixel. Transparent pixels fall through to lower sprites.
+            var handledBySprite = false
+            for look in actors.reversed().compactMap({ $0 as? Look }) {
+                guard look.hit(x: x, y: y, touchable: true) != nil else { continue }
+                if look.doTouchDown(x: x - look.x, y: y - look.y, pointer: pointer) {
+                    handledBySprite = true
+                    break
+                }
+            }
+            TouchUtil.touchDown(x: x, y: y, pointer: pointer,
+                                fireBackgroundEvent: !handledBySprite)
+        }
+    }
+
+    override public func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
+        super.touchesMoved(touches, with: event)
+        for touch in touches {
+            guard let pointer = touchPointers[ObjectIdentifier(touch)] else { continue }
+            let point = touch.location(in: self)
+            TouchUtil.updatePosition(x: Float(point.x), y: Float(point.y), pointer: pointer)
+        }
+    }
+
+    override public func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
+        super.touchesEnded(touches, with: event)
+        releaseTouches(touches)
+    }
+
+    override public func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
+        super.touchesCancelled(touches, with: event)
+        releaseTouches(touches)
+    }
+
+    private func releaseTouches(_ touches: Set<UITouch>) {
+        for touch in touches {
+            guard let pointer = touchPointers.removeValue(forKey: ObjectIdentifier(touch)) else { continue }
+            TouchUtil.touchUp(pointer: pointer)
+        }
+    }
+
     // MARK: - Game loop (iOS equivalent of scene2d Stage.act)
     private var previousFrameTime: TimeInterval = 0
     override public func update(_ currentTime: TimeInterval) {
