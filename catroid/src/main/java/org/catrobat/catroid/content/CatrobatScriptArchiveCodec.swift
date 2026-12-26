@@ -351,18 +351,6 @@ public enum CatrobatScriptArchiveCodec {
         if let motorBrick = brick as? LegoEv3MotorTurnAngleBrick {
             node.setText(motorBrick.motor.rawValue, forChild: "motor")
         }
-        if let variableBrick = brick as? UserVariableBrickWithFormula,
-           let variableNode = node[child: "userVariable"] {
-            let name = variableNode[child: "name"]?.text
-                ?? variableNode.attributes["name"]
-                ?? ""
-            if !name.isEmpty {
-                let project = ProjectManager.shared.currentProject
-                variableBrick.userVariable = sprite?.userVariables.first(where: { $0.name == name })
-                    ?? project?.userVariables.first(where: { $0.name == name })
-                    ?? project?.multiplayerVariables.first(where: { $0.name == name })
-            }
-        }
         if let broadcastBrick = brick as? BroadcastBrick {
             node.setText(broadcastBrick.broadcastMessage, forChild: "broadcastMessage")
         }
@@ -545,6 +533,18 @@ public enum CatrobatScriptArchiveCodec {
         base.catrobatXMLArchive = node
         if let value = node[child: "commentedOut"]?.text.trimmingCharacters(in: .whitespacesAndNewlines) {
             base.setCommentedOut(value == "true" || value == "1")
+        }
+        if let variableBrick = brick as? UserVariableBrickWithFormula,
+           let variableNode = node[child: "userVariable"] {
+            let name = variableNode[child: "name"]?.text
+                ?? variableNode.attributes["name"]
+                ?? ""
+            if !name.isEmpty {
+                let project = ProjectManager.shared.currentProject
+                variableBrick.userVariable = sprite?.userVariables.first(where: { $0.name == name })
+                    ?? project?.userVariables.first(where: { $0.name == name })
+                    ?? project?.multiplayerVariables.first(where: { $0.name == name })
+            }
         }
         if let broadcastBrick = brick as? BroadcastBrick {
             broadcastBrick.broadcastMessage = node[child: "broadcastMessage"]?.text
