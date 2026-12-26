@@ -144,9 +144,9 @@ open class AndroidCompatibleBrick: FormulaBrick {
         case "PlayNoteForBeatsBrick":
             sequence.addAction(factory.createPlayNoteForBeatsAction(sprite, sequence, formula(.noteToPlay), formula(.beatsToPlayNote)))
         case "SayBubbleBrick":
-            sequence.addAction(factory.createThinkSayBubbleAction(sprite, sequence, AndroidStringProvider(), formula(.speak), BrickValues.SAY_BRICK))
+            sequence.addAction(factory.createThinkSayBubbleAction(sprite, sequence, AndroidStringProvider(), formula(.speak), 0))
         case "SayForBubbleBrick":
-            sequence.addAction(factory.createThinkSayForBubbleAction(sprite, sequence, AndroidStringProvider(), formula(.speak), BrickValues.SAY_BRICK))
+            sequence.addAction(factory.createThinkSayForBubbleAction(sprite, sequence, AndroidStringProvider(), formula(.speak), 0))
             sequence.addAction(factory.createWaitForBubbleBrickAction(sprite, sequence, formula(.timeToWaitInSeconds)))
         case "SetListeningLanguageBrick":
             sequence.addAction(factory.createSetListeningLanguageAction(formula(.string).getRoot().rawValue ?? "en-US"))
