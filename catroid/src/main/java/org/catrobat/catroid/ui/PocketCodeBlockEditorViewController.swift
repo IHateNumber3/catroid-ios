@@ -157,7 +157,8 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         let card = PocketCodeBrickCard(title: title(for: brick),
                                        detail: detail(for: brick),
                                        color: color(for: brick),
-                                       isControl: brick is CompositeBrick)
+                                       isControl: brick is CompositeBrick,
+                                       androidBackground: androidBackground(for: brick))
         card.tag = index
         card.isUserInteractionEnabled = true
         card.isAccessibilityElement = true
@@ -176,7 +177,8 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
                 let childCard = PocketCodeBrickCard(title: title(for: child),
                                                     detail: detail(for: child),
                                                     color: color(for: child),
-                                                    isControl: child is CompositeBrick)
+                                                    isControl: child is CompositeBrick,
+                                                    androidBackground: androidBackground(for: child))
                 childCard.addTarget(self, action: #selector(nestedBrickTapped(_:)), for: .touchUpInside)
                 childCard.accessibilityHint = "Вложенный блок"
                 childCard.accessibilityIdentifier = String(describing: child.brickID)
@@ -701,6 +703,36 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         return "Нажми для настройки"
     }
 
+    private func androidBackground(for brick: Brick) -> UIImage? {
+        let category: String
+        if brick is MoveNStepsBrick || brick is GoNStepsBackBrick || brick is PointInDirectionBrick ||
+            brick is IfOnEdgeBounceBrick || brick is TurnLeftBrick || brick is TurnRightBrick ||
+            brick is SetXBrick || brick is SetYBrick || brick is ChangeXByNBrick || brick is ChangeYByNBrick ||
+            brick is GlideToBrick || brick is GoToBrick || brick is GoThroughBrick || brick is PlaceAtBrick {
+            category = "Движение"
+        } else if brick is ShowBrick || brick is HideBrick || brick is SetSizeToBrick ||
+                    brick is ChangeSizeByNBrick || brick is SetTransparencyBrick || brick is ComeToFrontBrick ||
+                    brick is SetLookByIndexBrick || brick is StampBrick || brick is ClearGraphicEffectBrick ||
+                    brick is SetBrightnessBrick || brick is SetColorBrick || brick is NextLookBrick ||
+                    brick is PreviousLookBrick {
+            category = "Внешний вид"
+        } else if brick is PlaySoundBrick || brick is StopAllSoundsBrick || brick is SpeakBrick ||
+                    brick is SpeakAndWaitBrick || brick is SetVolumeToBrick || brick is ChangeVolumeByNBrick ||
+                    brick is SetTempoBrick || brick is ChangeTempoByNBrick || brick is PauseForBeatsBrick {
+            category = "Звук"
+        } else if brick is PenDownBrick || brick is PenUpBrick || brick is SetPenSizeBrick {
+            category = "Перо"
+        } else if brick is ForeverBrick || brick is RepeatBrick || brick is RepeatUntilBrick ||
+                    brick is WaitBrick || brick is WaitUntilBrick || brick is ResetTimerBrick ||
+                    brick is FinishStageBrick || brick is ExitStageBrick ||
+                    brick is IfLogicBeginBrick || brick is IfThenLogicBeginBrick {
+            category = "Управление"
+        } else {
+            return nil
+        }
+        return PocketCodeAndroidAssets.brickBackground(for: category, height: brick is CompositeBrick ? 2 : 1)
+    }
+
     private func color(for brick: Brick) -> UIColor {
         if brick is ForeverBrick || brick is RepeatBrick || brick is RepeatUntilBrick { return UIColor(red: 0.94, green: 0.52, blue: 0.13, alpha: 1) }
         if brick is IfLogicBeginBrick || brick is IfThenLogicBeginBrick { return UIColor(red: 0.20, green: 0.60, blue: 0.38, alpha: 1) }
@@ -722,15 +754,26 @@ private final class PocketCodeBrickCard: UIControl {
     private let subheading = UILabel()
     private let blockColor: UIColor
     private let controlShape: Bool
+    private let androidBackgroundView = UIImageView()
 
-    init(title: String, detail: String, color: UIColor, isControl: Bool) {
+    init(title: String, detail: String, color: UIColor, isControl: Bool, androidBackground: UIImage?) {
         self.blockColor = color
         self.controlShape = isControl
         super.init(frame: .zero)
-        backgroundColor = color
-        layer.cornerRadius = 12
-        layer.borderWidth = 1
-        layer.borderColor = CatroidMaterial3.outline.withAlphaComponent(0.7).cgColor
+        backgroundColor = androidBackground == nil ? color : .clear
+        layer.cornerRadius = 0
+        layer.borderWidth = 0
+        androidBackgroundView.image = androidBackground
+        androidBackgroundView.contentMode = .scaleToFill
+        androidBackgroundView.isUserInteractionEnabled = false
+        androidBackgroundView.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(androidBackgroundView)
+        NSLayoutConstraint.activate([
+            androidBackgroundView.leadingAnchor.constraint(equalTo: leadingAnchor),
+            androidBackgroundView.trailingAnchor.constraint(equalTo: trailingAnchor),
+            androidBackgroundView.topAnchor.constraint(equalTo: topAnchor),
+            androidBackgroundView.bottomAnchor.constraint(equalTo: bottomAnchor)
+        ])
         heading.text = title
         heading.textColor = .white
         heading.font = .systemFont(ofSize: 16, weight: .bold)
@@ -749,8 +792,8 @@ private final class PocketCodeBrickCard: UIControl {
         NSLayoutConstraint.activate([
             labels.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 18),
             labels.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -14),
-            labels.topAnchor.constraint(equalTo: topAnchor, constant: 13),
-            labels.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -13),
+            labels.topAnchor.constraint(equalTo: topAnchor, constant: 8),
+            labels.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -8),
             heightAnchor.constraint(greaterThanOrEqualToConstant: 58)
         ])
         accessibilityTraits = .button
@@ -766,7 +809,7 @@ private final class PocketCodeBrickCard: UIControl {
 
     override func draw(_ rect: CGRect) {
         super.draw(rect)
-        guard controlShape, let context = UIGraphicsGetCurrentContext() else { return }
+        guard androidBackgroundView.image == nil, controlShape, let context = UIGraphicsGetCurrentContext() else { return }
         context.setFillColor(blockColor.cgColor)
         let tab = CGRect(x: 24, y: 0, width: 42, height: 7)
         context.addPath(UIBezierPath(roundedRect: tab, cornerRadius: 3).cgPath)
