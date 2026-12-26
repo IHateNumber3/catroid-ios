@@ -184,9 +184,19 @@ public enum PocketCodeAndroidAssets {
                 let outerWave = UIBezierPath()
                 outerWave.move(to: CGPoint(x: 14, y: 3.23))
                 outerWave.addLine(to: CGPoint(x: 14, y: 5.29))
-                outerWave.addCurve(to: CGPoint(x: 14, y: 18.71), controlPoint1: CGPoint(x: 16.89, y: 6.15), controlPoint2: CGPoint(x: 19, y: 8.83))
+                outerWave.addCurve(to: CGPoint(x: 19, y: 12),
+                                   controlPoint1: CGPoint(x: 16.89, y: 6.15),
+                                   controlPoint2: CGPoint(x: 19, y: 8.83))
+                outerWave.addCurve(to: CGPoint(x: 14, y: 18.71),
+                                   controlPoint1: CGPoint(x: 19, y: 15.54),
+                                   controlPoint2: CGPoint(x: 16.89, y: 18.25))
                 outerWave.addLine(to: CGPoint(x: 14, y: 20.77))
-                outerWave.addCurve(to: CGPoint(x: 14, y: 3.23), controlPoint1: CGPoint(x: 21, y: 19.86), controlPoint2: CGPoint(x: 21, y: 4.14))
+                outerWave.addCurve(to: CGPoint(x: 21, y: 12),
+                                   controlPoint1: CGPoint(x: 18.01, y: 19.86),
+                                   controlPoint2: CGPoint(x: 21, y: 16.28))
+                outerWave.addCurve(to: CGPoint(x: 14, y: 3.23),
+                                   controlPoint1: CGPoint(x: 21, y: 7.86),
+                                   controlPoint2: CGPoint(x: 18.01, y: 4.14))
                 outerWave.close()
                 outerWave.fill()
             default:
