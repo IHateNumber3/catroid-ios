@@ -638,7 +638,7 @@ extension ScriptEditorViewController: UITableViewDataSource, UITableViewDelegate
 
 /// Общая палитра реальных моделей Catrobat. Фабрики создают полноценные Brick, не UI-заглушки.
 enum CatrobatBlockPalette {
-    static let groups: [(String, [(String, () -> Brick)])] = [
+    private static let legacyGroups: [(String, [(String, () -> Brick)])] = [
         ("События", [
             ("Когда проект запускается", { WhenStartedBrick() }),
             ("Когда объект нажат", { WhenTouchDownBrick() }),
@@ -908,6 +908,127 @@ enum CatrobatBlockPalette {
             ("Остановить скрипт", { StopScriptBrick() })
         ])
     ]
+
+    static let groups: [(String, [(String, () -> Brick)])] = buildAndroidGroups()
+
+    private static func buildAndroidGroups() -> [(String, [(String, () -> Brick)])] {
+        let order = [
+            "Управление", "Данные", "События", "Движение", "Звук", "Образы", "Устройство", "Перо",
+            "Плоттер", "Лазерный резак", "AR.Drone 2.0", "Jumping Sumo", "LEGO NXT", "LEGO EV3",
+            "Вышивка", "Phiro", "Arduino", "Chromecast", "Raspberry Pi", "Тестирование", "Ваши блоки"
+        ]
+        var grouped: [String: [(String, () -> Brick)]] = [:]
+        for category in order { grouped[category] = [] }
+        var seenTypes = Set<String>()
+
+        for (legacyGroup, items) in legacyGroups {
+            for item in items {
+                let sample = item.1()
+                let typeName = String(describing: type(of: sample))
+                guard seenTypes.insert(typeName).inserted else { continue }
+                let category = androidCategory(for: sample, legacyGroup: legacyGroup)
+                grouped[category, default: []].append(item)
+            }
+        }
+
+        return order.compactMap { category in
+            guard let items = grouped[category], !items.isEmpty else { return nil }
+            return (category, items)
+        }
+    }
+
+    private static func androidCategory(for brick: Brick, legacyGroup: String) -> String {
+        let typeName = String(describing: type(of: brick))
+
+        if typeName.hasPrefix("LegoNxt") { return "LEGO NXT" }
+        if typeName.hasPrefix("LegoEv3") { return "LEGO EV3" }
+        if typeName.hasPrefix("JumpingSumo") { return "Jumping Sumo" }
+        if typeName.hasPrefix("Drone") { return "AR.Drone 2.0" }
+        if typeName.hasPrefix("Phiro") { return "Phiro" }
+        if typeName.hasPrefix("Arduino") { return "Arduino" }
+        if typeName.hasPrefix("Raspi") || typeName.contains("Raspi") { return "Raspberry Pi" }
+        if typeName.contains("Chromecast") { return "Chromecast" }
+
+        if typeName.contains("Embroidery") || typeName.contains("Stitch") || typeName.contains("SewUp") {
+            return "Вышивка"
+        }
+        if typeName.contains("Plot") { return "Плоттер" }
+        if typeName.contains("Laser") || typeName.contains("Engrave") || typeName.contains("Cut") {
+            return "Лазерный резак"
+        }
+        if typeName.contains("Assert") { return "Тестирование" }
+        if typeName.contains("Parameterized") || typeName.contains("UserDefined") ||
+            typeName.contains("ReportBrick") || typeName.contains("SetTextBrick") || typeName.contains("NoteBrick") {
+            return "Ваши блоки"
+        }
+
+        if typeName.contains("WhenNfc") || typeName.contains("Camera") || typeName.contains("Flash") ||
+            typeName.contains("Nfc") || typeName.contains("WebRequest") || typeName.contains("OpenUrl") ||
+            typeName.contains("TapAt") || typeName.contains("TapFor") || typeName.contains("TouchAndSlide") ||
+            typeName.contains("Listening") || typeName.contains("AskSpeech") || typeName.contains("Vibration") ||
+            typeName.contains("SetCameraFocus") || typeName.contains("ReadVariableFromDevice") ||
+            typeName.contains("WriteVariableOnDevice") || typeName.contains("ReadListFromDevice") ||
+            typeName.contains("WriteListOnDevice") {
+            return "Устройство"
+        }
+
+        if typeName.contains("Broadcast") || typeName.contains("When") ||
+            typeName.contains("SceneStart") || typeName.contains("SceneTransition") {
+            return "События"
+        }
+
+        if typeName.contains("Sound") || typeName.contains("Speak") || typeName.contains("Drum") ||
+            typeName.contains("PlayNote") || typeName.contains("Instrument") || typeName.contains("Tempo") ||
+            typeName.contains("Volume") || typeName.contains("PauseForBeats") {
+            return "Звук"
+        }
+
+        if typeName.contains("Pen") || typeName.contains("ClearBackground") { return "Перо" }
+
+        if typeName.contains("ForVariable") || typeName.contains("ForItem") || typeName.contains("StopScript") ||
+            typeName.contains("Wait") || typeName.contains("Repeat") || typeName.contains("Forever") ||
+            typeName.contains("If") || typeName.contains("FinishStage") || typeName.contains("ExitStage") ||
+            typeName.contains("ResetTimer") || typeName.contains("DeleteThisClone") || typeName.contains("Clone") {
+            return "Управление"
+        }
+
+        if typeName.contains("Variable") || typeName.contains("UserList") || typeName.contains("CSV") ||
+            typeName.contains("AskBrick") || typeName.contains("ListSelector") {
+            return "Данные"
+        }
+
+        if typeName.contains("Move") || typeName.contains("Turn") || typeName.contains("SetX") ||
+            typeName.contains("SetY") || typeName.contains("ChangeX") || typeName.contains("ChangeY") ||
+            typeName.contains("PointInDirection") || typeName.contains("PointTo") || typeName.contains("GoTo") ||
+            typeName.contains("GoThrough") || typeName.contains("GlideTo") || typeName.contains("PlaceAt") ||
+            typeName.contains("Arc") || typeName.contains("SetVelocity") || typeName.contains("SetGravity") ||
+            typeName.contains("SetBounce") || typeName.contains("SetMass") || typeName.contains("SetFriction") ||
+            typeName.contains("SetPhysicsObjectType") || typeName.contains("RotationStyle") {
+            return "Движение"
+        }
+
+        if typeName.contains("Background") || typeName.contains("Look") || typeName.contains("Show") ||
+            typeName.contains("Hide") || typeName.contains("Particle") || typeName.contains("Say") ||
+            typeName.contains("Think") || typeName.contains("Stamp") || typeName.contains("Brightness") ||
+            typeName.contains("Color") || typeName.contains("Size") || typeName.contains("Transparency") ||
+            typeName.contains("ComeToFront") {
+            return "Образы"
+        }
+
+        switch legacyGroup {
+        case "События", "Дополнительные события": return "События"
+        case "Движение", "Движение и физика", "Физика": return "Движение"
+        case "Внешний вид", "Внешний вид и сцены", "Эффекты и частицы", "Текст и речь": return "Образы"
+        case "Перо": return "Перо"
+        case "Данные", "Данные и файлы", "Данные и пользовательские блоки": return "Данные"
+        case "Устройство", "Камера и сенсоры": return "Устройство"
+        case "Звук и речь", "Звук и музыка": return "Звук"
+        case "Управление", "Условия", "Управление скриптами": return "Управление"
+        case "Вышивка": return "Вышивка"
+        case "Роботы и устройства", "Роботы, плоттеры и вышивка": return "Устройство"
+        default: return "Устройство"
+        }
+    }
 }
 
 /// Редактор вложенного стека. Изменяет тот же массив Brick, который исполняет runtime.
