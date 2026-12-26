@@ -486,6 +486,59 @@ private enum AndroidCompatibleBrickMetadata {
     }
 }
 
+
+/// Concrete iOS brick models for Android hardware and motion bricks.
+/// The nested enums retain the value names used by ActionFactory and archived projects.
+public final class ArcBrick: AndroidCompatibleBrick {
+    public enum Directions: String { case LEFT, RIGHT, CLOCKWISE, COUNTERCLOCKWISE }
+    public required init() { super.init(androidTypeName: "ArcBrick") }
+}
+
+public final class LegoNxtMotorMoveBrick: AndroidCompatibleBrick {
+    public enum Motor: String { case MOTOR_A, MOTOR_B, MOTOR_C, MOTOR_B_C }
+    public required init() { super.init(androidTypeName: "LegoNxtMotorMoveBrick") }
+}
+public final class LegoNxtMotorStopBrick: AndroidCompatibleBrick {
+    public enum Motor: String { case MOTOR_A, MOTOR_B, MOTOR_C, MOTOR_B_C, ALL_MOTORS }
+    public required init() { super.init(androidTypeName: "LegoNxtMotorStopBrick") }
+}
+public final class LegoNxtMotorTurnAngleBrick: AndroidCompatibleBrick {
+    public enum Motor: String { case MOTOR_A, MOTOR_B, MOTOR_C, MOTOR_B_C }
+    public required init() { super.init(androidTypeName: "LegoNxtMotorTurnAngleBrick") }
+}
+public final class LegoEv3MotorMoveBrick: AndroidCompatibleBrick {
+    public enum Motor: String { case MOTOR_A, MOTOR_B, MOTOR_C, MOTOR_D, MOTOR_B_C }
+    public required init() { super.init(androidTypeName: "LegoEv3MotorMoveBrick") }
+}
+public final class LegoEv3MotorStopBrick: AndroidCompatibleBrick {
+    public enum Motor: String { case MOTOR_A, MOTOR_B, MOTOR_C, MOTOR_D, MOTOR_B_C, ALL_MOTORS }
+    public required init() { super.init(androidTypeName: "LegoEv3MotorStopBrick") }
+}
+public final class LegoEv3SetLedBrick: AndroidCompatibleBrick {
+    public enum LedStatus: String { case GREEN, RED, ORANGE, OFF, GREEN_FLASHING, RED_FLASHING, ORANGE_FLASHING, GREEN_PULSE, RED_PULSE, ORANGE_PULSE }
+    public required init() { super.init(androidTypeName: "LegoEv3SetLedBrick") }
+}
+public final class PhiroMotorMoveBackwardBrick: AndroidCompatibleBrick {
+    public enum Motor: String { case MOTOR_LEFT, MOTOR_RIGHT, MOTOR_BOTH }
+    public required init() { super.init(androidTypeName: "PhiroMotorMoveBackwardBrick") }
+}
+public final class PhiroMotorMoveForwardBrick: AndroidCompatibleBrick {
+    public enum Motor: String { case MOTOR_LEFT, MOTOR_RIGHT, MOTOR_BOTH }
+    public required init() { super.init(androidTypeName: "PhiroMotorMoveForwardBrick") }
+}
+public final class PhiroMotorStopBrick: AndroidCompatibleBrick {
+    public enum Motor: String { case MOTOR_LEFT, MOTOR_RIGHT, MOTOR_BOTH }
+    public required init() { super.init(androidTypeName: "PhiroMotorStopBrick") }
+}
+public final class PhiroPlayToneBrick: AndroidCompatibleBrick {
+    public enum Tone: String { case TONE_1, TONE_2, TONE_3, TONE_4, TONE_5, TONE_6, TONE_7 }
+    public required init() { super.init(androidTypeName: "PhiroPlayToneBrick") }
+}
+public final class PhiroRGBLightBrick: AndroidCompatibleBrick {
+    public enum Eye: String { case LEFT, RIGHT, BOTH }
+    public required init() { super.init(androidTypeName: "PhiroRGBLightBrick") }
+}
+
 public enum PhiroMotorType: String { case MOTOR_LEFT, MOTOR_RIGHT, MOTOR_BOTH }
 public enum PhiroEyeType: String { case LEFT, RIGHT, BOTH }
 
