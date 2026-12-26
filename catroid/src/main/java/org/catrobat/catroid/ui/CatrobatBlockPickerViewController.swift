@@ -203,17 +203,51 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
         }
     }
 
+    private func formulaFieldRawValue(_ field: AnyHashable) -> String {
+        if let field = field as? BrickField { return field.rawValue }
+        if let field = field.base as? AndroidBrickFormulaField { return field.rawValue }
+        return String(describing: field)
+    }
+
+    private func formulaFieldTitle(_ rawValue: String) -> String {
+        switch rawValue {
+        case "STEPS": return "шагов"
+        case "DEGREES", "TURN_RIGHT_DEGREES", "TURN_LEFT_DEGREES": return "градусов"
+        case "X_POSITION", "X_DESTINATION", "GO_THROUGH_X1", "GO_THROUGH_X2": return "X"
+        case "Y_POSITION", "Y_DESTINATION", "GO_THROUGH_Y1", "GO_THROUGH_Y2": return "Y"
+        case "DURATION_IN_SECONDS", "TIME_TO_WAIT_IN_SECONDS": return "секунд"
+        case "TIMES_TO_REPEAT": return "раз"
+        case "FOR_LOOP_FROM": return "от"
+        case "FOR_LOOP_TO": return "до"
+        case "VARIABLE": return "значение"
+        case "VARIABLE_CHANGE": return "изменить на"
+        case "SIZE": return "размер"
+        case "SIZE_CHANGE": return "изменить размер на"
+        case "VOLUME": return "громкость"
+        case "VOLUME_CHANGE": return "изменить громкость на"
+        case "IF_CONDITION", "REPEAT_UNTIL_CONDITION": return "условие"
+        case "ARC_RADIUS": return "радиус"
+        case "PEN_SIZE": return "размер пера"
+        case "NOTE_TO_PLAY", "NOTE": return "нота"
+        case "BEATS_TO_PLAY_NOTE", "BEATS_TO_PAUSE": return "долей"
+        case "OPEN_URL": return "ссылка"
+        case "WRITE_FILENAME", "READ_FILENAME": return "имя файла"
+        default:
+            return rawValue.lowercased().replacingOccurrences(of: "_", with: " ")
+        }
+    }
+
     private func formulaPreview(for brick: Brick) -> String? {
         guard let formulaBrick = brick as? FormulaBrick else { return nil }
-        let fields = formulaBrick.formulaMap.keys
-            .compactMap { $0 as? BrickField }
-            .sorted { $0.rawValue < $1.rawValue }
+        let fields = formulaBrick.formulaMap.keys.sorted {
+            formulaFieldRawValue($0) < formulaFieldRawValue($1)
+        }
         let previews = fields.compactMap { field -> String? in
             guard let formula = formulaBrick.formulaWithBrickField(field),
                   let root = formula.root else { return nil }
             let value = root.getValue()
             guard !value.isEmpty else { return nil }
-            return formulaFieldTitle(field) + ": " + value
+            return formulaFieldTitle(formulaFieldRawValue(field)) + ": " + value
         }
         return previews.isEmpty ? nil : previews.joined(separator: "  ·  ")
     }
@@ -241,21 +275,17 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
 
     private func prototypeFormulaFields(for brick: Brick) -> [(String, String)] {
         guard let formulaBrick = brick as? FormulaBrick else { return [] }
-        let fields = formulaBrick.formulaMap.keys.compactMap { $0 as? BrickField }.sorted {
-            func order(_ field: BrickField) -> Int {
-                switch field {
-                case .forLoopFrom: return 0
-                case .forLoopTo: return 1
-                default: return 10
-                }
-            }
-            let left = order($0), right = order($1)
-            return left == right ? $0.rawValue < $1.rawValue : left < right
+        let fields = formulaBrick.formulaMap.keys.sorted {
+            let left = formulaFieldRawValue($0)
+            let right = formulaFieldRawValue($1)
+            let leftOrder = left == "FOR_LOOP_FROM" ? 0 : (left == "FOR_LOOP_TO" ? 1 : 10)
+            let rightOrder = right == "FOR_LOOP_FROM" ? 0 : (right == "FOR_LOOP_TO" ? 1 : 10)
+            return leftOrder == rightOrder ? left < right : leftOrder < rightOrder
         }
         return fields.compactMap { field in
             guard let formula = formulaBrick.formulaWithBrickField(field),
                   let root = formula.root else { return nil }
-            return (formulaFieldTitle(field), root.getValue())
+            return (formulaFieldTitle(formulaFieldRawValue(field)), root.getValue())
         }
     }
 
