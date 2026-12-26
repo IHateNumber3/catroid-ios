@@ -205,6 +205,13 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         let brick = bricks[sender.tag]
         if let composite = brick as? CompositeBrick {
             openNested(brick, composite: composite)
+        } else if let soundBrick = brick as? PlaySoundBrick {
+            presentSoundPicker(from: self, brick: soundBrick) { [weak self] in
+                guard let self else { return }
+                self.script.setParents()
+                self.saveProject()
+                self.rebuild()
+            }
         } else if let formula = brick as? FormulaBrick {
             editFormula(formula)
         }
@@ -340,6 +347,9 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
 
     private func detail(for brick: Brick) -> String {
         if let composite = brick as? CompositeBrick { return "Вложено блоков: \(composite.nestedBricks.count) · нажми, чтобы открыть" }
+        if let soundBrick = brick as? PlaySoundBrick {
+            return soundBrick.sound?.name ?? "Нажми, чтобы выбрать звук"
+        }
         if let formula = brick as? FormulaBrick {
             let field = formula.defaultBrickField
             let value = formula.formulaWithBrickField(field)?.root?.getValue() ?? ""
