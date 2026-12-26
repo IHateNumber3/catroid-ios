@@ -405,7 +405,8 @@ private final class PocketCodeBrickCard: UIControl {
         guard controlShape, let context = UIGraphicsGetCurrentContext() else { return }
         context.setFillColor(blockColor.cgColor)
         let tab = CGRect(x: 24, y: 0, width: 42, height: 7)
-        context.fill(UIBezierPath(roundedRect: tab, cornerRadius: 3).cgPath)
+        context.addPath(UIBezierPath(roundedRect: tab, cornerRadius: 3).cgPath)
+        context.fillPath()
         context.setStrokeColor(UIColor.white.withAlphaComponent(0.20).cgColor)
         context.setLineWidth(1)
         context.stroke(bounds.insetBy(dx: 1, dy: 1))
