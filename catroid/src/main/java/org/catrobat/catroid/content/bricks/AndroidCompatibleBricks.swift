@@ -62,16 +62,21 @@ open class AndroidCompatibleBrick: UserVariableBrickWithFormula {
         return Int(archivedText(key)) ?? fallback
     }
 
+    private func currentScene(for sprite: Sprite) -> Scene? {
+        return ProjectManager.shared.currentProject?.sceneList.first {
+            $0.spriteList.contains { $0 === sprite }
+        }
+    }
+
     private func otherSprite(in sprite: Sprite) -> Sprite? {
-        return ProjectManager.shared.currentProject?.sceneList
-            .flatMap { $0.spriteList }
-            .first { $0 !== sprite }
+        return currentScene(for: sprite)?.spriteList.first { $0 !== sprite }
     }
 
     private func targetSceneName(_ sprite: Sprite) -> String? {
         let stored = archivedText("sceneName")
         if !stored.isEmpty { return stored }
-        return ProjectManager.shared.currentProject?.sceneList.first { $0.name != sprite.name }?.name
+        let current = currentScene(for: sprite)
+        return ProjectManager.shared.currentProject?.sceneList.first { $0 !== current }?.name
     }
 
     open override func copyState(from other: BrickBaseType) {
@@ -296,7 +301,7 @@ open class AndroidCompatibleBrick: UserVariableBrickWithFormula {
                 sequence.addAction(factory.createWebRequestAction(sprite, sequence, formula(.webRequest), variable))
             }
         case "SetBackgroundBrick", "SetBackgroundAndWaitBrick":
-            if let look = ProjectManager.shared.currentProject?.sceneList.first?.backgroundSprite?.lookList.first {
+            if let look = currentScene(for: sprite)?.backgroundSprite?.lookList.first {
                 sequence.addAction(factory.createSetBackgroundAction(look, androidTypeName == "SetBackgroundAndWaitBrick"))
             }
         case "SetLookBrick":
