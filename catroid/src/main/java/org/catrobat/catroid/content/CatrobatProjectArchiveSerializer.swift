@@ -291,6 +291,13 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
                 sprite.look.setLookData(firstLook)
             }
         }
+        // XStream's Android Sprite keeps Look transient. Preserve iOS stage placement
+        // in a namespaced extension node so a saved project does not reset objects to center.
+        if let placement = node[child: "iosStagePlacement"],
+           let x = Float(placement[child: "x"]?.text.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""),
+           let y = Float(placement[child: "y"]?.text.trimmingCharacters(in: .whitespacesAndNewlines) ?? "") {
+            sprite.look.setPositionInUserInterfaceDimensionUnit(x, y)
+        }
         if let sounds = node[child: "soundList"] {
             let values = try sounds.children.filter { $0.name == "sound" }.map { item -> SoundInfo in
                 guard let fileName = item.attributes["fileName"] ?? item[child: "fileName"]?.text,
@@ -403,6 +410,12 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
         node.setChild(CatrobatScriptArchiveCodec.encodeUserDefinedBrickDefinitions(
             sprite.userDefinedBrickList, archived: node[child: "userDefinedBrickList"]
         ))
+        // Save the current stage position separately from Android's transient Look state.
+        let placement = node[child: "iosStagePlacement"]?.deepCopy()
+            ?? CatrobatXMLNode(name: "iosStagePlacement")
+        placement.setText(String(sprite.look.xInUserInterfaceDimensionUnit), forChild: "x")
+        placement.setText(String(sprite.look.yInUserInterfaceDimensionUnit), forChild: "y")
+        node.setChild(placement)
         sprite.catrobatXMLArchive = node
         return node
     }
