@@ -1,6 +1,6 @@
 import UIKit
 
-public final class SpriteViewController: BaseViewController {
+public final class SpriteViewController: UIViewController {
     public static let tag = "SpriteViewController"
     public static let fragmentScripts = 0
     public static let fragmentLooks = 1
