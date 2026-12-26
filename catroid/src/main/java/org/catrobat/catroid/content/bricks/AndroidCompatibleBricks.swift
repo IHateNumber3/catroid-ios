@@ -15,6 +15,7 @@ open class AndroidCompatibleBrick: UserVariableBrickWithFormula {
     public var requiresVariableSelection: Bool {
         return ["AskBrick", "AskSpeechBrick", "HideTextBrick", "ShowTextColorSizeAlignmentBrick", "ReadVariableFromFileBrick", "WriteVariableToFileBrick", "WriteVariableOnDeviceBrick", "WebRequestBrick", "StartListeningBrick"].contains(androidTypeName)
     }
+    public var defaultAndroidFormulaField: AnyHashable? { formulaMap.keys.first }
 
     public required init() { super.init() }
 
