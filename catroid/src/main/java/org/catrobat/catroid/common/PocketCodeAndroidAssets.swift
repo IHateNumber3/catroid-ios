@@ -41,6 +41,7 @@ public enum PocketCodeAndroidAssets {
                 blue: CGFloat(hex & 0xff) / 255,
                 alpha: 1
             )
+            let bottomBorderY: CGFloat = category == "Движение" ? 89 : 87
             cg.setFillColor(color.cgColor)
             cg.fill(CGRect(x: 0, y: 2, width: 348, height: 87))
             cg.setFillColor(UIColor(red: 1, green: 1, blue: 1, alpha: 0.4).cgColor)
@@ -48,7 +49,7 @@ public enum PocketCodeAndroidAssets {
             cg.setFillColor(UIColor(red: 56.0/255.0, green: 56.0/255.0, blue: 56.0/255.0, alpha: 0.75).cgColor)
             cg.fill(CGRect(x: 0, y: 1, width: 348, height: 1))
             cg.setFillColor(UIColor(red: 34.0/255.0, green: 34.0/255.0, blue: 34.0/255.0, alpha: 1).cgColor)
-            cg.fill(CGRect(x: 0, y: 89, width: 348, height: 1))
+            cg.fill(CGRect(x: 0, y: bottomBorderY, width: 348, height: 1))
         }
     }
 
