@@ -701,14 +701,17 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
             .map { BrickField.isExpectingStringValue($0) } ?? false)
             || brick is SpeakBrick || brick is SpeakAndWaitBrick || brick is ThinkBubbleBrick
         let project = ProjectManager.shared.currentProject
-        let availableVariables = sprite.userVariables + (project?.userVariables ?? []) + (project?.multiplayerVariables ?? [])
+        var availableVariables = sprite.userVariables + (project?.userVariables ?? []) + (project?.multiplayerVariables ?? [])
         let variableNames = Array(Set(availableVariables.map { $0.name })).sorted()
         let editor = FormulaExpressionEditorViewController(
             value: current,
             variables: variableNames,
             onCreateVariable: { [weak self] name in
                 guard let self else { return }
-                self.sprite.addUserVariable(UserVariable(name: name))
+                guard !availableVariables.contains(where: { $0.name == name }) else { return }
+                let variable = UserVariable(name: name)
+                self.sprite.addUserVariable(variable)
+                availableVariables.append(variable)
                 self.saveProject()
             }
         ) { [weak self] value in
