@@ -8,12 +8,13 @@ public final class ProjectViewController: UIViewController {
 
     public override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = .systemGroupedBackground
+        CatroidMaterial3.apply(to: self, title: project?.name ?? "Проект")
         title = project?.name ?? "Проект"
         navigationItem.leftBarButtonItem = UIBarButtonItem(image: UIImage(systemName: "chevron.left"), style: .plain, target: self, action: #selector(backTapped))
         tableView.translatesAutoresizingMaskIntoConstraints = false
         tableView.dataSource = self
         tableView.delegate = self
+        CatroidMaterial3.style(tableView)
         tableView.backgroundColor = .clear
         view.addSubview(tableView)
         let bar = UIStackView(arrangedSubviews: [addButton, playButton])
@@ -21,9 +22,11 @@ public final class ProjectViewController: UIViewController {
         bar.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(bar)
         addButton.setTitle("Добавить сцену", for: .normal)
+        CatroidMaterial3.styleTonalButton(addButton)
         addButton.setImage(UIImage(systemName: "plus"), for: .normal)
         addButton.addTarget(self, action: #selector(addSceneTapped), for: .touchUpInside)
         playButton.setTitle("Запустить", for: .normal)
+        CatroidMaterial3.stylePrimaryButton(playButton)
         playButton.setImage(UIImage(systemName: "play.fill"), for: .normal)
         playButton.addTarget(self, action: #selector(playTapped), for: .touchUpInside)
         NSLayoutConstraint.activate([
@@ -73,7 +76,9 @@ extension ProjectViewController: UITableViewDataSource, UITableViewDelegate {
         content.text = scene?.name ?? "Сцена"
         content.secondaryText = "\(scene?.spriteList.count ?? 0) объектов"
         content.image = UIImage(systemName: "rectangle.on.rectangle")
-        cell.contentConfiguration = content; cell.accessoryType = .disclosureIndicator
+        cell.contentConfiguration = content
+        CatroidMaterial3.styleCell(cell)
+        cell.accessoryType = .disclosureIndicator
         return cell
     }
     public func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
