@@ -737,6 +737,8 @@ enum CatrobatBlockPalette {
             ("Дрон: взлёт / посадка", { DroneTakeOffLandBrick() }),
             ("Дрон: поворот влево", { DroneTurnLeftBrick() }),
             ("Дрон: поворот вправо", { DroneTurnRightBrick() }),
+            ("Jumping Sumo: анимация", { JumpingSumoAnimationsBrick() }),
+            ("Jumping Sumo: звук", { JumpingSumoSoundBrick() }),
             ("Jumping Sumo: высокий прыжок", { JumpingSumoJumpHighBrick() }),
             ("Jumping Sumo: длинный прыжок", { JumpingSumoJumpLongBrick() }),
             ("Jumping Sumo: движение назад", { JumpingSumoMoveBackwardBrick() }),
@@ -859,7 +861,7 @@ enum CatrobatBlockPalette {
             ("Сохранить вышивку", { WriteEmbroideryToFileBrick() }),
             ("Цвет пера", { SetPenColorBrick() }),
             ("Цвет нити", { SetThreadColorBrick() }),
-            ("Скрыть текст", { HideTextBrick() })
+
         ]),
         ("Управление скриптами", [
             ("Остановить скрипт", { StopScriptBrick() })
