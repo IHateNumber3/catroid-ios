@@ -243,13 +243,14 @@ public final class ScriptEditorViewController: UIViewController {
     }
 
     private func editFormula(for brick: Brick) {
-        guard let formulaBrick = brick as? FormulaBrick,
-              let field = formulaBrick.formulaMap.keys.first as? BrickField else { return }
+        guard let formulaBrick = brick as? FormulaBrick else { return }
+        let field = formulaBrick.defaultBrickField
+        let currentValue = formulaBrick.formulaWithBrickField(field)?.root?.getValue() ?? "0"
         let alert = UIAlertController(title: blockTitle(brick), message: "Новое числовое значение", preferredStyle: .alert)
         alert.addTextField { fieldView in
             fieldView.keyboardType = .decimalPad
             fieldView.placeholder = "Число"
-            fieldView.text = "10"
+            fieldView.text = currentValue
         }
         alert.addAction(UIAlertAction(title: "Отмена", style: .cancel))
         alert.addAction(UIAlertAction(title: "Сохранить", style: .default) { [weak self, weak alert] _ in
