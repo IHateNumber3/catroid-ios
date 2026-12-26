@@ -544,8 +544,9 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
             rows.append(AndroidBrickSettingRow(
                 title: "Объект назначения",
                 value: { [weak self] in
+                    guard let self else { return "Нет других объектов" }
                     let stored = brick.catrobatXMLArchive?[child: "destinationSprite"]?.text ?? ""
-                    let candidates = self?.scene.spriteList.dropFirst().filter { $0 !== self?.sprite } ?? []
+                    let candidates = self.scene.spriteList.dropFirst().filter { $0 !== self.sprite }
                     return candidates.first(where: { $0.name == stored })?.name ?? candidates.first?.name ?? "Нет других объектов"
                 },
                 action: { [weak self] presenter in self?.presentAndroidTargetSpritePicker(for: brick, from: presenter) }
@@ -1127,3 +1128,63 @@ private final class AndroidFormulaFieldsViewController: UITableViewController {
     }
 }
 
+
+private struct AndroidBrickSettingRow {
+    let title: String
+    let value: () -> String
+    let action: (UIViewController) -> Void
+}
+
+private final class AndroidBrickSettingsViewController: UITableViewController {
+    private let blockTitle: String
+    private let rows: [AndroidBrickSettingRow]
+
+    init(blockTitle: String, rows: [AndroidBrickSettingRow]) {
+        self.blockTitle = blockTitle
+        self.rows = rows
+        super.init(style: .insetGrouped)
+        title = blockTitle
+    }
+
+    required init?(coder: NSCoder) { nil }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        CatroidMaterial3.apply(to: self, title: blockTitle)
+        navigationItem.rightBarButtonItem = UIBarButtonItem(title: "Готово", style: .done, target: self, action: #selector(done))
+        tableView.rowHeight = 68
+        tableView.register(UITableViewCell.self, forCellReuseIdentifier: "AndroidBrickSetting")
+    }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        tableView.reloadData()
+    }
+
+    override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
+        rows.count
+    }
+
+    override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
+        let cell = tableView.dequeueReusableCell(withIdentifier: "AndroidBrickSetting", for: indexPath)
+        let row = rows[indexPath.row]
+        var content = cell.defaultContentConfiguration()
+        content.text = row.title
+        content.secondaryText = row.value()
+        content.textProperties.color = CatroidMaterial3.onSurface
+        content.secondaryTextProperties.color = CatroidMaterial3.onSurfaceVariant
+        cell.contentConfiguration = content
+        cell.accessoryType = .disclosureIndicator
+        CatroidMaterial3.styleCell(cell)
+        return cell
+    }
+
+    override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
+        tableView.deselectRow(at: indexPath, animated: true)
+        rows[indexPath.row].action(self)
+    }
+
+    @objc private func done() {
+        dismiss(animated: true)
+    }
+}
