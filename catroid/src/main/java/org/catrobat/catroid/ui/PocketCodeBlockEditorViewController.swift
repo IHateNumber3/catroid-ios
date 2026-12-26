@@ -516,22 +516,20 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
             editFormula(brick, field: fields[0])
             return
         }
-        let sheet = UIAlertController(title: title(for: brick), message: "У блока \(fields.count) параметров. Выбери, какой настроить.", preferredStyle: .actionSheet)
-        for (index, field) in fields.enumerated() {
-            let value = brick.getFormulaWithBrickField(field).root?.getValue() ?? "0"
-            sheet.addAction(UIAlertAction(title: "\(formulaFieldTitle(field, index: index)):  \(value)", style: .default) { [weak self] _ in
-                self?.editFormula(brick, field: field)
-            })
+        let editor = AndroidFormulaFieldsViewController(
+            blockTitle: title(for: brick),
+            fields: fields,
+            fieldTitle: { [weak self] field, index in self?.formulaFieldTitle(field, index: index) ?? "Параметр \(index + 1)" },
+            fieldValue: { brick.getFormulaWithBrickField($0).root?.getValue() ?? "0" }
+        ) { [weak self] field, presenter in
+            self?.editFormula(brick, field: field, presentingFrom: presenter)
         }
-        sheet.addAction(UIAlertAction(title: "Готово", style: .cancel))
-        if let pop = sheet.popoverPresentationController {
-            pop.sourceView = view
-            pop.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.maxY - 24, width: 1, height: 1)
-        }
-        present(sheet, animated: true)
+        let navigation = UINavigationController(rootViewController: editor)
+        navigation.modalPresentationStyle = .formSheet
+        present(navigation, animated: true)
     }
 
-    private func editFormula(_ brick: FormulaBrick, field selectedField: AnyHashable? = nil) {
+    private func editFormula(_ brick: FormulaBrick, field selectedField: AnyHashable? = nil, presentingFrom presenter: UIViewController? = nil) {
         let field: AnyHashable = selectedField
             ?? (brick as? AndroidCompatibleBrick)?.defaultAndroidFormulaField
             ?? AnyHashable(brick.defaultBrickField)
@@ -580,7 +578,7 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         }
         let nav = UINavigationController(rootViewController: editor)
         nav.modalPresentationStyle = .formSheet
-        present(nav, animated: true)
+        (presenter ?? self).present(nav, animated: true)
     }
 
     private func showFormulaError(_ message: String) {
@@ -876,3 +874,68 @@ private final class PocketCodeBrickCard: UIControl {
         context.stroke(bounds.insetBy(dx: 1, dy: 1))
     }
 }
+
+private final class AndroidFormulaFieldsViewController: UITableViewController {
+    private let blockTitle: String
+    private let fields: [AnyHashable]
+    private let fieldTitle: (AnyHashable, Int) -> String
+    private let fieldValue: (AnyHashable) -> String
+    private let onSelect: (AnyHashable, UIViewController) -> Void
+
+    init(blockTitle: String,
+         fields: [AnyHashable],
+         fieldTitle: @escaping (AnyHashable, Int) -> String,
+         fieldValue: @escaping (AnyHashable) -> String,
+         onSelect: @escaping (AnyHashable, UIViewController) -> Void) {
+        self.blockTitle = blockTitle
+        self.fields = fields
+        self.fieldTitle = fieldTitle
+        self.fieldValue = fieldValue
+        self.onSelect = onSelect
+        super.init(style: .insetGrouped)
+        title = blockTitle
+    }
+
+    required init?(coder: NSCoder) { nil }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        CatroidMaterial3.apply(to: self, title: blockTitle)
+        navigationItem.rightBarButtonItem = UIBarButtonItem(title: "Готово", style: .done, target: self, action: #selector(done))
+        tableView.rowHeight = 68
+        tableView.register(UITableViewCell.self, forCellReuseIdentifier: "AndroidFormulaField")
+    }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        tableView.reloadData()
+    }
+
+    override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
+        fields.count
+    }
+
+    override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
+        let cell = tableView.dequeueReusableCell(withIdentifier: "AndroidFormulaField", for: indexPath)
+        let field = fields[indexPath.row]
+        var content = cell.defaultContentConfiguration()
+        content.text = fieldTitle(field, indexPath.row)
+        content.secondaryText = fieldValue(field)
+        content.textProperties.color = CatroidMaterial3.onSurface
+        content.secondaryTextProperties.color = CatroidMaterial3.onSurfaceVariant
+        cell.contentConfiguration = content
+        cell.accessoryType = .disclosureIndicator
+        CatroidMaterial3.styleCell(cell)
+        return cell
+    }
+
+    override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
+        tableView.deselectRow(at: indexPath, animated: true)
+        onSelect(fields[indexPath.row], self)
+    }
+
+    @objc private func done() {
+        dismiss(animated: true)
+    }
+}
+
