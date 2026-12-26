@@ -1,9 +1,5 @@
-BUILD ERRORS: 3 unique
+BUILD ERRORS: 0 unique
 
 == Missing symbols (count) ==
-   1  FormulaExpressionEditorViewController
 
 == First errors ==
-catroid/src/main/java/org/catrobat/catroid/ui/PocketCodeBlockEditorViewController.swift:301:22: error: cannot find 'FormulaExpressionEditorViewController' in scope
-catroid/src/main/java/org/catrobat/catroid/ui/PocketCodeBlockEditorViewController.swift:301:139: error: cannot infer type of closure parameter 'value' without a type annotation
-catroid/src/main/java/org/catrobat/catroid/ui/PocketCodeBlockEditorViewController.swift:325:39: error: cannot infer contextual base in reference to member 'formSheet'
