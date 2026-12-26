@@ -409,7 +409,12 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
 
     private func chooseVariable(for brick: UserVariableSelectableBrick) {
         let project = ProjectManager.shared.currentProject
-        let variables = sprite.userVariables + (project?.userVariables ?? []) + (project?.multiplayerVariables ?? [])
+        var variables: [UserVariable] = []
+        for variable in sprite.userVariables + (project?.userVariables ?? []) + (project?.multiplayerVariables ?? [])
+        where !variables.contains(where: { $0.name == variable.name }) {
+            variables.append(variable)
+        }
+        variables.sort { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
         let sheet = UIAlertController(title: "Переменная блока", message: "Выбери, какую переменную изменять.", preferredStyle: .actionSheet)
         for variable in variables {
             sheet.addAction(UIAlertAction(title: variable.name, style: .default) { [weak self] _ in
