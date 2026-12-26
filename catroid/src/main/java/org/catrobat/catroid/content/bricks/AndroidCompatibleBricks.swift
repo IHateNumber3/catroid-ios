@@ -84,7 +84,7 @@ open class AndroidCompatibleBrick: FormulaBrick {
         case "FlashBrick":
             sequence.addAction(factory.createFlashAction(true))
         case "StopSoundBrick":
-            sequence.addAction(factory.createStopSoundAction(sprite))
+            if let sound = sprite.soundList.first { sequence.addAction(factory.createStopSoundAction(sprite, sound)) }
         case "StopScriptBrick":
             sequence.addAction(factory.createStopScriptAction(0, sequence.script, sprite))
         case "StopPlotBrick":
@@ -122,7 +122,7 @@ open class AndroidCompatibleBrick: FormulaBrick {
                 sequence.addAction(factory.createWebRequestAction(sprite, sequence, formula(.webRequest), variable))
             }
         case "SetBackgroundBrick", "SetBackgroundAndWaitBrick":
-            if let look = ProjectManager.shared.currentProject?.scenes.first?.lookList.first {
+            if let look = ProjectManager.shared.currentProject?.sceneList.first?.backgroundSprite?.lookList.first {
                 sequence.addAction(factory.createSetBackgroundAction(look, androidTypeName == "SetBackgroundAndWaitBrick"))
             }
         case "SetLookBrick":
@@ -144,9 +144,10 @@ open class AndroidCompatibleBrick: FormulaBrick {
         case "PlayNoteForBeatsBrick":
             sequence.addAction(factory.createPlayNoteForBeatsAction(sprite, sequence, formula(.noteToPlay), formula(.beatsToPlayNote)))
         case "SayBubbleBrick":
-            sequence.addAction(factory.createThinkSayBubbleAction(sprite, sequence, formula(.speak), false))
+            sequence.addAction(factory.createThinkSayBubbleAction(sprite, sequence, AndroidStringProvider(), formula(.speak), BrickValues.SAY_BRICK))
         case "SayForBubbleBrick":
-            sequence.addAction(factory.createThinkSayForBubbleAction(sprite, sequence, formula(.speak), formula(.timeToWaitInSeconds), false))
+            sequence.addAction(factory.createThinkSayForBubbleAction(sprite, sequence, AndroidStringProvider(), formula(.speak), BrickValues.SAY_BRICK))
+            sequence.addAction(factory.createWaitForBubbleBrickAction(sprite, sequence, formula(.timeToWaitInSeconds)))
         case "SetListeningLanguageBrick":
             sequence.addAction(factory.createSetListeningLanguageAction(formula(.string).getRoot().rawValue ?? "en-US"))
         case "StartListeningBrick":
