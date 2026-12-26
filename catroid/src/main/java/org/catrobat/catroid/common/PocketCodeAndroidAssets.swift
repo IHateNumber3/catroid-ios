@@ -29,6 +29,22 @@ public enum PocketCodeAndroidAssets {
         }
     }
 
+    /// Small divider/ripple mark from Android drawable/ic_ripples.xml (20dp × 25.636dp).
+    public static func spriteRipplesIcon() -> UIImage {
+        let size = CGSize(width: 20, height: 26)
+        return UIGraphicsImageRenderer(size: size).image { context in
+            let cg = context.cgContext
+            cg.scaleBy(x: size.width / 31.458, y: size.height / 25.636)
+            let stroke = UIColor(red: 4/255, green: 34/255, blue: 44/255, alpha: 1).cgColor
+            cg.setFillColor(stroke)
+            for y: CGFloat in [0, 6, 12, 18] {
+                cg.fill(CGRect(x: 0, y: y, width: 31.458, height: 1))
+                cg.fill(CGRect(x: 0, y: y, width: 1.5, height: 7.636))
+                cg.fill(CGRect(x: 29.958, y: y, width: 1.5, height: 7.636))
+            }
+        }
+    }
+
     /// Renders the original Android category vector drawable (40dp CategoryIconStyle).
     public static func categoryIcon(for category: String, tint: UIColor = .white) -> UIImage? {
         guard let filename = androidCategoryIconFilename(for: category),
