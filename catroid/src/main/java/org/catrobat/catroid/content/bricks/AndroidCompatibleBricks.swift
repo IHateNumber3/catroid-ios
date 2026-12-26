@@ -331,12 +331,43 @@ public final class FlashBrick: AndroidCompatibleBrick {
     public required init() { super.init(androidTypeName: "FlashBrick") }
 }
 
-public final class ForItemInUserListBrick: AndroidCompatibleBrick {
-    public required init() { super.init(androidTypeName: "ForItemInUserListBrick") }
+public final class ForItemInUserListBrick: RepeatBrick {
+    public required init() { super.init() }
+
+    open override func addActionToSequence(sprite: Sprite, sequence: ScriptSequenceAction) {
+        let loopSequence = ActionFactory.createScriptSequenceAction(sequence.script) as! ScriptSequenceAction
+        let isLoopDelay = LoopUtil.checkLoopBrickForLoopDelay(self, sequence.script)
+        for brick in nestedBricks where !brick.isCommentedOut {
+            brick.addActionToSequence(sprite: sprite, sequence: loopSequence)
+        }
+        let variable = sprite.userVariables.first ?? UserVariable(name: "Элемент")
+        if sprite.userVariables.isEmpty { sprite.addUserVariable(variable) }
+        let list = sprite.userLists.first ?? UserList(name: "Список")
+        if sprite.userLists.isEmpty { sprite.addUserList(list) }
+        sequence.addAction(sprite.actionFactory.createForItemInUserListAction(list, variable, loopSequence, isLoopDelay))
+    }
 }
 
-public final class ForVariableFromToBrick: AndroidCompatibleBrick {
-    public required init() { super.init(androidTypeName: "ForVariableFromToBrick") }
+public final class ForVariableFromToBrick: RepeatBrick {
+    public required init() {
+        super.init()
+        addAllowedBrickField(.forLoopFrom)
+        addAllowedBrickField(.forLoopTo)
+    }
+
+    open override func addActionToSequence(sprite: Sprite, sequence: ScriptSequenceAction) {
+        let loopSequence = ActionFactory.createScriptSequenceAction(sequence.script) as! ScriptSequenceAction
+        let isLoopDelay = LoopUtil.checkLoopBrickForLoopDelay(self, sequence.script)
+        for brick in nestedBricks where !brick.isCommentedOut {
+            brick.addActionToSequence(sprite: sprite, sequence: loopSequence)
+        }
+        let variable = sprite.userVariables.first ?? UserVariable(name: "Счётчик")
+        if sprite.userVariables.isEmpty { sprite.addUserVariable(variable) }
+        sequence.addAction(sprite.actionFactory.createForVariableFromToAction(
+            sprite, sequence, variable, getFormulaWithBrickField(.forLoopFrom),
+            getFormulaWithBrickField(.forLoopTo), loopSequence, isLoopDelay
+        ))
+    }
 }
 
 public final class GoToBrick: AndroidCompatibleBrick {
