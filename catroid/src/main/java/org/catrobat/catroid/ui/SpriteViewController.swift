@@ -433,6 +433,8 @@ public final class ScriptEditorViewController: UIViewController {
         if brick is PenDownBrick { return "Опустить перо" }
         if brick is PenUpBrick { return "Поднять перо" }
         if brick is SetPenSizeBrick { return "Размер пера" }
+        if brick is PlaySoundBrick { return "Воспроизвести звук" }
+        if brick is StopAllSoundsBrick { return "Остановить все звуки" }
         if brick is SpeakBrick { return "Сказать" }
         if brick is SpeakAndWaitBrick { return "Сказать и ждать" }
         if brick is ForeverBrick { return "Всегда" }
@@ -590,6 +592,8 @@ private enum CatrobatBlockPalette {
             ("Установить размер пера 2", { SetPenSizeBrick(2) })
         ]),
         ("Звук и речь", [
+            ("Воспроизвести звук объекта", { PlaySoundBrick() }),
+            ("Остановить все звуки", { StopAllSoundsBrick() }),
             ("Сказать «Привет!»", { SpeakBrick("Привет!") }),
             ("Сказать и ждать", { SpeakAndWaitBrick("Привет!") })
         ]),
@@ -799,6 +803,8 @@ private final class NestedBrickStackViewController: UIViewController, UITableVie
         let brick = getBricks()[indexPath.row]
         if let composite = brick as? CompositeBrick {
             openComposite(brick, composite: composite)
+        } else if let soundBrick = brick as? PlaySoundBrick {
+            presentSoundPicker(from: self, brick: soundBrick) { [weak self] in self?.persist() }
         } else if let formula = brick as? FormulaBrick {
             editFormula(formula)
         }
@@ -903,4 +909,32 @@ private final class DrawingCanvasView: UIView {
         setNeedsDisplay()
     }
     func clear() { paths.removeAll(); currentPath = nil; setNeedsDisplay() }
+}
+
+private func presentSoundPicker(from controller: UIViewController, brick: PlaySoundBrick, onChange: @escaping () -> Void) {
+    guard let sprite = ProjectManager.shared.currentSprite else {
+        let alert = UIAlertController(title: "Нет объекта", message: "Открой редактор объекта, чтобы выбрать его звук.", preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "ОК", style: .default))
+        controller.present(alert, animated: true)
+        return
+    }
+    guard !sprite.soundList.isEmpty else {
+        let alert = UIAlertController(title: "Нет звуков", message: "Сначала импортируй аудиофайл во вкладке «Звуки».", preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "ОК", style: .default))
+        controller.present(alert, animated: true)
+        return
+    }
+    let sheet = UIAlertController(title: "Выбрать звук", message: nil, preferredStyle: .actionSheet)
+    for sound in sprite.soundList {
+        sheet.addAction(UIAlertAction(title: sound.name, style: .default) { _ in
+            brick.sound = sound
+            onChange()
+        })
+    }
+    sheet.addAction(UIAlertAction(title: "Отмена", style: .cancel))
+    if let pop = sheet.popoverPresentationController {
+        pop.sourceView = controller.view
+        pop.sourceRect = CGRect(x: controller.view.bounds.midX, y: controller.view.bounds.midY, width: 1, height: 1)
+    }
+    controller.present(sheet, animated: true)
 }
