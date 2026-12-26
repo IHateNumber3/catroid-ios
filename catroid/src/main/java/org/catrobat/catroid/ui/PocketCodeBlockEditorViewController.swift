@@ -245,8 +245,8 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
                 self.saveProject()
                 self.rebuild()
             }
-        } else if let compatibleBrick = brick as? AndroidCompatibleBrick, compatibleBrick.requiresVariableSelection {
-            chooseVariable(for: compatibleBrick)
+        } else if let compatibleBrick = brick as? AndroidCompatibleBrick {
+            presentAndroidBrickSettings(compatibleBrick)
         } else if let variableBrick = brick as? UserVariableSelectableBrick {
             chooseVariable(for: variableBrick)
         } else if let formula = brick as? FormulaBrick, formula.hasEditableFormulaField {
@@ -268,8 +268,8 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
             presentCompositeOptions(child, composite: composite, variableBrick: variableBrick)
         } else if let composite = child as? CompositeBrick {
             openNested(child, composite: composite)
-        } else if let compatibleBrick = child as? AndroidCompatibleBrick, compatibleBrick.requiresVariableSelection {
-            chooseVariable(for: compatibleBrick)
+        } else if let compatibleBrick = child as? AndroidCompatibleBrick {
+            presentAndroidBrickSettings(compatibleBrick)
         } else if let variableBrick = child as? UserVariableSelectableBrick {
             chooseVariable(for: variableBrick)
         } else if let formula = child as? FormulaBrick, formula.hasEditableFormulaField {
@@ -507,6 +507,194 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         if let value = field.base as? BrickField { return value.rawValue.replacingOccurrences(of: "_", with: " ").lowercased().capitalized }
         if let value = field.base as? AndroidBrickFormulaField { return value.rawValue.replacingOccurrences(of: "_", with: " ").lowercased().capitalized }
         return "Параметр \(index + 1)"
+    }
+
+    private func presentAndroidBrickSettings(_ brick: AndroidCompatibleBrick) {
+        var rows: [AndroidBrickSettingRow] = []
+
+        if brick.requiresVariableSelection {
+            rows.append(AndroidBrickSettingRow(
+                title: "Переменная",
+                value: { brick.selectedUserVariable?.name ?? "Не выбрана" },
+                action: { [weak self] presenter in self?.presentAndroidVariablePicker(for: brick, from: presenter) }
+            ))
+        }
+
+        if let formulaBrick = brick as? FormulaBrick {
+            let fields = formulaBrick.formulaMap.keys.sorted { String(describing: $0) < String(describing: $1) }
+            for (index, field) in fields.enumerated() {
+                rows.append(AndroidBrickSettingRow(
+                    title: formulaFieldTitle(field, index: index),
+                    value: { formulaBrick.getFormulaWithBrickField(field).root?.getValue() ?? "0" },
+                    action: { [weak self] presenter in
+                        self?.editFormula(formulaBrick, field: field, presentingFrom: presenter)
+                    }
+                ))
+            }
+        }
+
+        let type = brick.androidTypeName
+        switch type {
+        case "CameraBrick", "ChooseCameraBrick":
+            addArchiveChoiceRow(brick, key: "camera", title: "Камера", defaultValue: "back",
+                                choices: [("back", "Задняя камера"), ("front", "Передняя камера")], to: &rows)
+        case "GoToBrick":
+            addArchiveChoiceRow(brick, key: "spinnerSelection", title: "Куда перейти", defaultValue: "82",
+                                choices: [("80", "К месту касания"), ("81", "В случайное место"), ("82", "К другому объекту")], to: &rows)
+            rows.append(AndroidBrickSettingRow(
+                title: "Объект назначения",
+                value: { [weak self] in
+                    let stored = brick.catrobatXMLArchive?[child: "destinationSprite"]?.text ?? ""
+                    let candidates = self?.scene.spriteList.dropFirst().filter { $0 !== self?.sprite } ?? []
+                    return candidates.first(where: { $0.name == stored })?.name ?? candidates.first?.name ?? "Нет других объектов"
+                },
+                action: { [weak self] presenter in self?.presentAndroidTargetSpritePicker(for: brick, from: presenter) }
+            ))
+        case "SceneStartBrick", "SceneTransitionBrick":
+            let scenes = ProjectManager.shared.currentProject?.sceneList.map { $0.name } ?? []
+            addArchiveChoiceRow(brick, key: "sceneName", title: "Сцена", defaultValue: scenes.first ?? "",
+                                choices: scenes.map { ($0, $0) }, to: &rows)
+        case "ShowTextColorSizeAlignmentBrick":
+            addArchiveChoiceRow(brick, key: "alignment", title: "Выравнивание", defaultValue: "0",
+                                choices: [("0", "Слева"), ("1", "По центру"), ("2", "Справа")], to: &rows)
+        case "LegoEv3MotorMoveBrick", "LegoEv3MotorStopBrick", "LegoEv3MotorTurnAngleBrick",
+             "LegoNxtMotorMoveBrick", "LegoNxtMotorStopBrick", "LegoNxtMotorTurnAngleBrick":
+            var motors = [("MOTOR_A", "Мотор A"), ("MOTOR_B", "Мотор B"), ("MOTOR_C", "Мотор C"), ("MOTOR_B_C", "Моторы B+C")]
+            if type.hasPrefix("LegoEv3") { motors.insert(("MOTOR_D", "Мотор D"), at: 3) }
+            if type == "LegoEv3MotorStopBrick" || type == "LegoNxtMotorStopBrick" {
+                motors.append(("ALL_MOTORS", "Все моторы"))
+            }
+            addArchiveChoiceRow(brick, key: "motor", title: "Мотор", defaultValue: "MOTOR_A", choices: motors, to: &rows)
+        case "LegoEv3SetLedBrick":
+            addArchiveChoiceRow(brick, key: "ledStatus", title: "Светодиод", defaultValue: "GREEN",
+                                choices: [("GREEN", "Зелёный"), ("RED", "Красный"), ("ORANGE", "Оранжевый"),
+                                          ("OFF", "Выключен"), ("GREEN_FLASHING", "Зелёный мигающий"),
+                                          ("RED_FLASHING", "Красный мигающий"), ("ORANGE_FLASHING", "Оранжевый мигающий"),
+                                          ("GREEN_PULSE", "Зелёный импульс"), ("RED_PULSE", "Красный импульс"),
+                                          ("ORANGE_PULSE", "Оранжевый импульс")], to: &rows)
+        case "PhiroMotorMoveBackwardBrick", "PhiroMotorMoveForwardBrick", "PhiroMotorStopBrick":
+            addArchiveChoiceRow(brick, key: "motor", title: "Мотор", defaultValue: "MOTOR_BOTH",
+                                choices: [("MOTOR_LEFT", "Левый"), ("MOTOR_RIGHT", "Правый"), ("MOTOR_BOTH", "Оба")], to: &rows)
+        case "PhiroPlayToneBrick":
+            addArchiveChoiceRow(brick, key: "tone", title: "Тон", defaultValue: "TONE_1",
+                                choices: (1...7).map { ("TONE_\($0)", "Тон \($0)") }, to: &rows)
+        case "PhiroRGBLightBrick":
+            addArchiveChoiceRow(brick, key: "eye", title: "Свет", defaultValue: "BOTH",
+                                choices: [("LEFT", "Левый"), ("RIGHT", "Правый"), ("BOTH", "Оба")], to: &rows)
+        default:
+            break
+        }
+
+        guard !rows.isEmpty else { return }
+        let editor = AndroidBrickSettingsViewController(blockTitle: title(for: brick), rows: rows)
+        let navigation = UINavigationController(rootViewController: editor)
+        navigation.modalPresentationStyle = .formSheet
+        present(navigation, animated: true)
+    }
+
+    private func addArchiveChoiceRow(_ brick: AndroidCompatibleBrick,
+                                     key: String,
+                                     title: String,
+                                     defaultValue: String,
+                                     choices: [(String, String)],
+                                     to rows: inout [AndroidBrickSettingRow]) {
+        rows.append(AndroidBrickSettingRow(
+            title: title,
+            value: {
+                let stored = brick.catrobatXMLArchive?[child: key]?.text ?? defaultValue
+                return choices.first(where: { $0.0 == stored })?.1 ?? stored
+            },
+            action: { [weak self] presenter in
+                self?.presentAndroidArchiveChoice(brick, key: key, title: title,
+                                                  defaultValue: defaultValue, choices: choices, from: presenter)
+            }
+        ))
+    }
+
+    private func presentAndroidArchiveChoice(_ brick: AndroidCompatibleBrick,
+                                             key: String,
+                                             title: String,
+                                             defaultValue: String,
+                                             choices: [(String, String)],
+                                             from presenter: UIViewController) {
+        let sheet = UIAlertController(title: title, message: nil, preferredStyle: .actionSheet)
+        for (value, label) in choices {
+            sheet.addAction(UIAlertAction(title: label, style: .default) { [weak self] _ in
+                guard let self else { return }
+                if brick.catrobatXMLArchive == nil { brick.catrobatXMLArchive = CatrobatXMLNode(name: "brick") }
+                brick.catrobatXMLArchive?.setText(value, forChild: key)
+                self.saveProject()
+                self.rebuild()
+            })
+        }
+        sheet.addAction(UIAlertAction(title: "Отмена", style: .cancel))
+        if let pop = sheet.popoverPresentationController {
+            pop.sourceView = presenter.view
+            pop.sourceRect = CGRect(x: presenter.view.bounds.midX, y: presenter.view.bounds.midY, width: 1, height: 1)
+        }
+        presenter.present(sheet, animated: true)
+    }
+
+    private func presentAndroidVariablePicker(for brick: AndroidCompatibleBrick, from presenter: UIViewController) {
+        let project = ProjectManager.shared.currentProject
+        var variables: [UserVariable] = []
+        for variable in sprite.userVariables + (project?.userVariables ?? []) + (project?.multiplayerVariables ?? [])
+        where !variables.contains(where: { $0.name == variable.name }) {
+            variables.append(variable)
+        }
+        let sheet = UIAlertController(title: "Переменная", message: nil, preferredStyle: .actionSheet)
+        for variable in variables {
+            sheet.addAction(UIAlertAction(title: variable.name, style: .default) { [weak self] _ in
+                guard let self else { return }
+                brick.selectedUserVariable = variable
+                self.saveProject()
+                self.rebuild()
+            })
+        }
+        sheet.addAction(UIAlertAction(title: "＋ Создать переменную…", style: .default) { [weak self] _ in
+            guard let self else { return }
+            let alert = UIAlertController(title: "Новая переменная", message: nil, preferredStyle: .alert)
+            alert.addTextField { $0.placeholder = "Имя переменной" }
+            alert.addAction(UIAlertAction(title: "Отмена", style: .cancel))
+            alert.addAction(UIAlertAction(title: "Создать", style: .default) { [weak self, weak alert] _ in
+                guard let self,
+                      let name = alert?.textFields?.first?.text?.trimmingCharacters(in: .whitespacesAndNewlines),
+                      !name.isEmpty,
+                      !self.sprite.userVariables.contains(where: { $0.name == name }) else { return }
+                let variable = UserVariable(name: name)
+                self.sprite.addUserVariable(variable)
+                brick.selectedUserVariable = variable
+                self.saveProject()
+                self.rebuild()
+            })
+            presenter.present(alert, animated: true)
+        })
+        sheet.addAction(UIAlertAction(title: "Отмена", style: .cancel))
+        if let pop = sheet.popoverPresentationController {
+            pop.sourceView = presenter.view
+            pop.sourceRect = CGRect(x: presenter.view.bounds.midX, y: presenter.view.bounds.midY, width: 1, height: 1)
+        }
+        presenter.present(sheet, animated: true)
+    }
+
+    private func presentAndroidTargetSpritePicker(for brick: AndroidCompatibleBrick, from presenter: UIViewController) {
+        let targets = scene.spriteList.dropFirst().filter { $0 !== sprite }
+        let sheet = UIAlertController(title: "Объект назначения", message: nil, preferredStyle: .actionSheet)
+        for target in targets {
+            sheet.addAction(UIAlertAction(title: target.name, style: .default) { [weak self] _ in
+                guard let self else { return }
+                if brick.catrobatXMLArchive == nil { brick.catrobatXMLArchive = CatrobatXMLNode(name: "brick") }
+                brick.catrobatXMLArchive?.setText(target.name, forChild: "destinationSprite")
+                self.saveProject()
+                self.rebuild()
+            })
+        }
+        sheet.addAction(UIAlertAction(title: "Отмена", style: .cancel))
+        if let pop = sheet.popoverPresentationController {
+            pop.sourceView = presenter.view
+            pop.sourceRect = CGRect(x: presenter.view.bounds.midX, y: presenter.view.bounds.midY, width: 1, height: 1)
+        }
+        presenter.present(sheet, animated: true)
     }
 
     private func editFormulaFields(_ brick: FormulaBrick) {
