@@ -44,7 +44,7 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
         tableView.delegate = self
         CatroidMaterial3.style(tableView, grouped: false)
         tableView.separatorStyle = .none
-        tableView.rowHeight = 82
+        tableView.rowHeight = 54
         tableView.register(UITableViewCell.self, forCellReuseIdentifier: "BlockPickerCell")
         [searchBar, categoryScroll, tableView].forEach {
             $0.translatesAutoresizingMaskIntoConstraints = false
@@ -134,22 +134,18 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
         let item = visibleItems[indexPath.row]
         var content = cell.defaultContentConfiguration()
         content.text = item.title
-        content.secondaryText = item.category + "  ·  нажми, чтобы добавить"
+        content.secondaryText = nil
         content.textProperties.color = .white
-        content.textProperties.font = .systemFont(ofSize: 15, weight: .bold)
-        content.secondaryTextProperties.color = UIColor.white.withAlphaComponent(0.78)
-        content.secondaryTextProperties.font = .systemFont(ofSize: 11, weight: .medium)
-        content.image = UIImage(systemName: "puzzlepiece.extension")
-        content.imageProperties.preferredSymbolConfiguration = UIImage.SymbolConfiguration(pointSize: 25, weight: .semibold)
-        content.imageProperties.tintColor = .white
+        content.textProperties.font = .systemFont(ofSize: 15, weight: .medium)
+        content.image = nil
         cell.contentConfiguration = content
-        cell.backgroundColor = color(for: item.category)
+        cell.backgroundColor = .clear
         cell.contentView.backgroundColor = .clear
-        cell.layer.cornerRadius = 11
-        cell.layer.cornerCurve = .continuous
-        cell.clipsToBounds = true
-        cell.accessoryType = .none
-        cell.selectionStyle = .default
+        let androidBrick = UIImageView(image: PocketCodeAndroidAssets.brickBackground(for: item.category))
+        androidBrick.contentMode = .scaleToFill
+        androidBrick.clipsToBounds = false
+        cell.backgroundView = androidBrick
+        cell.clipsToBounds = false
         let selected = UIView()
         selected.backgroundColor = UIColor.white.withAlphaComponent(0.18)
         cell.selectedBackgroundView = selected
