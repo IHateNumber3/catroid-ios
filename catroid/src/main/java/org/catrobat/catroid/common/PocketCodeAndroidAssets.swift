@@ -29,6 +29,66 @@ public enum PocketCodeAndroidAssets {
         }
     }
 
+    /// Renders the original Android category vector drawable (40dp CategoryIconStyle).
+    public static func categoryIcon(for category: String, tint: UIColor = .white) -> UIImage? {
+        guard let filename = androidCategoryIconFilename(for: category),
+              let url = resourceURL(named: filename),
+              let xml = try? String(contentsOf: url, encoding: .utf8),
+              let viewportWidth = vectorDimension("viewportWidth", in: xml),
+              let viewportHeight = vectorDimension("viewportHeight", in: xml) else { return nil }
+
+        let pattern = #"android:pathData="([^"]+)""#
+        guard let regex = try? NSRegularExpression(pattern: pattern) else { return nil }
+        let range = NSRange(xml.startIndex..<xml.endIndex, in: xml)
+        let matches = regex.matches(in: xml, range: range)
+        guard !matches.isEmpty else { return nil }
+
+        let renderer = UIGraphicsImageRenderer(size: CGSize(width: 40, height: 40))
+        return renderer.image { context in
+            context.cgContext.scaleBy(x: 40 / viewportWidth, y: 40 / viewportHeight)
+            tint.setFill()
+            for match in matches {
+                guard let pathRange = Range(match.range(at: 1), in: xml) else { continue }
+                var parser = AndroidVectorPathParser(data: String(xml[pathRange]))
+                parser.parse().fill()
+            }
+        }
+    }
+
+    private static func vectorDimension(_ name: String, in xml: String) -> CGFloat? {
+        let pattern = "android:\\(name)=\\"([0-9.]+)\\""
+        guard let regex = try? NSRegularExpression(pattern: pattern),
+              let match = regex.firstMatch(in: xml, range: NSRange(xml.startIndex..<xml.endIndex, in: xml)),
+              let valueRange = Range(match.range(at: 1), in: xml),
+              let value = Double(xml[valueRange]), value > 0 else { return nil }
+        return CGFloat(value)
+    }
+
+    private static func androidCategoryIconFilename(for category: String) -> String? {
+        let name: String
+        switch category {
+        case "События", "Дополнительные события": name = "ic_event_pos"
+        case "Движение", "Движение и физика": name = "ic_motion_pos"
+        case "Внешний вид", "Внешний вид и сцены", "Эффекты и частицы": name = "ic_look_pos"
+        case "Звук и речь", "Текст и речь", "Звук и музыка": name = "ic_sound_pos"
+        case "Управление", "Условия", "Управление скриптами": name = "ic_control_pos"
+        case "Данные", "Данные и пользовательские блоки", "Данные и файлы": name = "ic_data_pos"
+        case "Устройство", "Камера и сенсоры", "Физика", "Роботы и устройства": name = "ic_device_pos"
+        case "Перо", "Графики", "Плоттер": name = "ic_pen_pos"
+        case "Лазер": name = "ic_device_pos"
+        case "Дрон": name = "ic_ardrone_pos"
+        case "LEGO", "LEGO NXT", "LEGO EV3": name = "ic_legonxt_pos"
+        case "Вышивка": name = "ic_embroidery_pos"
+        case "Phiro", "Bluetooth": name = "ic_phiro_pos"
+        case "Chromecast", "Cast": name = "ic_chromecast_pos"
+        case "Мои блоки", "Userbrick": name = "ic_your_brick_pos"
+        case "Недавно использованные", "Recently Used": name = "ic_recently_used_pos"
+        case "Роботы, плоттеры и вышивка": name = "ic_device_pos"
+        default: return nil
+        }
+        return name + ".xml"
+    }
+
     /// Raster form of Android res/drawable/brick_categories_*.xml vector backgrounds.
     public static func categoryBackground(for category: String) -> UIImage? {
         guard let hex = androidCategoryHex(for: category) else { return nil }
@@ -308,6 +368,151 @@ public enum PocketCodeAndroidAssets {
         case "Мои блоки", "Userbrick": return "darkblue"
         case "Недавно использованные", "Recently Used": return "grey"
         default: return nil
+        }
+    }
+}
+
+/// Android VectorDrawable pathData subset used by Pocket Code category icons.
+/// The source resources use M/L/H/V/C/S/Z commands, including relative forms.
+private struct AndroidVectorPathParser {
+    private let characters: [Character]
+    private var index = 0
+    private var current = CGPoint.zero
+    private var subpathStart = CGPoint.zero
+    private var lastControl = CGPoint.zero
+    private var previousCommand: Character = " "
+
+    init(data: String) {
+        characters = Array(data)
+    }
+
+    mutating func parse() -> UIBezierPath {
+        let path = UIBezierPath()
+        var command: Character?
+
+        while index < characters.count {
+            skipSeparators()
+            if index >= characters.count { break }
+            if characters[index].isLetter {
+                command = characters[index]
+                index += 1
+            }
+            guard let active = command else { index += 1; continue }
+            let upper = Character(String(active).uppercased())
+            let relative = active.isLowercase
+
+            switch upper {
+            case "M":
+                guard let point = readPoint(relative: relative) else { command = nil; continue }
+                path.move(to: point)
+                current = point
+                subpathStart = point
+                lastControl = point
+                previousCommand = "M"
+                command = relative ? "l" : "L"
+            case "L":
+                guard let point = readPoint(relative: relative) else { command = nil; continue }
+                path.addLine(to: point)
+                current = point
+                lastControl = point
+                previousCommand = "L"
+            case "H":
+                guard let value = readNumber() else { command = nil; continue }
+                let x = relative ? current.x + value : value
+                current = CGPoint(x: x, y: current.y)
+                path.addLine(to: current)
+                lastControl = current
+                previousCommand = "H"
+            case "V":
+                guard let value = readNumber() else { command = nil; continue }
+                let y = relative ? current.y + value : value
+                current = CGPoint(x: current.x, y: y)
+                path.addLine(to: current)
+                lastControl = current
+                previousCommand = "V"
+            case "C":
+                guard let values = readNumbers(6) else { command = nil; continue }
+                let p1 = resolved(values[0], values[1], relative: relative)
+                let p2 = resolved(values[2], values[3], relative: relative)
+                let end = resolved(values[4], values[5], relative: relative)
+                path.addCurve(to: end, controlPoint1: p1, controlPoint2: p2)
+                current = end
+                lastControl = p2
+                previousCommand = "C"
+            case "S":
+                guard let values = readNumbers(4) else { command = nil; continue }
+                let p1: CGPoint
+                if previousCommand == "C" || previousCommand == "S" {
+                    p1 = CGPoint(x: 2 * current.x - lastControl.x, y: 2 * current.y - lastControl.y)
+                } else {
+                    p1 = current
+                }
+                let p2 = resolved(values[0], values[1], relative: relative)
+                let end = resolved(values[2], values[3], relative: relative)
+                path.addCurve(to: end, controlPoint1: p1, controlPoint2: p2)
+                current = end
+                lastControl = p2
+                previousCommand = "S"
+            case "Z":
+                path.close()
+                current = subpathStart
+                lastControl = current
+                previousCommand = "Z"
+                command = nil
+            default:
+                command = nil
+            }
+        }
+        return path
+    }
+
+    private mutating func resolved(_ x: CGFloat, _ y: CGFloat, relative: Bool) -> CGPoint {
+        relative ? CGPoint(x: current.x + x, y: current.y + y) : CGPoint(x: x, y: y)
+    }
+
+    private mutating func readPoint(relative: Bool) -> CGPoint? {
+        guard let values = readNumbers(2) else { return nil }
+        return resolved(values[0], values[1], relative: relative)
+    }
+
+    private mutating func readNumbers(_ count: Int) -> [CGFloat]? {
+        var values: [CGFloat] = []
+        for _ in 0..<count {
+            guard let value = readNumber() else { return nil }
+            values.append(value)
+        }
+        return values
+    }
+
+    private mutating func readNumber() -> CGFloat? {
+        skipSeparators()
+        guard index < characters.count else { return nil }
+        let start = index
+        if characters[index] == "+" || characters[index] == "-" { index += 1 }
+        var hasDigits = false
+        while index < characters.count && characters[index].isNumber {
+            hasDigits = true
+            index += 1
+        }
+        if index < characters.count && characters[index] == "." {
+            index += 1
+            while index < characters.count && characters[index].isNumber {
+                hasDigits = true
+                index += 1
+            }
+        }
+        if index < characters.count && (characters[index] == "e" || characters[index] == "E") {
+            index += 1
+            if index < characters.count && (characters[index] == "+" || characters[index] == "-") { index += 1 }
+            while index < characters.count && characters[index].isNumber { index += 1 }
+        }
+        guard hasDigits else { return nil }
+        return Double(String(characters[start..<index])).map(CGFloat.init)
+    }
+
+    private mutating func skipSeparators() {
+        while index < characters.count && (characters[index].isWhitespace || characters[index] == ",") {
+            index += 1
         }
     }
 }
