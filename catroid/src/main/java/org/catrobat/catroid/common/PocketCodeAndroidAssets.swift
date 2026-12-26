@@ -14,7 +14,11 @@ public enum PocketCodeAndroidAssets {
     private static var bundledResourceURLs: [URL] = {
         guard let root = Bundle.main.resourceURL,
               let enumerator = FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil) else { return [] }
-        return enumerator.compactMap { $0 as? URL }
+        var urls: [URL] = []
+        for case let url as URL in enumerator {
+            urls.append(url)
+        }
+        return urls
     }()
 
     private static func resourceURL(named filename: String, in folder: String? = nil) -> URL? {
