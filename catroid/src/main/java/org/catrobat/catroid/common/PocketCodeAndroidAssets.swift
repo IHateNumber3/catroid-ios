@@ -112,6 +112,7 @@ public enum PocketCodeAndroidAssets {
         let renderer = UIGraphicsImageRenderer(size: CGSize(width: 348, height: 90))
         return renderer.image { context in
             let cg = context.cgContext
+            cg.scaleBy(x: 1, y: 90.0 / 71.941)
             let color = UIColor(
                 red: CGFloat((hex >> 16) & 0xff) / 255,
                 green: CGFloat((hex >> 8) & 0xff) / 255,
