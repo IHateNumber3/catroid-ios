@@ -1046,7 +1046,7 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
             category = "Raspberry Pi"
         } else if typeName.contains("Laser") || typeName.contains("Engrave") ||
                     typeName.contains("StartCut") || typeName.contains("StopCut") {
-            return nil
+            category = "Лазерный резак"
         } else if typeName.contains("Embroidery") || typeName.contains("Stitch") ||
                     typeName.contains("SewUp") || typeName.contains("Thread") {
             category = "Вышивка"
