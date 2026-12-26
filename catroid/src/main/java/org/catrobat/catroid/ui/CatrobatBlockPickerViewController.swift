@@ -17,7 +17,7 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
         self.onSelect = onSelect
         super.init(nibName: nil, bundle: nil)
         title = "Добавить блок"
-        modalPresentationStyle = .pageSheet
+        modalPresentationStyle = .fullScreen
     }
 
     required init?(coder: NSCoder) { return nil }
@@ -33,16 +33,17 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
         searchBar.tintColor = CatroidMaterial3.primary
         searchBar.barTintColor = CatroidMaterial3.background
         searchBar.backgroundColor = .clear
-        categoryScroll.showsHorizontalScrollIndicator = false
-        categoryStack.axis = .horizontal
-        categoryStack.spacing = 8
+        categoryScroll.showsVerticalScrollIndicator = false
+        categoryStack.axis = .vertical
+        categoryStack.alignment = .fill
+        categoryStack.spacing = 7
         categoryStack.translatesAutoresizingMaskIntoConstraints = false
         categoryScroll.addSubview(categoryStack)
         tableView.dataSource = self
         tableView.delegate = self
         CatroidMaterial3.style(tableView, grouped: false)
         tableView.separatorStyle = .none
-        tableView.rowHeight = 64
+        tableView.rowHeight = 72
         tableView.register(UITableViewCell.self, forCellReuseIdentifier: "BlockPickerCell")
         [searchBar, categoryScroll, tableView].forEach {
             $0.translatesAutoresizingMaskIntoConstraints = false
@@ -52,19 +53,19 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
             searchBar.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 4),
             searchBar.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 12),
             searchBar.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -12),
-            categoryScroll.topAnchor.constraint(equalTo: searchBar.bottomAnchor, constant: 2),
-            categoryScroll.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            categoryScroll.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            categoryScroll.heightAnchor.constraint(equalToConstant: 48),
-            categoryStack.topAnchor.constraint(equalTo: categoryScroll.contentLayoutGuide.topAnchor, constant: 3),
-            categoryStack.bottomAnchor.constraint(equalTo: categoryScroll.contentLayoutGuide.bottomAnchor, constant: -3),
-            categoryStack.leadingAnchor.constraint(equalTo: categoryScroll.contentLayoutGuide.leadingAnchor, constant: 12),
-            categoryStack.trailingAnchor.constraint(equalTo: categoryScroll.contentLayoutGuide.trailingAnchor, constant: -12),
-            categoryStack.heightAnchor.constraint(equalTo: categoryScroll.frameLayoutGuide.heightAnchor, constant: -6),
-            tableView.topAnchor.constraint(equalTo: categoryScroll.bottomAnchor, constant: 4),
-            tableView.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 8),
+            categoryScroll.topAnchor.constraint(equalTo: searchBar.bottomAnchor, constant: 8),
+            categoryScroll.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 8),
+            categoryScroll.widthAnchor.constraint(equalToConstant: 112),
+            categoryScroll.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -8),
+            categoryStack.topAnchor.constraint(equalTo: categoryScroll.contentLayoutGuide.topAnchor, constant: 2),
+            categoryStack.bottomAnchor.constraint(equalTo: categoryScroll.contentLayoutGuide.bottomAnchor, constant: -2),
+            categoryStack.leadingAnchor.constraint(equalTo: categoryScroll.contentLayoutGuide.leadingAnchor),
+            categoryStack.trailingAnchor.constraint(equalTo: categoryScroll.contentLayoutGuide.trailingAnchor),
+            categoryStack.widthAnchor.constraint(equalTo: categoryScroll.frameLayoutGuide.widthAnchor),
+            tableView.topAnchor.constraint(equalTo: categoryScroll.topAnchor),
+            tableView.leadingAnchor.constraint(equalTo: categoryScroll.trailingAnchor, constant: 8),
             tableView.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -8),
-            tableView.bottomAnchor.constraint(equalTo: view.bottomAnchor)
+            tableView.bottomAnchor.constraint(equalTo: categoryScroll.bottomAnchor)
         ])
         if let sheet = sheetPresentationController {
             sheet.detents = [.medium(), .large()]
@@ -81,12 +82,20 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
         for category in categories {
             var config = UIButton.Configuration.tinted()
             config.title = category
-            config.cornerStyle = .capsule
-            config.contentInsets = NSDirectionalEdgeInsets(top: 8, leading: 14, bottom: 8, trailing: 14)
+            config.cornerStyle = .medium
+            config.contentInsets = NSDirectionalEdgeInsets(top: 8, leading: 5, bottom: 8, trailing: 5)
+            config.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { incoming in
+                var outgoing = incoming
+                outgoing.font = .systemFont(ofSize: 11, weight: .semibold)
+                return outgoing
+            }
             let button = UIButton(configuration: config)
             let selected = category == selectedCategory
-            button.configuration?.baseBackgroundColor = selected ? CatroidMaterial3.primary : CatroidMaterial3.surfaceContainerHigh
-            button.configuration?.baseForegroundColor = selected ? CatroidMaterial3.onPrimary : CatroidMaterial3.onSurface
+            button.configuration?.baseBackgroundColor = selected ? color(for: category) : CatroidMaterial3.surfaceContainerHigh
+            button.configuration?.baseForegroundColor = .white
+            button.titleLabel?.numberOfLines = 2
+            button.titleLabel?.textAlignment = .center
+            button.heightAnchor.constraint(greaterThanOrEqualToConstant: 48).isActive = true
             button.addAction(UIAction { [weak self] _ in
                 self?.selectedCategory = category
                 self?.renderCategories()
@@ -124,14 +133,23 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
         var content = cell.defaultContentConfiguration()
         content.text = item.title
         content.secondaryText = item.category
-        content.textProperties.color = CatroidMaterial3.onSurface
-        content.secondaryTextProperties.color = CatroidMaterial3.onSurfaceVariant
+        content.textProperties.color = .white
+        content.textProperties.font = .systemFont(ofSize: 15, weight: .bold)
+        content.secondaryTextProperties.color = UIColor.white.withAlphaComponent(0.78)
+        content.secondaryTextProperties.font = .systemFont(ofSize: 11, weight: .medium)
         content.image = UIImage(systemName: "puzzlepiece.extension")
-        content.imageProperties.tintColor = color(for: item.category)
+        content.imageProperties.tintColor = .white
         cell.contentConfiguration = content
-        CatroidMaterial3.styleCell(cell)
-        cell.accessoryType = .disclosureIndicator
+        cell.backgroundColor = color(for: item.category)
+        cell.contentView.backgroundColor = .clear
+        cell.layer.cornerRadius = 11
+        cell.layer.cornerCurve = .continuous
+        cell.clipsToBounds = true
+        cell.accessoryType = .none
         cell.selectionStyle = .default
+        let selected = UIView()
+        selected.backgroundColor = UIColor.white.withAlphaComponent(0.18)
+        cell.selectedBackgroundView = selected
         return cell
     }
 
