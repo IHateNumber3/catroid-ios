@@ -169,10 +169,13 @@ public final class FormulaExpressionEditorViewController: UIViewController {
     private func insert(_ token: String) {
         guard let text = field.text else { field.text = token; return }
         if token == "⌫" {
-            if let range = field.selectedTextRange, let before = field.position(from: range.start, offset: -1), !field.text!.isEmpty {
-                field.text?.removeSubrange(Range(rangeOf: before..<range.start, in: field) ?? field.text!.endIndex..<field.text!.endIndex)
-                field.selectedTextRange = field.textRange(from: before, to: range.start)
-            } else if !text.isEmpty { field.text = String(text.dropLast()) }
+            if let range = field.selectedTextRange,
+               let previous = field.position(from: range.start, offset: -1),
+               let deletion = field.textRange(from: previous, to: range.start) {
+                field.replace(deletion, withText: "")
+            } else if !text.isEmpty {
+                field.text = String(text.dropLast())
+            }
             return
         }
         let replacements = ["×": "*", "÷": "/", "−": "-", "π": "PI", "√(": "SQRT("]
