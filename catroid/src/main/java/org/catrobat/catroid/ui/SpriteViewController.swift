@@ -106,7 +106,7 @@ public final class SpriteViewController: UIViewController, UIDocumentPickerDeleg
     }
 
     private func open(_ script: Script) {
-        navigationController?.pushViewController(ScriptEditorViewController(sprite: sprite, script: script), animated: true)
+        navigationController?.pushViewController(PocketCodeBlockEditorViewController(sprite: sprite, script: script), animated: true)
     }
 
     private func save() {
@@ -572,7 +572,7 @@ extension ScriptEditorViewController: UITableViewDataSource, UITableViewDelegate
 }
 
 /// Общая палитра реальных моделей Catrobat. Фабрики создают полноценные Brick, не UI-заглушки.
-private enum CatrobatBlockPalette {
+enum CatrobatBlockPalette {
     static let groups: [(String, [(String, () -> Brick)])] = [
         ("Движение", [
             ("Двигаться на 10 шагов", { MoveNStepsBrick(10) }),
