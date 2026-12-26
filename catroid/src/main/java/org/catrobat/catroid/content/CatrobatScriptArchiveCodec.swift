@@ -203,7 +203,7 @@ public enum CatrobatScriptArchiveCodec {
                                                              from objectNode: CatrobatXMLNode) {
         guard let list = objectNode[child: "userDefinedBrickList"] else { return }
         for node in list.children where node.name == "brick" {
-            if let brick = decodeBrick(node) as? UserDefinedBrick {
+            if let brick = decodeBrick(node, sprite: sprite) as? UserDefinedBrick {
                 sprite.addUserDefinedBrick(brick)
             }
         }
@@ -342,6 +342,12 @@ public enum CatrobatScriptArchiveCodec {
         }
         if let motorBrick = brick as? LegoEv3MotorTurnAngleBrick {
             node.setText(motorBrick.motor.rawValue, forChild: "motor")
+        }
+        if let soundBrick = brick as? PlaySoundBrick, let sound = soundBrick.sound {
+            let soundNode = node[child: "sound"]?.deepCopy() ?? CatrobatXMLNode(name: "sound")
+            soundNode.attributes["name"] = sound.name
+            if let fileName = sound.fileName { soundNode.attributes["fileName"] = fileName }
+            node.setChild(soundNode)
         }
         if let formulaBrick = brick as? FormulaBrick {
             node.setChild(encodeFormulaList(formulaBrick, archived: node[child: "formulaList"],
@@ -494,7 +500,7 @@ public enum CatrobatScriptArchiveCodec {
         let isCommentedOut = node[child: "commentedOut"]?.text.trimmingCharacters(in: .whitespacesAndNewlines)
         if let brickList = node[child: "brickList"] {
             for brickNode in brickList.children where brickNode.name == "brick" {
-                script.addBrick(decodeBrick(brickNode))
+                script.addBrick(decodeBrick(brickNode, sprite: sprite))
             }
         }
         // Do not call Script.setCommentedOut here: that API intentionally propagates
@@ -508,7 +514,7 @@ public enum CatrobatScriptArchiveCodec {
         return script
     }
 
-    private static func decodeBrick(_ node: CatrobatXMLNode) -> Brick {
+    private static func decodeBrick(_ node: CatrobatXMLNode, sprite: Sprite?) -> Brick {
         let typeName = node.attributes["type"] ?? ""
         let brick = makeBrick(typeName) ?? ArchivedBrick()
         if let archived = brick as? ArchivedBrick { archived.archivedTypeName = typeName }
@@ -516,6 +522,15 @@ public enum CatrobatScriptArchiveCodec {
         base.catrobatXMLArchive = node
         if let value = node[child: "commentedOut"]?.text.trimmingCharacters(in: .whitespacesAndNewlines) {
             base.setCommentedOut(value == "true" || value == "1")
+        }
+        if let soundBrick = brick as? PlaySoundBrick,
+           let soundNode = node[child: "sound"] {
+            let soundName = soundNode.attributes["name"] ?? soundNode[child: "name"]?.text ?? ""
+            let fileName = soundNode.attributes["fileName"] ?? soundNode[child: "fileName"]?.text ?? ""
+            soundBrick.sound = sprite?.soundList.first {
+                (!fileName.isEmpty && $0.fileName == fileName) ||
+                (!soundName.isEmpty && $0.name == soundName)
+            }
         }
         if let userBrick = brick as? UserDefinedBrick {
             var dataList: [UserDefinedBrickData] = []
@@ -551,10 +566,10 @@ public enum CatrobatScriptArchiveCodec {
         }
         if let composite = brick as? CompositeBrick {
             if let nested = node[child: "nestedBricks"] {
-                composite.nestedBricks = nested.children.filter { $0.name == "brick" }.map(decodeBrick)
+                composite.nestedBricks = nested.children.filter { $0.name == "brick" }.map { decodeBrick($0, sprite: sprite) }
             }
             if let secondary = node[child: "secondaryNestedBricks"] {
-                composite.secondaryNestedBricks = secondary.children.filter { $0.name == "brick" }.map(decodeBrick)
+                composite.secondaryNestedBricks = secondary.children.filter { $0.name == "brick" }.map { decodeBrick($0, sprite: sprite) }
             }
             for child in composite.nestedBricks + composite.secondaryNestedBricks { child.setParent(brick) }
         }
@@ -867,6 +882,7 @@ public enum CatrobatScriptArchiveCodec {
         case "ChangeTempoByNBrick": return ChangeTempoByNBrick()
         case "ResetTimerBrick": return ResetTimerBrick()
         case "StopAllSoundsBrick": return StopAllSoundsBrick()
+        case "PlaySoundBrick": return PlaySoundBrick()
         case "SpeakBrick": return SpeakBrick()
         case "SpeakAndWaitBrick": return SpeakAndWaitBrick()
         case "ThinkBubbleBrick": return ThinkBubbleBrick()
