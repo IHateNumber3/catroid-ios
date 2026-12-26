@@ -234,7 +234,7 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
                 self.saveProject()
                 self.rebuild()
             }
-        } else if let variableBrick = brick as? UserVariableBrickWithFormula {
+        } else if let variableBrick = brick as? UserVariableSelectableBrick {
             chooseVariable(for: variableBrick)
         } else if let compatibleBrick = brick as? AndroidCompatibleBrick, compatibleBrick.requiresVariableSelection {
             chooseVariable(for: compatibleBrick)
@@ -252,7 +252,7 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
             let editor = PocketCodeBlockEditorViewController(sprite: sprite, script: script,
                 title: title(for: child), get: { composite.nestedBricks }, set: { composite.nestedBricks = $0 })
             navigationController?.pushViewController(editor, animated: true)
-        } else if let variableBrick = child as? UserVariableBrickWithFormula {
+        } else if let variableBrick = child as? UserVariableSelectableBrick {
             chooseVariable(for: variableBrick)
         } else if let compatibleBrick = child as? AndroidCompatibleBrick, compatibleBrick.requiresVariableSelection {
             chooseVariable(for: compatibleBrick)
@@ -282,17 +282,17 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         present(navigation, animated: true)
     }
 
-    private func chooseVariable(for brick: UserVariableBrickWithFormula) {
+    private func chooseVariable(for brick: UserVariableSelectableBrick) {
         let project = ProjectManager.shared.currentProject
         let variables = sprite.userVariables + (project?.userVariables ?? []) + (project?.multiplayerVariables ?? [])
         let sheet = UIAlertController(title: "Переменная блока", message: "Выбери, какую переменную изменять.", preferredStyle: .actionSheet)
         for variable in variables {
             sheet.addAction(UIAlertAction(title: variable.name, style: .default) { [weak self] _ in
                 guard let self else { return }
-                brick.setUserVariable(variable)
+                brick.userVariable = variable
                 self.saveProject()
                 self.rebuild()
-                if brick.hasEditableFormulaField { self.editFormula(brick) }
+                if brick.hasEditableFormulaField { if let formulaBrick = brick as? FormulaBrick { self.editFormula(formulaBrick) } }
             })
         }
         sheet.addAction(UIAlertAction(title: "＋ Создать переменную…", style: .default) { [weak self] _ in
@@ -306,7 +306,7 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         present(sheet, animated: true)
     }
 
-    private func createVariable(for brick: UserVariableBrickWithFormula) {
+    private func createVariable(for brick: UserVariableSelectableBrick) {
         let alert = UIAlertController(title: "Новая переменная", message: "Она будет создана для текущего объекта.", preferredStyle: .alert)
         alert.addTextField { $0.placeholder = "Например, Счёт" }
         alert.addAction(UIAlertAction(title: "Отмена", style: .cancel))
