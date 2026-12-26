@@ -713,7 +713,7 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         } else if typeName.hasPrefix("Drone") || typeName.hasPrefix("JumpingSumo") {
             category = "Дрон"
         } else if typeName.contains("Embroidery") || typeName.contains("Stitch") ||
-                    typeName.contains("Engrave") || typeName.contains("Cut") {
+                    typeName.contains("Engrave") || typeName.contains("Cut") || typeName.contains("Thread") {
             category = "Вышивка"
         } else if typeName.contains("Plot") {
             category = "Графики"
@@ -735,11 +735,11 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
                     typeName.contains("WriteVariableToFile") {
             category = "Данные"
         } else if typeName.contains("Sound") || typeName.contains("Drum") ||
-                    typeName.contains("Note") || typeName.contains("Instrument") {
+                    typeName.contains("Note") || typeName.contains("Instrument") || typeName.contains("Speak") {
             category = "Звук"
         } else if typeName.contains("Background") || typeName.contains("Look") ||
                     typeName.contains("Particle") || typeName.contains("Text") ||
-                    typeName.contains("Clone") {
+                    typeName.contains("Clone") || typeName.contains("Say") {
             category = "Внешний вид"
         } else if brick is MoveNStepsBrick || brick is GoNStepsBackBrick || brick is PointInDirectionBrick ||
                     brick is IfOnEdgeBounceBrick || brick is TurnLeftBrick || brick is TurnRightBrick ||
@@ -747,17 +747,25 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
                     brick is ChangeYByNBrick || brick is GlideToBrick || brick is GoToBrick ||
                     brick is GoThroughBrick || brick is PlaceAtBrick {
             category = "Движение"
-        } else if brick is PenDownBrick || brick is PenUpBrick || brick is SetPenSizeBrick {
+        } else if brick is PenDownBrick || brick is PenUpBrick || brick is SetPenSizeBrick ||
+                    typeName.contains("PenColor") {
             category = "Перо"
         } else if brick is ForeverBrick || brick is RepeatBrick || brick is RepeatUntilBrick ||
                     brick is WaitBrick || brick is WaitUntilBrick || brick is ResetTimerBrick ||
                     brick is FinishStageBrick || brick is ExitStageBrick ||
-                    brick is IfLogicBeginBrick || brick is IfThenLogicBeginBrick {
+                    brick is IfLogicBeginBrick || brick is IfThenLogicBeginBrick ||
+                    typeName.contains("StopScript") || typeName.contains("ForVariableFromTo") ||
+                    typeName.contains("ForItemInUserList") {
             category = "Управление"
         } else if typeName.contains("Gravity") || typeName.contains("Velocity") ||
                     typeName.contains("Physics") || typeName.contains("Bounce") ||
-                    typeName.contains("Mass") || typeName.contains("Friction") {
+                    typeName.contains("Mass") || typeName.contains("Friction") ||
+                    typeName.contains("Arc") || typeName.contains("PointTo") {
             category = "Устройство"
+        } else if typeName.contains("Ask") || typeName.contains("Assert") ||
+                    typeName.contains("Variable") || typeName.contains("UserList") ||
+                    typeName.contains("CSV") || typeName.contains("Parameterized") {
+            category = "Данные"
         } else {
             return nil
         }
