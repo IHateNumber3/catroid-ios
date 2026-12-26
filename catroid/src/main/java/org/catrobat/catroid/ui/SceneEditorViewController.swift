@@ -1,61 +1,150 @@
 import UIKit
 
+/// Экран сцены: предпросмотр сцены сверху, затем отдельные группы Background и Actors.
 public final class SceneEditorViewController: UIViewController {
     private let scene: Scene
     private let tableView = UITableView(frame: .zero, style: .insetGrouped)
+    private let stagePreview = UIView()
+    private let stageImage = UIImageView()
+    private let stageCaption = UILabel()
+
     public init(scene: Scene) { self.scene = scene; super.init(nibName: nil, bundle: nil) }
     required init?(coder: NSCoder) { return nil }
+
     public override func viewDidLoad() {
         super.viewDidLoad()
         title = scene.name
         view.backgroundColor = .systemGroupedBackground
         navigationItem.rightBarButtonItem = UIBarButtonItem(barButtonSystemItem: .add, target: self, action: #selector(addSpriteTapped))
+
+        configureStagePreview()
         tableView.translatesAutoresizingMaskIntoConstraints = false
-        tableView.dataSource = self; tableView.delegate = self
+        tableView.dataSource = self
+        tableView.delegate = self
+        tableView.backgroundColor = .clear
+        view.addSubview(stagePreview)
         view.addSubview(tableView)
+
         NSLayoutConstraint.activate([
-            tableView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+            stagePreview.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 12),
+            stagePreview.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 16),
+            stagePreview.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -16),
+            stagePreview.heightAnchor.constraint(equalTo: stagePreview.widthAnchor, multiplier: stageAspectRatio),
+            tableView.topAnchor.constraint(equalTo: stagePreview.bottomAnchor, constant: 4),
             tableView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             tableView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             tableView.bottomAnchor.constraint(equalTo: view.bottomAnchor)
         ])
+        refreshPreview()
     }
+
+    private var stageAspectRatio: CGFloat {
+        guard let project = scene.project else { return 0.62 }
+        let width = CGFloat(max(1, project.xmlHeader.virtualScreenWidth))
+        let height = CGFloat(max(1, project.xmlHeader.virtualScreenHeight))
+        return height / width
+    }
+
+    private func configureStagePreview() {
+        stagePreview.translatesAutoresizingMaskIntoConstraints = false
+        stagePreview.backgroundColor = UIColor(red: 0.12, green: 0.14, blue: 0.18, alpha: 1)
+        stagePreview.layer.cornerRadius = 14
+        stagePreview.clipsToBounds = true
+        stageImage.translatesAutoresizingMaskIntoConstraints = false
+        stageImage.contentMode = .scaleAspectFit
+        stageCaption.translatesAutoresizingMaskIntoConstraints = false
+        stageCaption.textColor = .white
+        stageCaption.font = .systemFont(ofSize: 12, weight: .medium)
+        stageCaption.textAlignment = .center
+        stageCaption.text = "ПОЛЕ СЦЕНЫ"
+        stagePreview.addSubview(stageImage)
+        stagePreview.addSubview(stageCaption)
+        NSLayoutConstraint.activate([
+            stageImage.topAnchor.constraint(equalTo: stagePreview.topAnchor, constant: 8),
+            stageImage.bottomAnchor.constraint(equalTo: stageCaption.topAnchor, constant: -4),
+            stageImage.leadingAnchor.constraint(equalTo: stagePreview.leadingAnchor, constant: 8),
+            stageImage.trailingAnchor.constraint(equalTo: stagePreview.trailingAnchor, constant: -8),
+            stageCaption.leadingAnchor.constraint(equalTo: stagePreview.leadingAnchor, constant: 8),
+            stageCaption.trailingAnchor.constraint(equalTo: stagePreview.trailingAnchor, constant: -8),
+            stageCaption.bottomAnchor.constraint(equalTo: stagePreview.bottomAnchor, constant: -6),
+            stageCaption.heightAnchor.constraint(equalToConstant: 16)
+        ])
+    }
+
+    private func refreshPreview() {
+        if let background = scene.backgroundSprite, let look = background.lookList.first {
+            stageImage.image = UIImage(contentsOfFile: look.file.path)
+            stageCaption.text = background.name
+        } else {
+            stageImage.image = nil
+            stageCaption.text = scene.backgroundSprite?.name ?? "Фон сцены"
+        }
+    }
+
     @objc private func addSpriteTapped() {
-        let alert = UIAlertController(title: "Новый объект", message: "Создать объект в этой сцене", preferredStyle: .alert)
-        alert.addTextField { [weak self] field in field.placeholder = "Имя объекта"; field.text = "Объект \(self?.scene.spriteList.count ?? 0)" }
+        let alert = UIAlertController(title: "Новый объект", message: "Добавить объект в сцену", preferredStyle: .alert)
+        alert.addTextField { [weak self] field in
+            field.placeholder = "Имя объекта"
+            field.text = "Объект \((self?.scene.spriteList.count ?? 0))"
+        }
         alert.addAction(UIAlertAction(title: "Отмена", style: .cancel))
         alert.addAction(UIAlertAction(title: "Создать", style: .default) { [weak self, weak alert] _ in
             guard let self, let name = alert?.textFields?.first?.text?.trimmingCharacters(in: .whitespacesAndNewlines),
                   !name.isEmpty, !self.scene.spriteList.contains(where: { $0.name == name }) else { return }
-            let sprite = Sprite(name: name)
-            self.scene.addSprite(sprite)
+            self.scene.addSprite(Sprite(name: name))
             self.save()
         })
         present(alert, animated: true)
     }
+
     private func save() {
         if let project = scene.project, !ProjectStore.save(project) {
-            let alert = UIAlertController(title: "Ошибка сохранения", message: "Объект добавлен в редактор, но сохранение не удалось.", preferredStyle: .alert)
-            alert.addAction(UIAlertAction(title: "ОК", style: .default)); present(alert, animated: true)
+            let alert = UIAlertController(title: "Ошибка сохранения", message: "Объект добавлен, но сохранить проект не удалось.", preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: "ОК", style: .default))
+            present(alert, animated: true)
         }
         tableView.reloadData()
+        refreshPreview()
+    }
+
+    private func open(_ sprite: Sprite) {
+        ProjectManager.shared.currentSprite = sprite
+        navigationController?.pushViewController(SpriteViewController(sprite: sprite), animated: true)
     }
 }
+
 extension SceneEditorViewController: UITableViewDataSource, UITableViewDelegate {
-    public func numberOfSections(in tableView: UITableView) -> Int { 1 }
-    public func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int { scene.spriteList.count }
+    public func numberOfSections(in tableView: UITableView) -> Int { 2 }
+    public func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
+        if section == 0 { return min(1, scene.spriteList.count) }
+        return max(0, scene.spriteList.count - 1)
+    }
+    public func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {
+        return section == 0 ? "Background" : "Actors and Objects"
+    }
     public func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
-        let sprite = scene.spriteList[indexPath.row]
+        let sprite = indexPath.section == 0 ? scene.spriteList[indexPath.row] : scene.spriteList[indexPath.row + 1]
         let cell = UITableViewCell(style: .subtitle, reuseIdentifier: "Object")
-        var c = cell.defaultContentConfiguration(); c.text = sprite.name
-        c.secondaryText = "\(sprite.scriptList.count) скриптов · \(sprite.lookList.count) образов"
-        c.image = UIImage(systemName: "person.crop.square"); cell.contentConfiguration = c
-        cell.accessoryType = .disclosureIndicator; return cell
+        var c = cell.defaultContentConfiguration()
+        c.text = sprite.name
+        c.secondaryText = "\(sprite.scriptList.count) скриптов  ·  \(sprite.lookList.count) образов  ·  \(sprite.soundList.count) звуков"
+        c.image = UIImage(systemName: indexPath.section == 0 ? "photo" : "person.crop.square")
+        if let look = sprite.lookList.first, let image = UIImage(contentsOfFile: look.file.path) { c.image = image }
+        c.imageProperties.cornerRadius = 7
+        cell.contentConfiguration = c
+        cell.accessoryType = .disclosureIndicator
+        return cell
     }
     public func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         tableView.deselectRow(at: indexPath, animated: true)
-        let sprite = scene.spriteList[indexPath.row]
-        ProjectManager.shared.currentSprite = sprite
-        navigationController?.pushViewController(SpriteViewController(sprite: sprite), animated: true)
+        let sprite = indexPath.section == 0 ? scene.spriteList[indexPath.row] : scene.spriteList[indexPath.row + 1]
+        open(sprite)
+    }
+    public func tableView(_ tableView: UITableView, canEditRowAt indexPath: IndexPath) -> Bool { indexPath.section == 1 }
+    public func tableView(_ tableView: UITableView, commit editingStyle: UITableViewCell.EditingStyle, forRowAt indexPath: IndexPath) {
+        guard editingStyle == .delete, indexPath.section == 1 else { return }
+        let sprite = scene.spriteList[indexPath.row + 1]
+        _ = scene.removeSprite(sprite)
+        save()
     }
 }
