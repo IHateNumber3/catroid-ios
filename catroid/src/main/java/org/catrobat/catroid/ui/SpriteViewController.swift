@@ -194,6 +194,29 @@ extension SpriteViewController: UITableViewDataSource, UITableViewDelegate {
         open(sprite.scriptList[indexPath.row])
     }
 
+    public func tableView(_ tableView: UITableView, canEditRowAt indexPath: IndexPath) -> Bool { true }
+
+    public func tableView(_ tableView: UITableView, commit editingStyle: UITableViewCell.EditingStyle, forRowAt indexPath: IndexPath) {
+        guard editingStyle == .delete else { return }
+        switch selectedTab {
+        case 0:
+            _ = sprite.removeScript(sprite.scriptList[indexPath.row])
+        case 1:
+            let look = sprite.lookList[indexPath.row]
+            var looks = sprite.lookList
+            looks.remove(at: indexPath.row)
+            sprite.setLookList(looks)
+            try? FileManager.default.removeItem(at: look.file)
+        default:
+            let sound = sprite.soundList[indexPath.row]
+            var sounds = sprite.soundList
+            sounds.remove(at: indexPath.row)
+            sprite.setSoundList(sounds)
+            try? FileManager.default.removeItem(at: sound.file)
+        }
+        save()
+    }
+
     private func eventName(_ script: Script) -> String {
         if script is StartScript { return "Когда программа запускается" }
         if script is WhenTouchDownScript { return "Когда объект нажат" }
