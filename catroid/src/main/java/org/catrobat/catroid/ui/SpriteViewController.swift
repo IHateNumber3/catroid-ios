@@ -369,21 +369,15 @@ public final class ScriptEditorViewController: UIViewController {
     }
 
     @objc private func addBlock() {
-        let sheet = UIAlertController(title: "Блоки", message: "Выбери категорию и команду.", preferredStyle: .actionSheet)
-        let groups = CatrobatBlockPalette.groups
-        for (group, blocks) in groups {
-            for (label, factory) in blocks {
-                sheet.addAction(UIAlertAction(title: "\(group) · \(label)", style: .default) { [weak self] _ in
-                    guard let self else { return }
-                    self.script.addBrick(factory())
-                    self.script.setParents()
-                    self.persist()
-                })
-            }
+        let picker = CatrobatBlockPickerViewController { [weak self] brick in
+            guard let self else { return }
+            self.script.addBrick(brick)
+            self.script.setParents()
+            self.persist()
         }
-        sheet.addAction(UIAlertAction(title: "Отмена", style: .cancel))
-        if let pop = sheet.popoverPresentationController { pop.barButtonItem = navigationItem.rightBarButtonItems?.first }
-        present(sheet, animated: true)
+        let navigation = UINavigationController(rootViewController: picker)
+        navigation.modalPresentationStyle = .pageSheet
+        present(navigation, animated: true)
     }
 
     private func persist() {
@@ -732,21 +726,16 @@ private final class NestedBrickStackViewController: UIViewController, UITableVie
     }
 
     @objc private func addBlock() {
-        let sheet = UIAlertController(title: "Добавить блок", message: "Блок будет добавлен в эту ветку.", preferredStyle: .actionSheet)
-        for (group, blocks) in CatrobatBlockPalette.groups {
-            for (name, factory) in blocks {
-                sheet.addAction(UIAlertAction(title: "\(group) · \(name)", style: .default) { [weak self] _ in
-                    guard let self else { return }
-                    var list = self.getBricks()
-                    list.append(factory())
-                    self.setBricks(list)
-                    self.changed()
-                })
-            }
+        let picker = CatrobatBlockPickerViewController { [weak self] brick in
+            guard let self else { return }
+            var list = self.getBricks()
+            list.append(brick)
+            self.setBricks(list)
+            self.changed()
         }
-        sheet.addAction(UIAlertAction(title: "Отмена", style: .cancel))
-        if let pop = sheet.popoverPresentationController { pop.barButtonItem = navigationItem.rightBarButtonItems?.first }
-        present(sheet, animated: true)
+        let navigation = UINavigationController(rootViewController: picker)
+        navigation.modalPresentationStyle = .pageSheet
+        present(navigation, animated: true)
     }
 
     private func changed() {
