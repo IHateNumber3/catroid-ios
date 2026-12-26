@@ -298,18 +298,44 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         let field = brick.defaultBrickField
         let current = brick.formulaWithBrickField(field)?.root?.getValue() ?? "0"
         let isTextFormula = brick is SpeakBrick || brick is SpeakAndWaitBrick || brick is ThinkBubbleBrick
-        let alert = UIAlertController(title: title(for: brick), message: isTextFormula ? "Текст блока" : "Значение блока", preferredStyle: .alert)
+        let names = sprite.userVariables.map { $0.name }
+        let help = isTextFormula ? "Текст блока" : "Формула: числа, переменные, + − × ÷ %, степень ^ и скобки. Переменные: " + (names.isEmpty ? "нет — создай через «Переменные»" : names.joined(separator: ", "))
+        let alert = UIAlertController(title: title(for: brick), message: help, preferredStyle: .alert)
         alert.addTextField { input in
             input.text = current
-            input.keyboardType = isTextFormula ? .default : .decimalPad
+            input.placeholder = isTextFormula ? "Текст" : "например: Счёт + 1"
+            input.keyboardType = isTextFormula ? .default : .numbersAndPunctuation
+            input.autocapitalizationType = .none
         }
         alert.addAction(UIAlertAction(title: "Отмена", style: .cancel))
         alert.addAction(UIAlertAction(title: "Готово", style: .default) { [weak self, weak alert] _ in
             guard let self, let value = alert?.textFields?.first?.text else { return }
             if isTextFormula {
                 brick.setFormulaWithBrickField(field, Formula(value))
-            } else if let number = Double(value.replacingOccurrences(of: ",", with: ".")) {
-                brick.setFormulaWithBrickField(field, Formula(number))
+            } else {
+                do {
+                    let formula = try FormulaExpressionParser.parse(value)
+                    var unknown: [String] = []
+                    func collect(_ node: FormulaElement?) {
+                        guard let node else { return }
+                        if node.elementType == .userVariable, let name = node.rawValue, !names.contains(name) { unknown.append(name) }
+                        collect(node.leftChild); collect(node.rightChild)
+                        node.additionalChildren.forEach { collect($0) }
+                    }
+                    collect(formula.root)
+                    guard unknown.isEmpty else {
+                        let error = UIAlertController(title: "Переменная не найдена", message: unknown.joined(separator: ", "), preferredStyle: .alert)
+                        error.addAction(UIAlertAction(title: "Понятно", style: .default))
+                        self.present(error, animated: true)
+                        return
+                    }
+                    brick.setFormulaWithBrickField(field, formula)
+                } catch {
+                    let error = UIAlertController(title: "Ошибка формулы", message: "Используй числа, имена переменных, + − × ÷ %, степень ^ и круглые скобки.", preferredStyle: .alert)
+                    error.addAction(UIAlertAction(title: "Понятно", style: .default))
+                    self.present(error, animated: true)
+                    return
+                }
             }
             self.script.setParents()
             self.saveProject()
@@ -317,7 +343,6 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         })
         present(alert, animated: true)
     }
-
     private func moveBrick(from index: Int, by offset: Int) {
         var list = getBricks()
         let target = index + offset
