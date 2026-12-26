@@ -82,7 +82,6 @@ public final class SpriteViewController: UIViewController, UIDocumentPickerDeleg
             button.setImage(PocketCodeAndroidAssets.spriteTabIcon(named: names[index], tint: tint), for: .normal)
             button.tintColor = tint
             button.backgroundColor = .clear
-            button.imageEdgeInsets = UIEdgeInsets(top: 8, left: 0, bottom: 8, right: 0)
             button.accessibilityTraits = selected ? [.button, .selected] : [.button]
             if let indicator = button.viewWithTag(9001) {
                 indicator.backgroundColor = selected ? CatroidMaterial3.primary : .clear
