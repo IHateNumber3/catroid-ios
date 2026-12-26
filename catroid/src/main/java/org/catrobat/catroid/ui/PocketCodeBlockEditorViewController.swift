@@ -260,36 +260,18 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
     }
 
     @objc private func addBlock() {
-        let sheet = UIAlertController(title: "Добавить блок", message: "Выбери категорию Pocket Code.", preferredStyle: .actionSheet)
-        for (group, blocks) in CatrobatBlockPalette.groups {
-            let category = UIAlertController(title: group, message: "Выбери блок", preferredStyle: .actionSheet)
-            for (name, factory) in blocks {
-                category.addAction(UIAlertAction(title: name, style: .default) { [weak self] _ in
-                    guard let self else { return }
-                    var list = self.getBricks()
-                    list.append(factory())
-                    self.setBricks(list)
-                    self.script.setParents()
-                    self.saveProject()
-                    self.rebuild()
-                })
-            }
-            category.addAction(UIAlertAction(title: "Назад", style: .cancel))
-            sheet.addAction(UIAlertAction(title: group, style: .default) { [weak self] _ in
-                guard let self else { return }
-                if let pop = category.popoverPresentationController {
-                    pop.sourceView = self.addButton
-                    pop.sourceRect = self.addButton.bounds
-                }
-                self.present(category, animated: true)
-            })
+        let picker = CatrobatBlockPickerViewController { [weak self] brick in
+            guard let self else { return }
+            var list = self.getBricks()
+            list.append(brick)
+            self.setBricks(list)
+            self.script.setParents()
+            self.saveProject()
+            self.rebuild()
         }
-        sheet.addAction(UIAlertAction(title: "Отмена", style: .cancel))
-        if let pop = sheet.popoverPresentationController {
-            pop.sourceView = addButton
-            pop.sourceRect = addButton.bounds
-        }
-        present(sheet, animated: true)
+        let navigation = UINavigationController(rootViewController: picker)
+        navigation.modalPresentationStyle = .pageSheet
+        present(navigation, animated: true)
     }
 
     private func editFormula(_ brick: FormulaBrick) {
