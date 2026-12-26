@@ -163,21 +163,25 @@ extension SceneEditorViewController: UITableViewDataSource, UITableViewDelegate 
         let image = sprite.lookList.first.flatMap { UIImage(contentsOfFile: $0.file.path) }
         cell.configure(name: sprite.name, subtitle: "Блоков: \(sprite.numberOfScripts + sprite.numberOfBricks), образов: \(sprite.lookList.count), звуков: \(sprite.soundList.count)", image: image, isBackground: indexPath.section == 0)
         CatroidMaterial3.styleCell(cell)
-        let overflow = UIButton(type: .system)
-        overflow.setImage(PocketCodeAndroidAssets.overflowIcon(tint: CatroidMaterial3.onSurfaceVariant), for: .normal)
-        overflow.frame = CGRect(x: 0, y: 0, width: 40, height: 48)
-        overflow.menu = UIMenu(children: [
-            UIAction(title: "Открыть") { [weak self] _ in self?.open(sprite) },
-            UIAction(title: "Удалить объект", attributes: .destructive) { [weak self] _ in
-                guard let self,
-                      let index = self.scene.spriteList.firstIndex(where: { $0 === sprite }),
-                      index > 0 else { return }
-                _ = self.scene.removeSprite(sprite)
-                self.save()
-            }
-        ])
-        overflow.showsMenuAsPrimaryAction = true
-        cell.accessoryView = overflow
+        if indexPath.section == 1 {
+            let overflow = UIButton(type: .system)
+            overflow.setImage(PocketCodeAndroidAssets.overflowIcon(tint: CatroidMaterial3.onSurfaceVariant), for: .normal)
+            overflow.frame = CGRect(x: 0, y: 0, width: 40, height: 48)
+            overflow.menu = UIMenu(children: [
+                UIAction(title: "Открыть") { [weak self] _ in self?.open(sprite) },
+                UIAction(title: "Удалить объект", attributes: .destructive) { [weak self] _ in
+                    guard let self,
+                          let index = self.scene.spriteList.firstIndex(where: { $0 === sprite }),
+                          index > 0 else { return }
+                    _ = self.scene.removeSprite(sprite)
+                    self.save()
+                }
+            ])
+            overflow.showsMenuAsPrimaryAction = true
+            cell.accessoryView = overflow
+        } else {
+            cell.accessoryView = nil
+        }
         cell.selectionStyle = .default
         return cell
     }
