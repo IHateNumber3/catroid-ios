@@ -654,12 +654,158 @@ public final class PaintNewLookBrick: AndroidCompatibleBrick {
     public required init() { super.init(androidTypeName: "PaintNewLookBrick") }
 }
 
-public final class ParameterizedBrick: AndroidCompatibleBrick {
-    public required init() { super.init(androidTypeName: "ParameterizedBrick") }
+public final class ParameterizedBrick: BrickBaseType, ListSelectorBrick, CompositeBrick {
+    public var userLists: [UserList] = []
+    public var nestedBricks: [Brick] = []
+    public var secondaryNestedBricks: [Brick] = []
+    public var hasSecondaryList: Bool { false }
+    public let parameterizedData = ParameterizedData()
+    private var endBrickStorage: ParameterizedEndBrick?
+
+    public var endBrick: ParameterizedEndBrick {
+        if endBrickStorage == nil { endBrickStorage = ParameterizedEndBrick(parent: self) }
+        return endBrickStorage!
+    }
+
+    public required init() { super.init() }
+
+    public convenience init(parent: Brick?) {
+        self.init()
+        setParent(parent)
+    }
+
+    public func addBrick(_ brick: Brick) -> Bool {
+        nestedBricks.append(brick)
+        brick.setParent(self)
+        return true
+    }
+
+    public func onUserListSelected(_ selected: [UserList], sprite: Sprite) {
+        userLists = selected
+        let project = ProjectManager.shared.currentProject
+        for list in selected {
+            let hasProjectVariable = project?.userVariables.contains(where: { $0.name == list.name }) == true
+            let hasSpriteVariable = sprite.userVariables.contains(where: { $0.name == list.name })
+            if !hasProjectVariable && !hasSpriteVariable {
+                if project?.userLists.contains(where: { $0 === list }) == true {
+                    project?.addUserVariable(UserVariable(name: list.name))
+                } else {
+                    sprite.addUserVariable(UserVariable(name: list.name))
+                }
+            }
+        }
+    }
+
+    private func linkedPairs(sprite: Sprite) -> [(UserList, UserVariable)] {
+        let project = ProjectManager.shared.currentProject
+        return userLists.compactMap { list in
+            if let variable = project?.userVariables.first(where: { $0.name == list.name }) { return (list, variable) }
+            if let variable = sprite.userVariables.first(where: { $0.name == list.name }) { return (list, variable) }
+            return nil
+        }
+    }
+
+    public func deselectElements(_ deletedElements: [UserData]) {
+        for element in deletedElements { userLists.removeAll { $0.name == element.name } }
+    }
+
+    open override func copyState(from other: BrickBaseType) {
+        super.copyState(from: other)
+        endBrickStorage = nil
+        nestedBricks = []
+        if let other = other as? ParameterizedBrick {
+            userLists = other.userLists
+            for child in other.nestedBricks { addBrick(child.clone()) }
+        }
+    }
+
+    open override func consistsOfMultipleParts() -> Bool { true }
+    open override func getAllParts() -> [Brick] { [self, endBrick] }
+
+    open override func addToFlatList(_ bricks: inout [Brick]) {
+        super.addToFlatList(&bricks)
+        for child in nestedBricks { child.addToFlatList(&bricks) }
+        bricks.append(endBrick)
+    }
+
+    open override func setParent(_ parent: Brick?) {
+        super.setParent(parent)
+        for child in nestedBricks { child.setParent(self) }
+        endBrick.setParent(self)
+    }
+
+    open override var dragAndDropTargetList: [Brick] { nestedBricks }
+
+    open override func removeChild(_ brick: Brick) -> Bool {
+        if let index = nestedBricks.firstIndex(where: { $0 === brick }) {
+            nestedBricks.remove(at: index)
+            return true
+        }
+        for child in nestedBricks where child.removeChild(brick) { return true }
+        return false
+    }
+
+    open override func addRequiredResources(_ resourcesSet: ResourcesSet) {
+        super.addRequiredResources(resourcesSet)
+        for child in nestedBricks { child.addRequiredResources(resourcesSet) }
+        endBrick.addRequiredResources(resourcesSet)
+    }
+
+    open override func addActionToSequence(sprite: Sprite, sequence: ScriptSequenceAction) {
+        let repeated = ActionFactory.createScriptSequenceAction(sequence.script) as! ScriptSequenceAction
+        let isLoopDelay = LoopUtil.checkLoopBrickForLoopDelay(self, sequence.script)
+        for child in nestedBricks where !child.isCommentedOut {
+            child.addActionToSequence(sprite: sprite, sequence: repeated)
+        }
+        endBrick.addActionToSequence(sprite: sprite, sequence: repeated)
+        parameterizedData.reset()
+        sequence.addAction(sprite.actionFactory.createRepeatParameterizedAction(
+            sprite, parameterizedData, linkedPairs(sprite: sprite),
+            getPositionInformation(), repeated, isLoopDelay
+        ))
+    }
 }
 
-public final class ParameterizedEndBrick: AndroidCompatibleBrick {
-    public required init() { super.init(androidTypeName: "ParameterizedEndBrick") }
+public final class ParameterizedEndBrick: FormulaBrick {
+    public var userList: UserList?
+
+    public required init() {
+        super.init()
+        addAllowedBrickField(.assertLoopActual)
+    }
+
+    public convenience init(parent: ParameterizedBrick) {
+        self.init()
+        setParent(parent)
+    }
+
+    open override var brickID: UUID {
+        return (parent as? ParameterizedBrick)?.brickID ?? super.brickID
+    }
+
+    open override func consistsOfMultipleParts() -> Bool { true }
+
+    open override func getAllParts() -> [Brick] {
+        return (parent as? ParameterizedBrick)?.getAllParts() ?? [self]
+    }
+
+    open override var dragAndDropTargetList: [Brick] {
+        return (parent as? ParameterizedBrick)?.dragAndDropTargetList ?? []
+    }
+
+    open override var positionInDragAndDropTargetList: Int {
+        return (parent as? ParameterizedBrick)?.positionInDragAndDropTargetList ?? -1
+    }
+
+    open override func addActionToSequence(sprite: Sprite, sequence: ScriptSequenceAction) {
+        guard let parent = parent as? ParameterizedBrick else { return }
+        let expected = userList ?? parent.userLists.first ?? sprite.userLists.first
+        guard let expected else { return }
+        sequence.addAction(sprite.actionFactory.createParameterizedAssertAction(
+            sprite, sequence, getFormulaWithBrickField(.assertLoopActual),
+            expected, parent.parameterizedData, getPositionInformation()
+        ))
+    }
 }
 
 public final class ParticleEffectAdditivityBrick: AndroidCompatibleBrick {
