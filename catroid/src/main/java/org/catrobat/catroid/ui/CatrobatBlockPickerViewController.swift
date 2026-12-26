@@ -180,19 +180,60 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
         prototypeHeight(for: visibleItems[indexPath.row].factory())
     }
 
+    private func formulaFieldTitle(_ field: BrickField) -> String {
+        switch field {
+        case .steps: return "шагов"
+        case .degrees, .turnRightDegrees, .turnLeftDegrees: return "градусов"
+        case .xPosition, .xDestination, .goThroughX1, .goThroughX2: return "X"
+        case .yPosition, .yDestination, .goThroughY1, .goThroughY2: return "Y"
+        case .durationInSeconds, .timeToWaitInSeconds: return "секунд"
+        case .timesToRepeat: return "повторить"
+        case .variable: return "значение"
+        case .variableChange: return "изменить на"
+        case .size: return "размер"
+        case .sizeChange: return "изменить размер на"
+        case .volume: return "громкость"
+        case .volumeChange: return "изменить громкость на"
+        case .ifCondition, .repeatUntilCondition: return "условие"
+        default:
+            return field.rawValue.lowercased().replacingOccurrences(of: "_", with: " ")
+        }
+    }
+
+    private func formulaPreview(for brick: Brick) -> String? {
+        guard let formulaBrick = brick as? FormulaBrick else { return nil }
+        let fields = formulaBrick.formulaMap.keys
+            .compactMap { $0 as? BrickField }
+            .sorted { $0.rawValue < $1.rawValue }
+        let previews = fields.compactMap { field -> String? in
+            guard let formula = formulaBrick.formulaWithBrickField(field),
+                  let root = formula.root else { return nil }
+            let value = root.getValue()
+            guard !value.isEmpty else { return nil }
+            return formulaFieldTitle(field) + ": " + value
+        }
+        return previews.isEmpty ? nil : previews.joined(separator: "  ·  ")
+    }
+
     public func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let cell = tableView.dequeueReusableCell(withIdentifier: "BlockPickerCell", for: indexPath)
         let item = visibleItems[indexPath.row]
+        let prototype = item.factory()
+        var details: [String] = []
+        if selectedCategory.isEmpty { details.append(item.category) }
+        if let preview = formulaPreview(for: prototype) { details.append(preview) }
         var content = cell.defaultContentConfiguration()
         content.text = item.title
-        content.secondaryText = selectedCategory.isEmpty ? item.category : nil
+        content.secondaryText = details.isEmpty ? nil : details.joined(separator: "  ·  ")
         content.textProperties.color = .white
         content.textProperties.font = .systemFont(ofSize: 15, weight: .medium)
+        content.secondaryTextProperties.color = UIColor.white.withAlphaComponent(0.9)
+        content.secondaryTextProperties.font = .systemFont(ofSize: 12, weight: .regular)
+        content.secondaryTextProperties.numberOfLines = 2
         content.image = nil
         cell.contentConfiguration = content
         cell.backgroundColor = .clear
         cell.contentView.backgroundColor = .clear
-        let prototype = item.factory()
         let height = Int(prototypeHeight(for: prototype) / 24) - 2
         let androidBrick = UIImageView(image: PocketCodeAndroidAssets.brickBackground(for: item.category, height: max(1, min(3, height))))
         androidBrick.contentMode = .scaleToFill
