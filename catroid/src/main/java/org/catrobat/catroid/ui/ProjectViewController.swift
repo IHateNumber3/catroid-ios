@@ -1,13 +1,9 @@
 import UIKit
 
-public enum ProjectFragmentPosition { case scenes, sprites }
-
 public final class ProjectViewController: UIViewController {
     private let tableView = UITableView(frame: .zero, style: .insetGrouped)
     private let addButton = UIButton(type: .system)
     private let playButton = UIButton(type: .system)
-    public var fragmentPosition: ProjectFragmentPosition = .scenes
-
     private var project: Project? { ProjectManager.shared.currentProject }
 
     public override func viewDidLoad() {
@@ -15,18 +11,13 @@ public final class ProjectViewController: UIViewController {
         view.backgroundColor = .systemGroupedBackground
         title = project?.name ?? "Проект"
         navigationItem.leftBarButtonItem = UIBarButtonItem(image: UIImage(systemName: "chevron.left"), style: .plain, target: self, action: #selector(backTapped))
-        navigationItem.rightBarButtonItem = UIBarButtonItem(image: UIImage(systemName: "ellipsis.circle"), style: .plain, target: self, action: #selector(optionsTapped))
-
         tableView.translatesAutoresizingMaskIntoConstraints = false
         tableView.dataSource = self
         tableView.delegate = self
         tableView.backgroundColor = .clear
         view.addSubview(tableView)
-
         let bar = UIStackView(arrangedSubviews: [addButton, playButton])
-        bar.axis = .horizontal
-        bar.distribution = .fillEqually
-        bar.spacing = 12
+        bar.axis = .horizontal; bar.distribution = .fillEqually; bar.spacing = 12
         bar.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(bar)
         addButton.setTitle("Добавить сцену", for: .normal)
@@ -43,19 +34,10 @@ public final class ProjectViewController: UIViewController {
             bar.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -8), bar.heightAnchor.constraint(equalToConstant: 48)
         ])
     }
-
     @objc private func backTapped() { navigationController?.popViewController(animated: true) }
-
-    @objc private func optionsTapped() {
-        let alert = UIAlertController(title: project?.name ?? "Проект", message: "Проект сохраняется на устройстве. Сохранение блоков и ресурсов в стандартный формат Catrobat ещё не подключено.", preferredStyle: .actionSheet)
-        alert.addAction(UIAlertAction(title: "ОК", style: .cancel))
-        if let pop = alert.popoverPresentationController { pop.barButtonItem = navigationItem.rightBarButtonItem }
-        present(alert, animated: true)
-    }
-
     @objc private func addSceneTapped() {
-        let alert = UIAlertController(title: "Добавить сцену", message: "Введи название новой сцены", preferredStyle: .alert)
-        alert.addTextField { $0.placeholder = "Сцена 2" }
+        let alert = UIAlertController(title: "Добавить сцену", message: nil, preferredStyle: .alert)
+        alert.addTextField { $0.placeholder = "Сцена"; $0.text = "Сцена \((project?.sceneList.count ?? 0) + 1)" }
         alert.addAction(UIAlertAction(title: "Отмена", style: .cancel))
         alert.addAction(UIAlertAction(title: "Добавить", style: .default) { [weak self, weak alert] _ in
             guard let self, let project = self.project,
@@ -63,24 +45,24 @@ public final class ProjectViewController: UIViewController {
             let scene = Scene(name: name, project: project)
             scene.addSprite(Sprite(name: NSLocalizedString("background", value: "Background", comment: "")))
             project.addScene(scene)
-            guard ProjectStore.save(project) else {
-                let error = UIAlertController(title: "Ошибка сохранения", message: "Сцена добавлена в памяти, но не удалось сохранить её на устройстве.", preferredStyle: .alert)
-                error.addAction(UIAlertAction(title: "ОК", style: .default))
-                self.present(error, animated: true)
-                return
-            }
-            self.tableView.reloadData()
+            self.persistAndRefresh()
         })
         present(alert, animated: true)
     }
-
+    private func persistAndRefresh() {
+        guard let project else { return }
+        if !ProjectStore.save(project) {
+            let alert = UIAlertController(title: "Ошибка сохранения", message: "Не удалось сохранить проект.", preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: "ОК", style: .default)); present(alert, animated: true)
+        }
+        tableView.reloadData()
+    }
     @objc private func playTapped() {
-        let alert = UIAlertController(title: "Запуск проекта", message: "Среда выполнения сцен ещё не подключена. Проект создан и открыт, но запуск пока недоступен.", preferredStyle: .alert)
-        alert.addAction(UIAlertAction(title: "Понятно", style: .default))
-        present(alert, animated: true)
+        guard let project, !project.sceneList.isEmpty else { return }
+        ProjectManager.shared.currentlyPlayingScene = ProjectManager.shared.startScene
+        navigationController?.pushViewController(StageViewController(), animated: true)
     }
 }
-
 extension ProjectViewController: UITableViewDataSource, UITableViewDelegate {
     public func numberOfSections(in tableView: UITableView) -> Int { 1 }
     public func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int { project?.sceneList.count ?? 0 }
@@ -91,16 +73,13 @@ extension ProjectViewController: UITableViewDataSource, UITableViewDelegate {
         content.text = scene?.name ?? "Сцена"
         content.secondaryText = "\(scene?.spriteList.count ?? 0) объектов"
         content.image = UIImage(systemName: "rectangle.on.rectangle")
-        cell.contentConfiguration = content
-        cell.accessoryType = .disclosureIndicator
+        cell.contentConfiguration = content; cell.accessoryType = .disclosureIndicator
         return cell
     }
     public func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         tableView.deselectRow(at: indexPath, animated: true)
         guard let scene = project?.sceneList[indexPath.row] else { return }
         ProjectManager.shared.currentlyEditedScene = scene
-        let alert = UIAlertController(title: scene.name, message: "Сцена содержит \(scene.spriteList.count) объект(ов). Редактор сцен и блоков будет следующим этапом.", preferredStyle: .alert)
-        alert.addAction(UIAlertAction(title: "ОК", style: .default))
-        present(alert, animated: true)
+        navigationController?.pushViewController(SceneEditorViewController(scene: scene), animated: true)
     }
 }
