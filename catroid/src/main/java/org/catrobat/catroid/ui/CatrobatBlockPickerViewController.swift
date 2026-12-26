@@ -88,7 +88,10 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
             button.setTitleColor(.white, for: .normal)
             button.titleLabel?.font = .systemFont(ofSize: 18, weight: .medium)
             button.contentHorizontalAlignment = .left
-            button.contentEdgeInsets = UIEdgeInsets(top: 0, left: 24, bottom: 0, right: 18)
+            button.contentEdgeInsets = UIEdgeInsets(top: 0, left: 16, bottom: 0, right: 18)
+            button.setImage(PocketCodeAndroidAssets.categoryIcon(for: category, tint: .white), for: .normal)
+            button.imageView?.contentMode = .scaleAspectFit
+            button.imageEdgeInsets = UIEdgeInsets(top: 25, left: 0, bottom: 25, right: 10)
             button.setBackgroundImage(PocketCodeAndroidAssets.categoryBackground(for: category), for: .normal)
             button.heightAnchor.constraint(equalToConstant: 90).isActive = true
             button.accessibilityLabel = category
