@@ -7,11 +7,11 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
     private let categoryScroll = UIScrollView()
     private let categoryStack = UIStackView()
     private let tableView = UITableView(frame: .zero, style: .plain)
-    private var selectedCategory = "Все"
+    private var selectedCategory = ""
     private var query = ""
     private var visibleItems: [(category: String, title: String, factory: () -> Brick)] = []
 
-    private var categories: [String] { ["Все"] + CatrobatBlockPalette.groups.map { $0.0 } }
+    private var categories: [String] { CatrobatBlockPalette.groups.map { $0.0 } }
 
     public init(onSelect: @escaping (Brick) -> Void) {
         self.onSelect = onSelect
@@ -28,45 +28,47 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
         view.backgroundColor = CatroidMaterial3.background
         navigationItem.leftBarButtonItem = UIBarButtonItem(title: "Отмена", style: .plain, target: self, action: #selector(cancel))
         searchBar.delegate = self
+        searchBar.isHidden = true
+        tableView.isHidden = true
         searchBar.placeholder = "Поиск блоков"
         searchBar.searchBarStyle = .minimal
         searchBar.tintColor = CatroidMaterial3.primary
         searchBar.barTintColor = CatroidMaterial3.background
         searchBar.backgroundColor = .clear
         categoryScroll.showsHorizontalScrollIndicator = false
-        categoryScroll.showsVerticalScrollIndicator = false
-        categoryStack.axis = .horizontal
+        categoryScroll.showsVerticalScrollIndicator = true
+        categoryStack.axis = .vertical
         categoryStack.alignment = .fill
-        categoryStack.spacing = 8
+        categoryStack.spacing = 0
         categoryStack.translatesAutoresizingMaskIntoConstraints = false
         categoryScroll.addSubview(categoryStack)
         tableView.dataSource = self
         tableView.delegate = self
         CatroidMaterial3.style(tableView, grouped: false)
         tableView.separatorStyle = .none
-        tableView.rowHeight = 54
+        tableView.rowHeight = 72
         tableView.register(UITableViewCell.self, forCellReuseIdentifier: "BlockPickerCell")
         [searchBar, categoryScroll, tableView].forEach {
             $0.translatesAutoresizingMaskIntoConstraints = false
             view.addSubview($0)
         }
         NSLayoutConstraint.activate([
+            categoryScroll.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+            categoryScroll.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            categoryScroll.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            categoryScroll.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor),
+            categoryStack.topAnchor.constraint(equalTo: categoryScroll.contentLayoutGuide.topAnchor),
+            categoryStack.bottomAnchor.constraint(equalTo: categoryScroll.contentLayoutGuide.bottomAnchor),
+            categoryStack.leadingAnchor.constraint(equalTo: categoryScroll.contentLayoutGuide.leadingAnchor),
+            categoryStack.trailingAnchor.constraint(equalTo: categoryScroll.contentLayoutGuide.trailingAnchor),
+            categoryStack.widthAnchor.constraint(equalTo: categoryScroll.frameLayoutGuide.widthAnchor),
             searchBar.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 4),
             searchBar.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 12),
             searchBar.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -12),
-            categoryScroll.topAnchor.constraint(equalTo: searchBar.bottomAnchor, constant: 8),
-            categoryScroll.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 8),
-            categoryScroll.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -8),
-            categoryScroll.heightAnchor.constraint(equalToConstant: 52),
-            categoryStack.topAnchor.constraint(equalTo: categoryScroll.contentLayoutGuide.topAnchor, constant: 3),
-            categoryStack.bottomAnchor.constraint(equalTo: categoryScroll.contentLayoutGuide.bottomAnchor, constant: -3),
-            categoryStack.leadingAnchor.constraint(equalTo: categoryScroll.contentLayoutGuide.leadingAnchor),
-            categoryStack.trailingAnchor.constraint(equalTo: categoryScroll.contentLayoutGuide.trailingAnchor),
-            categoryStack.heightAnchor.constraint(equalTo: categoryScroll.frameLayoutGuide.heightAnchor, constant: -6),
-            tableView.topAnchor.constraint(equalTo: categoryScroll.bottomAnchor, constant: 8),
-            tableView.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 8),
-            tableView.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -8),
-            tableView.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -8)
+            tableView.topAnchor.constraint(equalTo: searchBar.bottomAnchor, constant: 4),
+            tableView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            tableView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            tableView.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor)
         ])
         if let sheet = sheetPresentationController {
             sheet.detents = [.medium(), .large()]
@@ -81,37 +83,48 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
     private func renderCategories() {
         categoryStack.arrangedSubviews.forEach { categoryStack.removeArrangedSubview($0); $0.removeFromSuperview() }
         for category in categories {
-            var config = UIButton.Configuration.tinted()
-            config.title = category
-            config.cornerStyle = .medium
-            config.contentInsets = NSDirectionalEdgeInsets(top: 8, leading: 5, bottom: 8, trailing: 5)
-            config.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { incoming in
-                var outgoing = incoming
-                outgoing.font = .systemFont(ofSize: 11, weight: .semibold)
-                return outgoing
-            }
-            let button = UIButton(configuration: config)
-            let selected = category == selectedCategory
-            button.configuration?.baseBackgroundColor = selected ? color(for: category) : CatroidMaterial3.surfaceContainerHigh
-            button.configuration?.baseForegroundColor = .white
-            button.titleLabel?.numberOfLines = 2
-            button.titleLabel?.textAlignment = .center
-            button.heightAnchor.constraint(equalToConstant: 42).isActive = true
-            button.widthAnchor.constraint(greaterThanOrEqualToConstant: 76).isActive = true
+            let button = UIButton(type: .system)
+            button.setTitle(category, for: .normal)
+            button.setTitleColor(.white, for: .normal)
+            button.titleLabel?.font = .systemFont(ofSize: 18, weight: .medium)
+            button.contentHorizontalAlignment = .left
+            button.contentEdgeInsets = UIEdgeInsets(top: 0, left: 24, bottom: 0, right: 18)
+            button.setBackgroundImage(PocketCodeAndroidAssets.categoryBackground(for: category), for: .normal)
+            button.heightAnchor.constraint(equalToConstant: 90).isActive = true
+            button.accessibilityLabel = category
             button.addAction(UIAction { [weak self] _ in
-                self?.selectedCategory = category
-                self?.renderCategories()
-                self?.rebuildItems()
+                self?.selectCategory(category)
             }, for: .touchUpInside)
             categoryStack.addArrangedSubview(button)
         }
+    }
+
+    private func selectCategory(_ category: String) {
+        selectedCategory = category
+        navigationItem.title = category
+        navigationItem.leftBarButtonItem = UIBarButtonItem(title: "Категории", style: .plain, target: self, action: #selector(showCategories))
+        categoryScroll.isHidden = true
+        searchBar.isHidden = false
+        tableView.isHidden = false
+        rebuildItems()
+    }
+
+    @objc private func showCategories() {
+        selectedCategory = ""
+        query = ""
+        searchBar.text = ""
+        searchBar.isHidden = true
+        tableView.isHidden = true
+        categoryScroll.isHidden = false
+        navigationItem.title = "Добавить блок"
+        navigationItem.leftBarButtonItem = UIBarButtonItem(title: "Отмена", style: .plain, target: self, action: #selector(cancel))
     }
 
     private func rebuildItems() {
         let normalized = query.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
         visibleItems.removeAll(keepingCapacity: true)
         for (group, items) in CatrobatBlockPalette.groups {
-            guard selectedCategory == "Все" || selectedCategory == group else { continue }
+            guard selectedCategory == group else { continue }
             for (title, factory) in items {
                 let haystack = (group + " " + title).folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
                 guard normalized.isEmpty || haystack.contains(normalized) else { continue }
