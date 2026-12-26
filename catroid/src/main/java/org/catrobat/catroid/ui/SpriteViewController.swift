@@ -362,17 +362,22 @@ public final class ScriptEditorViewController: UIViewController {
         guard let formulaBrick = brick as? FormulaBrick else { return }
         let field = formulaBrick.defaultBrickField
         let currentValue = formulaBrick.formulaWithBrickField(field)?.root?.getValue() ?? "0"
-        let alert = UIAlertController(title: blockTitle(brick), message: "Новое числовое значение", preferredStyle: .alert)
+        let isSpeech = brick is SpeakBrick || brick is SpeakAndWaitBrick
+        let alert = UIAlertController(title: blockTitle(brick), message: isSpeech ? "Текст для озвучивания" : "Новое числовое значение", preferredStyle: .alert)
         alert.addTextField { fieldView in
-            fieldView.keyboardType = .decimalPad
-            fieldView.placeholder = "Число"
+            fieldView.keyboardType = isSpeech ? .default : .decimalPad
+            fieldView.placeholder = isSpeech ? "Текст" : "Число"
             fieldView.text = currentValue
         }
         alert.addAction(UIAlertAction(title: "Отмена", style: .cancel))
         alert.addAction(UIAlertAction(title: "Сохранить", style: .default) { [weak self, weak alert] _ in
-            guard let self, let text = alert?.textFields?.first?.text?.replacingOccurrences(of: ",", with: "."),
-                  let value = Double(text) else { return }
-            formulaBrick.setFormulaWithBrickField(field, Formula(value))
+            guard let self, let raw = alert?.textFields?.first?.text else { return }
+            if isSpeech {
+                formulaBrick.setFormulaWithBrickField(field, Formula(raw))
+            } else {
+                guard let value = Double(raw.replacingOccurrences(of: ",", with: ".")) else { return }
+                formulaBrick.setFormulaWithBrickField(field, Formula(value))
+            }
             self.persist()
         })
         present(alert, animated: true)
@@ -399,6 +404,8 @@ public final class ScriptEditorViewController: UIViewController {
         if brick is PenDownBrick { return "Опустить перо" }
         if brick is PenUpBrick { return "Поднять перо" }
         if brick is SetPenSizeBrick { return "Размер пера" }
+        if brick is SpeakBrick { return "Сказать" }
+        if brick is SpeakAndWaitBrick { return "Сказать и ждать" }
         if brick is ForeverBrick { return "Всегда" }
         return String(describing: type(of: brick)).replacingOccurrences(of: "Brick", with: "")
     }
@@ -553,6 +560,10 @@ private enum CatrobatBlockPalette {
             ("Поднять перо", { PenUpBrick() }),
             ("Установить размер пера 2", { SetPenSizeBrick(2) })
         ]),
+        ("Звук и речь", [
+            ("Сказать «Привет!»", { SpeakBrick("Привет!") }),
+            ("Сказать и ждать", { SpeakAndWaitBrick("Привет!") })
+        ]),
         ("Управление", [
             ("Ждать 1 секунду", { WaitBrick(1000) }),
             ("Повторить 5 раз", { RepeatBrick(Formula(5)) }),
@@ -657,6 +668,8 @@ private final class NestedBrickStackViewController: UIViewController, UITableVie
         if brick is PenDownBrick { return "Опустить перо" }
         if brick is PenUpBrick { return "Поднять перо" }
         if brick is SetPenSizeBrick { return "Размер пера" }
+        if brick is SpeakBrick { return "Сказать" }
+        if brick is SpeakAndWaitBrick { return "Сказать и ждать" }
         return String(describing: type(of: brick)).replacingOccurrences(of: "Brick", with: "")
     }
 
@@ -684,16 +697,21 @@ private final class NestedBrickStackViewController: UIViewController, UITableVie
     private func editFormula(_ brick: FormulaBrick) {
         let field = brick.defaultBrickField
         let current = brick.formulaWithBrickField(field)?.root?.getValue() ?? "0"
-        let alert = UIAlertController(title: title(for: brick), message: "Значение формулы", preferredStyle: .alert)
+        let isSpeech = brick is SpeakBrick || brick is SpeakAndWaitBrick
+        let alert = UIAlertController(title: title(for: brick), message: isSpeech ? "Текст для озвучивания" : "Значение формулы", preferredStyle: .alert)
         alert.addTextField { field in
-            field.keyboardType = .decimalPad
+            field.keyboardType = isSpeech ? .default : .decimalPad
             field.text = current
         }
         alert.addAction(UIAlertAction(title: "Отмена", style: .cancel))
         alert.addAction(UIAlertAction(title: "Сохранить", style: .default) { [weak self, weak alert] _ in
-            guard let self, let raw = alert?.textFields?.first?.text?.replacingOccurrences(of: ",", with: "."),
-                  let value = Double(raw) else { return }
-            brick.setFormulaWithBrickField(field, Formula(value))
+            guard let self, let raw = alert?.textFields?.first?.text else { return }
+            if isSpeech {
+                brick.setFormulaWithBrickField(field, Formula(raw))
+            } else {
+                guard let value = Double(raw.replacingOccurrences(of: ",", with: ".")) else { return }
+                brick.setFormulaWithBrickField(field, Formula(value))
+            }
             self.changed()
         })
         present(alert, animated: true)
