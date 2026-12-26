@@ -22,7 +22,7 @@ public final class SceneEditorViewController: UIViewController {
     }
     @objc private func addSpriteTapped() {
         let alert = UIAlertController(title: "Новый объект", message: "Создать объект в этой сцене", preferredStyle: .alert)
-        alert.addTextField { $0.placeholder = "Имя объекта"; $0.text = "Объект \(scene.spriteList.count)" }
+        alert.addTextField { [weak self] field in field.placeholder = "Имя объекта"; field.text = "Объект \(self?.scene.spriteList.count ?? 0)" }
         alert.addAction(UIAlertAction(title: "Отмена", style: .cancel))
         alert.addAction(UIAlertAction(title: "Создать", style: .default) { [weak self, weak alert] _ in
             guard let self, let name = alert?.textFields?.first?.text?.trimmingCharacters(in: .whitespacesAndNewlines),
