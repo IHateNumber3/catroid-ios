@@ -815,6 +815,14 @@ public final class ParameterizedEndBrick: FormulaBrick {
     }
 }
 
+public final class ParameterizedBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "ParameterizedBrick") }
+}
+
+public final class ParameterizedEndBrick: AndroidCompatibleBrick {
+    public required init() { super.init(androidTypeName: "ParameterizedEndBrick") }
+}
+
 public final class ParticleEffectAdditivityBrick: AndroidCompatibleBrick {
     public required init() { super.init(androidTypeName: "ParticleEffectAdditivityBrick") }
 }
