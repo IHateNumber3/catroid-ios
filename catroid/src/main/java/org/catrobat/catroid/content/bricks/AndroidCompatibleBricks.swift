@@ -10,6 +10,11 @@ public struct AndroidBrickFormulaField: Hashable {
 /// ActionFactory. It retains the exact Android type and every formula category.
 open class AndroidCompatibleBrick: FormulaBrick {
     public private(set) var androidTypeName: String = ""
+    public var selectedUserVariable: UserVariable?
+
+    public var requiresVariableSelection: Bool {
+        return ["AskBrick", "AskSpeechBrick", "HideTextBrick", "ShowTextColorSizeAlignmentBrick", "ReadVariableFromFileBrick", "WriteVariableToFileBrick", "WriteVariableOnDeviceBrick", "WebRequestBrick", "StartListeningBrick"].contains(androidTypeName)
+    }
 
     public required init() { super.init() }
 
@@ -64,6 +69,7 @@ open class AndroidCompatibleBrick: FormulaBrick {
         super.copyState(from: other)
         if let other = other as? AndroidCompatibleBrick {
             androidTypeName = other.androidTypeName
+            selectedUserVariable = other.selectedUserVariable
         }
     }
 
@@ -127,11 +133,11 @@ open class AndroidCompatibleBrick: FormulaBrick {
         case "ShowTextBrick":
             sequence.addAction(factory.createSetTextAction(sprite, sequence, formula(.xPosition), formula(.yPosition), formula(.showtext)))
         case "HideTextBrick":
-            if let variable = sprite.userVariables.first {
+            if let variable = selectedUserVariable ?? sprite.userVariables.first {
                 sequence.addAction(factory.createHideVariableAction(sprite, variable, AndroidStringProvider()))
             }
         case "ShowTextColorSizeAlignmentBrick":
-            if let variable = sprite.userVariables.first {
+            if let variable = selectedUserVariable ?? sprite.userVariables.first {
                 sequence.addAction(factory.createShowVariableColorAndSizeAction(sprite, sequence, formula(.xPosition), formula(.yPosition), formula(.size), formula(.color), variable, archivedInt("alignment", 0), AndroidStringProvider()))
             }
         case "SceneStartBrick", "SceneTransitionBrick":
@@ -248,15 +254,15 @@ open class AndroidCompatibleBrick: FormulaBrick {
         case "WriteEmbroideryToFileBrick":
             sequence.addAction(factory.createWriteEmbroideryToFileAction(sprite, sequence, formula(.writeFilename)))
         case "ReadVariableFromFileBrick":
-            if let variable = sprite.userVariables.first {
+            if let variable = selectedUserVariable ?? sprite.userVariables.first {
                 sequence.addAction(factory.createReadVariableFromFileAction(sprite, sequence, formula(.readFilename), variable, false))
             }
         case "WriteVariableToFileBrick":
-            if let variable = sprite.userVariables.first {
+            if let variable = selectedUserVariable ?? sprite.userVariables.first {
                 sequence.addAction(factory.createWriteVariableToFileAction(sprite, sequence, formula(.writeFilename), variable))
             }
         case "WebRequestBrick":
-            if let variable = sprite.userVariables.first {
+            if let variable = selectedUserVariable ?? sprite.userVariables.first {
                 sequence.addAction(factory.createWebRequestAction(sprite, sequence, formula(.webRequest), variable))
             }
         case "SetBackgroundBrick", "SetBackgroundAndWaitBrick":
@@ -272,7 +278,7 @@ open class AndroidCompatibleBrick: FormulaBrick {
         case "TouchAndSlideBrick":
             sequence.addAction(factory.createTouchAndSlideAction(sprite, sequence, formula(.xPosition), formula(.yPosition), formula(.xPositionChange), formula(.yPositionChange), formula(.timeToWaitInSeconds)))
         case "AskBrick":
-            let variable = sprite.userVariables.first ?? UserVariable(name: "Ответ")
+            let variable = selectedUserVariable ?? sprite.userVariables.first ?? UserVariable(name: "Ответ")
             if sprite.userVariables.isEmpty { sprite.addUserVariable(variable) }
             sequence.addAction(factory.createAskAction(sprite, sequence, formula(.askQuestion), variable))
         case "AskSpeechBrick":
@@ -289,7 +295,7 @@ open class AndroidCompatibleBrick: FormulaBrick {
         case "SetListeningLanguageBrick":
             sequence.addAction(factory.createSetListeningLanguageAction(formula(.string).getRoot().rawValue ?? "en-US"))
         case "StartListeningBrick":
-            if let variable = sprite.userVariables.first { sequence.addAction(factory.createStartListeningAction(variable)) }
+            if let variable = selectedUserVariable ?? sprite.userVariables.first { sequence.addAction(factory.createStartListeningAction(variable)) }
         case "SetNfcTagBrick":
             sequence.addAction(factory.createSetNfcTagAction(sprite, sequence, formula(.nfcNdefMessage), 0))
         default:
