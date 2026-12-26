@@ -343,6 +343,9 @@ public enum CatrobatScriptArchiveCodec {
         if let motorBrick = brick as? LegoEv3MotorTurnAngleBrick {
             node.setText(motorBrick.motor.rawValue, forChild: "motor")
         }
+        if let broadcastBrick = brick as? BroadcastBrick {
+            node.setText(broadcastBrick.broadcastMessage, forChild: "broadcastMessage")
+        }
         if let soundBrick = brick as? PlaySoundBrick, let sound = soundBrick.sound {
             let soundNode = node[child: "sound"]?.deepCopy() ?? CatrobatXMLNode(name: "sound")
             soundNode.attributes["name"] = sound.name
@@ -522,6 +525,11 @@ public enum CatrobatScriptArchiveCodec {
         base.catrobatXMLArchive = node
         if let value = node[child: "commentedOut"]?.text.trimmingCharacters(in: .whitespacesAndNewlines) {
             base.setCommentedOut(value == "true" || value == "1")
+        }
+        if let broadcastBrick = brick as? BroadcastBrick {
+            broadcastBrick.broadcastMessage = node[child: "broadcastMessage"]?.text
+                ?? node[child: "message"]?.text
+                ?? broadcastBrick.broadcastMessage
         }
         if let soundBrick = brick as? PlaySoundBrick,
            let soundNode = node[child: "sound"] {
@@ -804,6 +812,8 @@ public enum CatrobatScriptArchiveCodec {
         case "EndBrick": return EndBrick()
         case "NoteBrick": return NoteBrick()
         case "BroadcastReceiverBrick": return BroadcastReceiverBrick()
+        case "BroadcastBrick": return BroadcastBrick()
+        case "BroadcastWaitBrick": return BroadcastWaitBrick()
         case "UserDefinedBrick": return UserDefinedBrick()
         case "UserDefinedReceiverBrick": return UserDefinedReceiverBrick()
         case "WhenBrick": return WhenBrick()
