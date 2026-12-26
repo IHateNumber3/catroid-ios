@@ -151,10 +151,10 @@ private final class SceneObjectPreviewCell: UITableViewCell {
         preview.clipsToBounds = true
         previewFrame.addSubview(preview)
         NSLayoutConstraint.activate([
-            preview.leadingAnchor.constraint(equalTo: previewFrame.leadingAnchor),
-            preview.trailingAnchor.constraint(equalTo: previewFrame.trailingAnchor),
-            preview.topAnchor.constraint(equalTo: previewFrame.topAnchor),
-            preview.bottomAnchor.constraint(equalTo: previewFrame.bottomAnchor)
+            preview.leadingAnchor.constraint(equalTo: previewFrame.leadingAnchor, constant: 1),
+            preview.trailingAnchor.constraint(equalTo: previewFrame.trailingAnchor, constant: -1),
+            preview.topAnchor.constraint(equalTo: previewFrame.topAnchor, constant: 1),
+            preview.bottomAnchor.constraint(equalTo: previewFrame.bottomAnchor, constant: -1)
         ])
 
         nameLabel.font = .systemFont(ofSize: 17, weight: .regular)
@@ -190,7 +190,7 @@ private final class SceneObjectPreviewCell: UITableViewCell {
         nameLabel.text = name
         subtitleLabel.text = subtitle
         preview.image = image
-        preview.contentMode = .scaleAspectFit
+        preview.contentMode = .scaleAspectFill
         accessibilityLabel = "\(isBackground ? "Фон" : "Объект"), \(name), \(subtitle)"
     }
 }
