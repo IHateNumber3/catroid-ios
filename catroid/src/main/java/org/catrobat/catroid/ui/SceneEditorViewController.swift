@@ -3,7 +3,7 @@ import UIKit
 /// Список фона и объектов сцены по Android view_holder_background_sprite и view_holder_sprite_group_item.
 public final class SceneEditorViewController: UIViewController {
     private let scene: Scene
-    private let tableView = UITableView(frame: .zero, style: .insetGrouped)
+    private let tableView = UITableView(frame: .zero, style: .plain)
 
     public init(scene: Scene) { self.scene = scene; super.init(nibName: nil, bundle: nil) }
     required init?(coder: NSCoder) { return nil }
