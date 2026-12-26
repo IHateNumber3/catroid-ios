@@ -883,6 +883,12 @@ private final class SpriteDrawingViewController: UIViewController {
         colorButton.menu = colorMenu
         colorButton.showsMenuAsPrimaryAction = true
         let eraserButton = makeButton("Ластик") { [weak self] in self?.canvas.isEraser = true }
+        let fillButton = makeButton("Заливка") { [weak self] in
+            guard let self else { return }
+            self.canvas.isFillMode.toggle()
+            self.canvas.isEraser = false
+            self.updateFillButton(fillButton)
+        }
         let undoButton = makeButton("Отменить") { [weak self] in self?.canvas.undo() }
         let redoButton = makeButton("Вернуть") { [weak self] in self?.canvas.redo() }
         let clearButton = makeButton("Очистить") { [weak self] in self?.confirmClear() }
@@ -892,7 +898,7 @@ private final class SpriteDrawingViewController: UIViewController {
         controls.distribution = .fillEqually
         controls.spacing = 6
         controls.translatesAutoresizingMaskIntoConstraints = false
-        [colorButton, eraserButton, undoButton, redoButton, clearButton].forEach { controls.addArrangedSubview($0) }
+        [colorButton, eraserButton, fillButton, undoButton, redoButton, clearButton].forEach { controls.addArrangedSubview($0) }
         view.addSubview(controls)
 
         sizeSlider.minimumValue = 1
@@ -925,6 +931,12 @@ private final class SpriteDrawingViewController: UIViewController {
             canvas.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -10),
             canvas.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -10)
         ])
+    }
+
+    private func updateFillButton(_ button: UIButton) {
+        button.backgroundColor = canvas.isFillMode
+            ? UIColor.systemBlue.withAlphaComponent(0.75)
+            : UIColor.white.withAlphaComponent(0.13)
     }
 
     private func makeButton(_ title: String, action: (() -> Void)?) -> UIButton {
@@ -962,17 +974,14 @@ private final class SpriteDrawingViewController: UIViewController {
 }
 
 private final class DrawingCanvasView: UIView {
-    private struct Stroke {
-        let path: UIBezierPath
-        let color: UIColor
-        let isEraser: Bool
-    }
-
     var strokeColor: UIColor = .black
     var lineWidth: CGFloat = 7
     var isEraser = false
-    private var strokes: [Stroke] = []
-    private var undoneStrokes: [Stroke] = []
+    var isFillMode = false
+
+    private var image: UIImage?
+    private var undoImages: [UIImage?] = []
+    private var redoImages: [UIImage?] = []
     private var currentPath: UIBezierPath?
     private var currentStrokeColor: UIColor = .black
     private var currentStrokeIsEraser = false
@@ -980,10 +989,7 @@ private final class DrawingCanvasView: UIView {
     override func draw(_ rect: CGRect) {
         UIColor.white.setFill()
         UIRectFill(rect)
-        for stroke in strokes {
-            (stroke.isEraser ? UIColor.white : stroke.color).setStroke()
-            stroke.path.stroke()
-        }
+        image?.draw(in: bounds)
         if let currentPath {
             (currentStrokeIsEraser ? UIColor.white : currentStrokeColor).setStroke()
             currentPath.stroke()
@@ -992,6 +998,10 @@ private final class DrawingCanvasView: UIView {
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
         guard let point = touches.first?.location(in: self) else { return }
+        if isFillMode {
+            floodFill(at: point)
+            return
+        }
         let path = UIBezierPath()
         path.lineWidth = lineWidth
         path.lineCapStyle = .round
@@ -1010,38 +1020,133 @@ private final class DrawingCanvasView: UIView {
         setNeedsDisplay()
     }
 
-    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
-        finishStroke()
-    }
-
-    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
-        finishStroke()
-    }
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) { finishStroke() }
+    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) { finishStroke() }
 
     private func finishStroke() {
-        if let path = currentPath {
-            strokes.append(Stroke(path: path, color: currentStrokeColor, isEraser: currentStrokeIsEraser))
-            undoneStrokes.removeAll()
+        guard let path = currentPath else { return }
+        let renderer = UIGraphicsImageRenderer(bounds: bounds)
+        let next = renderer.image { context in
+            UIColor.white.setFill()
+            context.fill(bounds)
+            image?.draw(in: bounds)
+            (currentStrokeIsEraser ? UIColor.white : currentStrokeColor).setStroke()
+            path.stroke()
         }
+        pushUndo()
+        image = next
         currentPath = nil
         setNeedsDisplay()
     }
 
+    private func pushUndo() {
+        undoImages.append(image)
+        if undoImages.count > 60 { undoImages.removeFirst() }
+        redoImages.removeAll()
+    }
+
+    private func floodFill(at point: CGPoint) {
+        guard bounds.width > 1, bounds.height > 1,
+              let source = renderedImage().cgImage else { return }
+        let width = source.width
+        let height = source.height
+        guard width > 0, height > 0,
+              let data = source.dataProvider?.data,
+              let input = CFDataGetBytePtr(data) else { return }
+
+        let bytesPerPixel = 4
+        let bytesPerRow = source.bytesPerRow
+        let totalBytes = height * bytesPerRow
+        var pixels = [UInt8](repeating: 0, count: totalBytes)
+        for i in 0..<totalBytes { pixels[i] = input[i] }
+
+        let sx = min(width - 1, max(0, Int(point.x / bounds.width * CGFloat(width))))
+        let sy = min(height - 1, max(0, Int(point.y / bounds.height * CGFloat(height))))
+        let start = sy * bytesPerRow + sx * bytesPerPixel
+        let target = (pixels[start], pixels[start + 1], pixels[start + 2], pixels[start + 3])
+
+        let fill = isEraser ? UIColor.white : strokeColor
+        var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
+        fill.getRed(&red, green: &green, blue: &blue, alpha: &alpha)
+        let replacement: (UInt8, UInt8, UInt8, UInt8) = (
+            UInt8(max(0, min(255, Int(red * alpha * 255)))),
+            UInt8(max(0, min(255, Int(green * alpha * 255)))),
+            UInt8(max(0, min(255, Int(blue * alpha * 255)))),
+            UInt8(max(0, min(255, Int(alpha * 255))))
+        )
+        if target.0 == replacement.0 && target.1 == replacement.1 &&
+            target.2 == replacement.2 && target.3 == replacement.3 { return }
+
+        let tolerance = 28
+        func matches(_ offset: Int) -> Bool {
+            abs(Int(pixels[offset]) - Int(target.0)) <= tolerance &&
+            abs(Int(pixels[offset + 1]) - Int(target.1)) <= tolerance &&
+            abs(Int(pixels[offset + 2]) - Int(target.2)) <= tolerance &&
+            abs(Int(pixels[offset + 3]) - Int(target.3)) <= tolerance
+        }
+
+        var queue: [Int] = [sy * width + sx]
+        var cursor = 0
+        var visited = Set<Int>()
+        while cursor < queue.count {
+            let index = queue[cursor]
+            cursor += 1
+            if !visited.insert(index).inserted { continue }
+            let x = index % width
+            let y = index / width
+            let offset = y * bytesPerRow + x * bytesPerPixel
+            guard matches(offset) else { continue }
+            pixels[offset] = replacement.0
+            pixels[offset + 1] = replacement.1
+            pixels[offset + 2] = replacement.2
+            pixels[offset + 3] = replacement.3
+            if x > 0 { queue.append(index - 1) }
+            if x + 1 < width { queue.append(index + 1) }
+            if y > 0 { queue.append(index - width) }
+            if y + 1 < height { queue.append(index + width) }
+        }
+
+        guard let colorSpace = source.colorSpace,
+              let context = CGContext(data: &pixels, width: width, height: height,
+                                      bitsPerComponent: source.bitsPerComponent,
+                                      bytesPerRow: bytesPerRow, space: colorSpace,
+                                      bitmapInfo: source.bitmapInfo.rawValue),
+              let result = context.makeImage() else { return }
+        pushUndo()
+        image = UIImage(cgImage: result, scale: renderedImage().scale, orientation: .up)
+        setNeedsDisplay()
+    }
+
+    private func renderedImage() -> UIImage {
+        let renderer = UIGraphicsImageRenderer(bounds: bounds)
+        return renderer.image { context in
+            UIColor.white.setFill()
+            context.fill(bounds)
+            image?.draw(in: bounds)
+            if let currentPath {
+                (currentStrokeIsEraser ? UIColor.white : currentStrokeColor).setStroke()
+                currentPath.stroke()
+            }
+        }
+    }
+
     func undo() {
-        guard let stroke = strokes.popLast() else { return }
-        undoneStrokes.append(stroke)
+        guard !undoImages.isEmpty else { return }
+        redoImages.append(image)
+        image = undoImages.removeLast()
         setNeedsDisplay()
     }
 
     func redo() {
-        guard let stroke = undoneStrokes.popLast() else { return }
-        strokes.append(stroke)
+        guard !redoImages.isEmpty else { return }
+        undoImages.append(image)
+        image = redoImages.removeLast()
         setNeedsDisplay()
     }
 
     func clear() {
-        strokes.removeAll()
-        undoneStrokes.removeAll()
+        pushUndo()
+        image = nil
         currentPath = nil
         setNeedsDisplay()
     }
