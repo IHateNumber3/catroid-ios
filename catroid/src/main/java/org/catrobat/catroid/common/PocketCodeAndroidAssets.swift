@@ -163,9 +163,9 @@ public enum PocketCodeAndroidAssets {
             let pointWidth = CGFloat(width - 2) / density.scale
             let pointHeight = CGFloat(height - 2) / density.scale
             let left = CGFloat(max(0, (horizontal?.0 ?? 1) - 1)) / density.scale
-            let right = CGFloat(max(0, width - (horizontal?.1 ?? (width - 2)) - 1)) / density.scale
+            let right = CGFloat(max(0, (width - 2) - (horizontal?.1 ?? (width - 2)))) / density.scale
             let top = CGFloat(max(0, (vertical?.0 ?? 1) - 1)) / density.scale
-            let bottom = CGFloat(max(0, height - (vertical?.1 ?? (height - 2)) - 1)) / density.scale
+            let bottom = CGFloat(max(0, (height - 2) - (vertical?.1 ?? (height - 2)))) / density.scale
             let insets = UIEdgeInsets(
                 top: min(top, pointHeight / 2), left: min(left, pointWidth / 2),
                 bottom: min(bottom, pointHeight / 2), right: min(right, pointWidth / 2)
