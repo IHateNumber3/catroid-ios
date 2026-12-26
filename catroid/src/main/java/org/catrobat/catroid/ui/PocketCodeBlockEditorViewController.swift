@@ -226,9 +226,8 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         guard sender.tag >= 0, sender.tag < bricks.count else { return }
         let brick = bricks[sender.tag]
         if let composite = brick as? CompositeBrick,
-           let variableBrick = brick as? UserVariableSelectableBrick,
-           variableBrick.userVariable == nil {
-            chooseVariable(for: variableBrick)
+           let variableBrick = brick as? UserVariableSelectableBrick {
+            presentCompositeOptions(brick, composite: composite, variableBrick: variableBrick)
         } else if let composite = brick as? CompositeBrick {
             openNested(brick, composite: composite)
         } else if let soundBrick = brick as? PlaySoundBrick {
@@ -253,13 +252,10 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
               let parent = getBricks().first(where: { ($0 as? CompositeBrick)?.nestedBricks.contains(where: { $0.brickID == id }) == true }) as? CompositeBrick,
               let child = parent.nestedBricks.first(where: { $0.brickID == id }) else { return }
         if let composite = child as? CompositeBrick,
-           let variableBrick = child as? UserVariableSelectableBrick,
-           variableBrick.userVariable == nil {
-            chooseVariable(for: variableBrick)
+           let variableBrick = child as? UserVariableSelectableBrick {
+            presentCompositeOptions(child, composite: composite, variableBrick: variableBrick)
         } else if let composite = child as? CompositeBrick {
-            let editor = PocketCodeBlockEditorViewController(sprite: sprite, script: script,
-                title: title(for: child), get: { composite.nestedBricks }, set: { composite.nestedBricks = $0 })
-            navigationController?.pushViewController(editor, animated: true)
+            openNested(child, composite: composite)
         } else if let variableBrick = child as? UserVariableSelectableBrick {
             chooseVariable(for: variableBrick)
         } else if let compatibleBrick = child as? AndroidCompatibleBrick, compatibleBrick.requiresVariableSelection {
@@ -273,6 +269,29 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         let editor = PocketCodeBlockEditorViewController(sprite: sprite, script: script,
             title: title(for: brick), get: { composite.nestedBricks }, set: { composite.nestedBricks = $0 })
         navigationController?.pushViewController(editor, animated: true)
+    }
+
+    private func presentCompositeOptions(_ brick: Brick,
+                                         composite: CompositeBrick,
+                                         variableBrick: UserVariableSelectableBrick) {
+        let selected = variableBrick.userVariable?.name ?? "не выбрана"
+        let sheet = UIAlertController(
+            title: title(for: brick),
+            message: "Переменная: \(selected)\nВложенных блоков: \(composite.nestedBricks.count)",
+            preferredStyle: .actionSheet
+        )
+        sheet.addAction(UIAlertAction(title: "Выбрать переменную…", style: .default) { [weak self] _ in
+            self?.chooseVariable(for: variableBrick)
+        })
+        sheet.addAction(UIAlertAction(title: "Открыть вложенные блоки…", style: .default) { [weak self] _ in
+            self?.openNested(brick, composite: composite)
+        })
+        sheet.addAction(UIAlertAction(title: "Отмена", style: .cancel))
+        if let pop = sheet.popoverPresentationController {
+            pop.sourceView = view
+            pop.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.maxY - 24, width: 1, height: 1)
+        }
+        present(sheet, animated: true)
     }
 
     @objc private func addBlock() {
@@ -518,7 +537,13 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
     }
 
     private func detail(for brick: Brick) -> String {
-        if let composite = brick as? CompositeBrick { return "Вложено блоков: \(composite.nestedBricks.count) · нажми, чтобы открыть" }
+        if let composite = brick as? CompositeBrick {
+            if let variableBrick = brick as? UserVariableSelectableBrick {
+                let variableName = variableBrick.userVariable?.name ?? "выбери переменную"
+                return "Переменная: \(variableName) · блоков внутри: \(composite.nestedBricks.count) · нажми для настроек"
+            }
+            return "Вложено блоков: \(composite.nestedBricks.count) · нажми, чтобы открыть"
+        }
         if let variableBrick = brick as? UserVariableSelectableBrick,
            !(brick is AndroidCompatibleBrick) || (brick as? AndroidCompatibleBrick)?.requiresVariableSelection == true {
             return variableBrick.userVariable?.name ?? "Нажми, чтобы выбрать переменную"
