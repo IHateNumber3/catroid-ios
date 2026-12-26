@@ -1153,7 +1153,7 @@ private final class DrawingCanvasView: UIView {
     }
 }
 
-private func presentSoundPicker(from controller: UIViewController, brick: PlaySoundBrick, onChange: @escaping () -> Void) {
+func presentSoundPicker(from controller: UIViewController, brick: PlaySoundBrick, onChange: @escaping () -> Void) {
     guard let sprite = ProjectManager.shared.currentSprite else {
         let alert = UIAlertController(title: "Нет объекта", message: "Открой редактор объекта, чтобы выбрать его звук.", preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: "ОК", style: .default))
