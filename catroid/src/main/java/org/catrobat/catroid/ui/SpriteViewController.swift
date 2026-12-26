@@ -248,20 +248,20 @@ extension SpriteViewController: UITableViewDataSource, UITableViewDelegate {
             let script = sprite.scriptList[indexPath.row]
             c.text = eventName(script)
             c.secondaryText = script.brickList.isEmpty ? "Пустой скрипт · нажми, чтобы добавить блоки" : script.brickList.map(blockName).joined(separator: "  ›  ")
-            c.image = UIImage(systemName: "play.fill")
+            c.image = PocketCodeAndroidAssets.spriteTabIcon(named: "scripts", tint: CatroidMaterial3.primary)
             cell.accessoryType = .disclosureIndicator
         case 1:
             let look = sprite.lookList[indexPath.row]
             c.text = look.name
             c.secondaryText = look.file.lastPathComponent
-            c.image = UIImage(systemName: "photo")
+            c.image = PocketCodeAndroidAssets.spriteTabIcon(named: "looks", tint: CatroidMaterial3.primary)
             if let image = UIImage(contentsOfFile: look.file.path) { c.image = image }
             cell.accessoryType = .none
         default:
             let sound = sprite.soundList[indexPath.row]
             c.text = sound.name
             c.secondaryText = sound.file.lastPathComponent
-            c.image = UIImage(systemName: "waveform")
+            c.image = PocketCodeAndroidAssets.spriteTabIcon(named: "sounds", tint: CatroidMaterial3.primary)
             cell.accessoryType = .none
         }
         cell.contentConfiguration = c
