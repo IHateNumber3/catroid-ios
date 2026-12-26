@@ -14,6 +14,9 @@ public final class SceneEditorViewController: UIViewController {
     public override func viewDidLoad() {
         super.viewDidLoad()
         title = scene.name
+        // Keep the selected scene in sync even when this screen is opened from
+        // a restoration/deep-link path rather than ProjectViewController.
+        ProjectManager.shared.currentlyEditedScene = scene
         view.backgroundColor = .systemGroupedBackground
         navigationItem.rightBarButtonItem = UIBarButtonItem(barButtonSystemItem: .add, target: self, action: #selector(addSpriteTapped))
 
@@ -108,8 +111,19 @@ public final class SceneEditorViewController: UIViewController {
     }
 
     private func open(_ sprite: Sprite) {
+        ProjectManager.shared.currentlyEditedScene = scene
         ProjectManager.shared.currentSprite = sprite
-        navigationController?.pushViewController(SpriteViewController(sprite: sprite), animated: true)
+        let editor = SpriteViewController(sprite: sprite)
+        if let navigationController {
+            navigationController.pushViewController(editor, animated: true)
+        } else {
+            // A scene can also be presented outside the project navigation stack.
+            // In that case a push silently does nothing; provide a working editor
+            // navigation stack instead of leaving object rows apparently inert.
+            let navigation = UINavigationController(rootViewController: editor)
+            navigation.modalPresentationStyle = .fullScreen
+            present(navigation, animated: true)
+        }
     }
 }
 
