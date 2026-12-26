@@ -23,3 +23,9 @@ public enum Drum: Int, CaseIterable {
         return Drum(rawValue: min(max(program, 0), 15)) ?? .bassDrum
     }
 }
+
+/// Value wrapper matching the Android PickableDrum spinner model.
+public struct PickableDrum {
+    public let value: Int
+    public init(_ value: Int) { self.value = min(max(value, 0), 15) }
+}
