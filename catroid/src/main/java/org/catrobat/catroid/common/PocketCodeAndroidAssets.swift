@@ -248,14 +248,14 @@ public enum PocketCodeAndroidAssets {
                                    controlPoint1: CGPoint(x: 16.89, y: 6.15),
                                    controlPoint2: CGPoint(x: 19, y: 8.83))
                 outerWave.addCurve(to: CGPoint(x: 14, y: 18.71),
-                                   controlPoint1: CGPoint(x: 19, y: 15.54),
-                                   controlPoint2: CGPoint(x: 16.89, y: 18.25))
+                                   controlPoint1: CGPoint(x: 19, y: 15.17),
+                                   controlPoint2: CGPoint(x: 16.89, y: 17.85))
                 outerWave.addLine(to: CGPoint(x: 14, y: 20.77))
                 outerWave.addCurve(to: CGPoint(x: 21, y: 12),
                                    controlPoint1: CGPoint(x: 18.01, y: 19.86),
                                    controlPoint2: CGPoint(x: 21, y: 16.28))
                 outerWave.addCurve(to: CGPoint(x: 14, y: 3.23),
-                                   controlPoint1: CGPoint(x: 21, y: 7.86),
+                                   controlPoint1: CGPoint(x: 21, y: 7.72),
                                    controlPoint2: CGPoint(x: 18.01, y: 4.14))
                 outerWave.close()
                 outerWave.fill()
