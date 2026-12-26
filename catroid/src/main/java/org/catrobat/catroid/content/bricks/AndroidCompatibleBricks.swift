@@ -183,27 +183,38 @@ open class AndroidCompatibleBrick: UserVariableBrickWithFormula {
         case "ArduinoSendPWMValueBrick":
             sequence.addAction(factory.createSendPWMArduinoValueAction(sprite, sequence, formula(.arduinoAnalogPinNumber), formula(.arduinoAnalogPinValue)))
         case "LegoEv3MotorMoveBrick":
-            sequence.addAction(factory.createLegoEv3SingleMotorMoveAction(sprite, sequence, .MOTOR_A, formula(.legoEv3Speed)))
+            let motor = LegoEv3MotorMoveBrick.Motor(rawValue: archivedText("motor")) ?? .MOTOR_A
+            sequence.addAction(factory.createLegoEv3SingleMotorMoveAction(sprite, sequence, motor, formula(.legoEv3Speed)))
         case "LegoEv3MotorStopBrick":
-            sequence.addAction(factory.createLegoEv3MotorStopAction(.MOTOR_A))
+            let motor = LegoEv3MotorStopBrick.Motor(rawValue: archivedText("motor")) ?? .MOTOR_A
+            sequence.addAction(factory.createLegoEv3MotorStopAction(motor))
         case "LegoEv3SetLedBrick":
-            sequence.addAction(factory.createLegoEv3SetLedAction(.GREEN))
+            let status = LegoEv3SetLedBrick.LedStatus(rawValue: archivedText("ledStatus")) ?? .GREEN
+            sequence.addAction(factory.createLegoEv3SetLedAction(status))
         case "LegoNxtMotorMoveBrick":
-            sequence.addAction(factory.createLegoNxtMotorMoveAction(sprite, sequence, .MOTOR_A, formula(.legoNxtSpeed)))
+            let motor = LegoNxtMotorMoveBrick.Motor(rawValue: archivedText("motor")) ?? .MOTOR_A
+            sequence.addAction(factory.createLegoNxtMotorMoveAction(sprite, sequence, motor, formula(.legoNxtSpeed)))
         case "LegoNxtMotorStopBrick":
-            sequence.addAction(factory.createLegoNxtMotorStopAction(.MOTOR_A))
+            let motor = LegoNxtMotorStopBrick.Motor(rawValue: archivedText("motor")) ?? .MOTOR_A
+            sequence.addAction(factory.createLegoNxtMotorStopAction(motor))
         case "LegoNxtMotorTurnAngleBrick":
-            sequence.addAction(factory.createLegoNxtMotorTurnAngleAction(sprite, sequence, .MOTOR_A, formula(.legoNxtDegrees)))
+            let motor = LegoNxtMotorTurnAngleBrick.Motor(rawValue: archivedText("motor")) ?? .MOTOR_A
+            sequence.addAction(factory.createLegoNxtMotorTurnAngleAction(sprite, sequence, motor, formula(.legoNxtDegrees)))
         case "PhiroMotorMoveForwardBrick":
-            sequence.addAction(factory.createPhiroMotorMoveForwardActionAction(sprite, sequence, .MOTOR_BOTH, formula(.phiroSpeed)))
+            let motor = PhiroMotorMoveForwardBrick.Motor(rawValue: archivedText("motor")) ?? .MOTOR_BOTH
+            sequence.addAction(factory.createPhiroMotorMoveForwardActionAction(sprite, sequence, motor, formula(.phiroSpeed)))
         case "PhiroMotorMoveBackwardBrick":
-            sequence.addAction(factory.createPhiroMotorMoveBackwardActionAction(sprite, sequence, .MOTOR_BOTH, formula(.phiroSpeed)))
+            let motor = PhiroMotorMoveBackwardBrick.Motor(rawValue: archivedText("motor")) ?? .MOTOR_BOTH
+            sequence.addAction(factory.createPhiroMotorMoveBackwardActionAction(sprite, sequence, motor, formula(.phiroSpeed)))
         case "PhiroMotorStopBrick":
-            sequence.addAction(factory.createPhiroMotorStopActionAction(.MOTOR_BOTH))
+            let motor = PhiroMotorStopBrick.Motor(rawValue: archivedText("motor")) ?? .MOTOR_BOTH
+            sequence.addAction(factory.createPhiroMotorStopActionAction(motor))
         case "PhiroPlayToneBrick":
-            sequence.addAction(factory.createPhiroPlayToneActionAction(sprite, sequence, .TONE_1, formula(.phiroDurationInSeconds)))
+            let tone = PhiroPlayToneBrick.Tone(rawValue: archivedText("tone")) ?? .TONE_1
+            sequence.addAction(factory.createPhiroPlayToneActionAction(sprite, sequence, tone, formula(.phiroDurationInSeconds)))
         case "PhiroRGBLightBrick":
-            sequence.addAction(factory.createPhiroRgbLedEyeActionAction(sprite, sequence, .BOTH, formula(.phiroLightRed), formula(.phiroLightGreen), formula(.phiroLightBlue)))
+            let eye = PhiroRGBLightBrick.Eye(rawValue: archivedText("eye")) ?? .BOTH
+            sequence.addAction(factory.createPhiroRgbLedEyeActionAction(sprite, sequence, eye, formula(.phiroLightRed), formula(.phiroLightGreen), formula(.phiroLightBlue)))
         case "CopyLookBrick":
             sequence.addAction(factory.createCopyLookAction(sprite, sequence, formula(.lookCopy), SetNextLookAction()))
         case "EditLookBrick":
