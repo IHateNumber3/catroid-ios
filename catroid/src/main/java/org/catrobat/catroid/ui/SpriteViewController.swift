@@ -594,7 +594,8 @@ private final class NestedBrickStackViewController: UIViewController, UITableVie
     }
 
     func tableView(_ tableView: UITableView, accessoryButtonTappedForRowWith indexPath: IndexPath) {
-        guard let brick = getBricks()[safe: indexPath.row] as? FormulaBrick else { return }
+        let bricks = getBricks()
+        guard indexPath.row < bricks.count, let brick = bricks[indexPath.row] as? FormulaBrick else { return }
         editFormula(brick)
     }
 
