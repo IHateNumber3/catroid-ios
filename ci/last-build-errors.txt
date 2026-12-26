@@ -1,6 +1,5 @@
-BUILD ERRORS: 1 unique
+BUILD ERRORS: 0 unique
 
 == Missing symbols (count) ==
 
 == First errors ==
-catroid/src/main/java/org/catrobat/catroid/ui/ProjectViewController.swift:40:86: error: reference to property 'project' in closure requires explicit use of 'self' to make capture semantics explicit
