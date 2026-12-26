@@ -66,7 +66,7 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
             tableView.topAnchor.constraint(equalTo: categoryScroll.bottomAnchor, constant: 8),
             tableView.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 8),
             tableView.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -8),
-            tableView.bottomAnchor.constraint(equalTo: categoryScroll.bottomAnchor)
+            tableView.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -8)
         ])
         if let sheet = sheetPresentationController {
             sheet.detents = [.medium(), .large()]
