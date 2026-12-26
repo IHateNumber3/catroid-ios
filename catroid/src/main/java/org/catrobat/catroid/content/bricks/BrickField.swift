@@ -127,6 +127,11 @@ public enum BrickField: String {
     case assertEqualsExpected = "ASSERT_EQUALS_EXPECTED"
     case assertEqualsActual = "ASSERT_EQUALS_ACTUAL"
     case assertLoopActual = "ASSERT_LOOP_ACTUAL"
+    case arcRadius = "ARC_RADIUS"
+    case goThroughX1 = "GO_THROUGH_X1"
+    case goThroughY1 = "GO_THROUGH_Y1"
+    case goThroughX2 = "GO_THROUGH_X2"
+    case goThroughY2 = "GO_THROUGH_Y2"
 
     private static let expectsStringValue: Set<BrickField> = [
         .variable,
