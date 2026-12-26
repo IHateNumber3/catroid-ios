@@ -1,17 +1,17 @@
 import Foundation
 
 open class SetPhysicsObjectTypeAction: TemporalAction {
-    var physicsObject: PhysicsObject!
+    private weak var physicsLook: PhysicsLook?
     var type: PhysicsObject.PhysicsType = .none
 
     public required init() { super.init() }
 
     open override func update(_ percent: Float) {
-        physicsObject.setType(type)
+        physicsLook?.setPhysicsObjectType(type)
     }
 
-    public func setPhysicsObject(_ physicsObject: PhysicsObject) {
-        self.physicsObject = physicsObject
+    public func setPhysicsLook(_ physicsLook: PhysicsLook) {
+        self.physicsLook = physicsLook
     }
 
     public func setType(_ type: PhysicsObject.PhysicsType) {
