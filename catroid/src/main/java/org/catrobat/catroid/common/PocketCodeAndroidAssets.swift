@@ -43,7 +43,7 @@ public enum PocketCodeAndroidAssets {
             )
             cg.setFillColor(color.cgColor)
             cg.fill(CGRect(x: 0, y: 2, width: 348, height: 87))
-            cg.setFillColor(UIColor.white.withAlphaComponent(0.4).cgColor)
+            cg.setFillColor(UIColor(red: 1, green: 1, blue: 1, alpha: 0.4).cgColor)
             cg.fill(CGRect(x: 0, y: 2, width: 348, height: 1))
             cg.setFillColor(UIColor(red: 56.0/255.0, green: 56.0/255.0, blue: 56.0/255.0, alpha: 0.75).cgColor)
             cg.fill(CGRect(x: 0, y: 1, width: 348, height: 1))
