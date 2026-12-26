@@ -27,6 +27,7 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
         CatroidMaterial3.apply(to: self, title: "Добавить блок")
         view.backgroundColor = CatroidMaterial3.background
         navigationItem.leftBarButtonItem = UIBarButtonItem(title: "Отмена", style: .plain, target: self, action: #selector(cancel))
+        navigationItem.rightBarButtonItem = UIBarButtonItem(barButtonSystemItem: .search, target: self, action: #selector(startGlobalSearch))
         searchBar.delegate = self
         searchBar.isHidden = true
         tableView.isHidden = true
@@ -105,12 +106,28 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
 
     private func selectCategory(_ category: String) {
         selectedCategory = category
+        query = ""
+        searchBar.text = ""
         navigationItem.title = category
         navigationItem.leftBarButtonItem = UIBarButtonItem(title: "Категории", style: .plain, target: self, action: #selector(showCategories))
         categoryScroll.isHidden = true
         searchBar.isHidden = false
         tableView.isHidden = false
         rebuildItems()
+    }
+
+    /// Android exposes block search as a separate screen from the category list.
+    @objc private func startGlobalSearch() {
+        selectedCategory = ""
+        query = ""
+        searchBar.text = ""
+        navigationItem.title = "Поиск блоков"
+        navigationItem.leftBarButtonItem = UIBarButtonItem(title: "Категории", style: .plain, target: self, action: #selector(showCategories))
+        categoryScroll.isHidden = true
+        searchBar.isHidden = false
+        tableView.isHidden = false
+        rebuildItems()
+        searchBar.becomeFirstResponder()
     }
 
     @objc private func showCategories() {
@@ -122,13 +139,18 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
         categoryScroll.isHidden = false
         navigationItem.title = "Добавить блок"
         navigationItem.leftBarButtonItem = UIBarButtonItem(title: "Отмена", style: .plain, target: self, action: #selector(cancel))
+        navigationItem.rightBarButtonItem = UIBarButtonItem(barButtonSystemItem: .search, target: self, action: #selector(startGlobalSearch))
     }
 
     private func rebuildItems() {
         let normalized = query.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
         visibleItems.removeAll(keepingCapacity: true)
+        if selectedCategory.isEmpty && normalized.isEmpty {
+            tableView.reloadData()
+            return
+        }
         for (group, items) in CatrobatBlockPalette.groups {
-            guard selectedCategory == group else { continue }
+            guard selectedCategory.isEmpty || selectedCategory == group else { continue }
             for (title, factory) in items {
                 let haystack = (group + " " + title).folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
                 guard normalized.isEmpty || haystack.contains(normalized) else { continue }
@@ -151,7 +173,7 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
         let item = visibleItems[indexPath.row]
         var content = cell.defaultContentConfiguration()
         content.text = item.title
-        content.secondaryText = nil
+        content.secondaryText = selectedCategory.isEmpty ? item.category : nil
         content.textProperties.color = .white
         content.textProperties.font = .systemFont(ofSize: 15, weight: .medium)
         content.image = nil
