@@ -756,7 +756,7 @@ enum CatrobatBlockPalette {
         ]),
         ("Данные и пользовательские блоки", [
             ("Проверить равенство", { AssertEqualsBrick() }),
-            ("Выбрать список", { ListSelectorBrick() }),
+            ("Выбрать список", { ParameterizedBrick() }),
             ("Отчёт", { ReportBrick() }),
             ("Установить текст", { SetTextBrick() }),
             ("Нота", { NoteBrick() }),
