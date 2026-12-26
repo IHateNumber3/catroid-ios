@@ -506,11 +506,9 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
 
     private func detail(for brick: Brick) -> String {
         if let composite = brick as? CompositeBrick { return "Вложено блоков: \(composite.nestedBricks.count) · нажми, чтобы открыть" }
-        if let variableBrick = brick as? UserVariableBrickWithFormula {
+        if let variableBrick = brick as? UserVariableSelectableBrick,
+           !(brick is AndroidCompatibleBrick) || (brick as? AndroidCompatibleBrick)?.requiresVariableSelection == true {
             return variableBrick.userVariable?.name ?? "Нажми, чтобы выбрать переменную"
-        }
-        if let compatible = brick as? AndroidCompatibleBrick, compatible.requiresVariableSelection {
-            return compatible.selectedUserVariable?.name ?? "Нажми, чтобы выбрать переменную"
         }
         if let soundBrick = brick as? PlaySoundBrick {
             return soundBrick.sound?.name ?? "Нажми, чтобы выбрать звук"
