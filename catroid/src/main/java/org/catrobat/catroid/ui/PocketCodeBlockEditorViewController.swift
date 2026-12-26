@@ -521,7 +521,7 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         }
 
         if let formulaBrick = brick as? FormulaBrick {
-            let fields = formulaBrick.formulaMap.keys.sorted { String(describing: $0) < String(describing: $1) }
+            let fields = formulaFields(for: formulaBrick)
             for (index, field) in fields.enumerated() {
                 rows.append(AndroidBrickSettingRow(
                     title: formulaFieldTitle(field, index: index),
@@ -701,7 +701,7 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
     }
 
     private func editFormulaFields(_ brick: FormulaBrick) {
-        let fields = brick.formulaMap.keys.sorted { String(describing: $0) < String(describing: $1) }
+        let fields = formulaFields(for: brick)
         guard !fields.isEmpty else { return }
         guard fields.count > 1 else {
             editFormula(brick, field: fields[0])
@@ -857,8 +857,25 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         return String(describing: Swift.type(of: brick)).replacingOccurrences(of: "Brick", with: "")
     }
 
+    private func formulaFields(for brick: FormulaBrick) -> [AnyHashable] {
+        var ordered: [AnyHashable] = []
+        if let compatible = brick as? AndroidCompatibleBrick {
+            for field in AndroidCompatibleBrickMetadata.fields(for: compatible.androidTypeName) {
+                let key = AnyHashable(field)
+                if brick.formulaMap.containsKey(key), !ordered.contains(key) {
+                    ordered.append(key)
+                }
+            }
+        }
+        let remaining = brick.formulaMap.keys
+            .filter { !ordered.contains($0) }
+            .sorted { String(describing: $0) < String(describing: $1) }
+        ordered.append(contentsOf: remaining)
+        return ordered
+    }
+
     private func formulaSummary(_ brick: FormulaBrick) -> String {
-        let fields = brick.formulaMap.keys
+        let fields = formulaFields(for: brick)
         let values = fields.enumerated().map { index, field -> String in
             let value = brick.getFormulaWithBrickField(field).root?.getValue() ?? "0"
             if fields.count == 1 { return value }
