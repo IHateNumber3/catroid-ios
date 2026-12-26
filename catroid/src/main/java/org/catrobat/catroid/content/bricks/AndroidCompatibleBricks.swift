@@ -282,9 +282,6 @@ public final class ArduinoSendPWMValueBrick: AndroidCompatibleBrick {
     public required init() { super.init(androidTypeName: "ArduinoSendPWMValueBrick") }
 }
 
-public final class ArcBrick: AndroidCompatibleBrick {
-    public required init() { super.init(androidTypeName: "ArcBrick") }
-}
 
 public final class AskBrick: AndroidCompatibleBrick {
     public required init() { super.init(androidTypeName: "AskBrick") }
