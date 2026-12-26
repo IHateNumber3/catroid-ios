@@ -760,6 +760,109 @@ enum CatrobatBlockPalette {
             ("Нота", { NoteBrick() }),
             ("Пользовательский блок", { UserDefinedBrick() }),
             ("Получатель пользовательского блока", { UserDefinedReceiverBrick() })
+        ]),
+        ("Камера и сенсоры", [
+            ("Камера", { CameraBrick() }),
+            ("Выбрать камеру", { ChooseCameraBrick() }),
+            ("Вспышка", { FlashBrick() }),
+            ("Точка фокусировки камеры", { SetCameraFocusPointBrick() }),
+            ("Начать распознавание речи", { StartListeningBrick() }),
+            ("Язык распознавания", { SetListeningLanguageBrick() }),
+            ("Записать NFC-тег", { SetNfcTagBrick() })
+        ]),
+        ("Внешний вид и сцены", [
+            ("Загрузить фон", { BackgroundRequestBrick() }),
+            ("Установить фон", { SetBackgroundBrick() }),
+            ("Установить фон и ждать", { SetBackgroundAndWaitBrick() }),
+            ("Установить фон по номеру", { SetBackgroundByIndexBrick() }),
+            ("Установить фон по номеру и ждать", { SetBackgroundByIndexAndWaitBrick() }),
+            ("Установить образ", { SetLookBrick() }),
+            ("Следующий образ", { NextLookBrick() }),
+            ("Предыдущий образ", { PreviousLookBrick() }),
+            ("Запросить образ", { LookRequestBrick() }),
+            ("Копировать образ", { CopyLookBrick() }),
+            ("Изменить образ", { EditLookBrick() }),
+            ("Удалить образ", { DeleteLookBrick() }),
+            ("Нарисовать новый образ", { PaintNewLookBrick() }),
+            ("Создать клон", { CloneBrick() }),
+            ("Перейти к объекту", { GoToBrick() }),
+            ("Пройти сквозь", { GoThroughBrick() }),
+            ("Указать на объект", { PointToBrick() }),
+            ("Запустить сцену", { SceneStartBrick() }),
+            ("Переключить сцену", { SceneTransitionBrick() })
+        ]),
+        ("Движение и физика", [
+            ("Дуга", { ArcBrick() }),
+            ("Установить гравитацию", { SetGravityBrick() }),
+            ("Установить скорость", { SetVelocityBrick() }),
+            ("Нажать в точке", { TapAtBrick() }),
+            ("Нажимать заданное время", { TapForBrick() }),
+            ("Коснуться и провести", { TouchAndSlideBrick() }),
+            ("Цикл по диапазону", { ForVariableFromToBrick() }),
+            ("Цикл по элементам списка", { ForItemInUserListBrick() })
+        ]),
+        ("Текст и речь", [
+            ("Спросить", { AskBrick() }),
+            ("Спросить голосом", { AskSpeechBrick() }),
+            ("Показать речевое облако", { SayBubbleBrick() }),
+            ("Показать облако на время", { SayForBubbleBrick() }),
+            ("Показать текст", { ShowTextBrick() }),
+            ("Текст: цвет, размер и выравнивание", { ShowTextColorSizeAlignmentBrick() }),
+            ("Скрыть текст", { HideTextBrick() })
+        ]),
+        ("Звук и музыка", [
+            ("Играть ударные", { PlayDrumForBeatsBrick() }),
+            ("Играть ноту", { PlayNoteForBeatsBrick() }),
+            ("Воспроизвести звук и ждать", { PlaySoundAndWaitBrick() }),
+            ("Воспроизвести звук с задержкой", { PlaySoundAtBrick() }),
+            ("Остановить звук", { StopSoundBrick() }),
+            ("Выбрать инструмент", { SetInstrumentBrick() })
+        ]),
+        ("Данные и файлы", [
+            ("Проверить списки", { AssertUserListsBrick() }),
+            ("Импортировать CSV в список", { StoreCSVIntoUserListBrick() }),
+            ("Прочитать переменную из файла", { ReadVariableFromFileBrick() }),
+            ("Записать переменную в файл", { WriteVariableToFileBrick() }),
+            ("Веб-запрос", { WebRequestBrick() }),
+            ("Открыть ссылку", { OpenUrlBrick() }),
+            ("Параметризованный блок", { ParameterizedBrick() }),
+            ("Конец параметризованного блока", { ParameterizedEndBrick() })
+        ]),
+        ("Эффекты и частицы", [
+            ("Затухание частиц", { FadeParticleEffectBrick() }),
+            ("Аддитивность частиц", { ParticleEffectAdditivityBrick() }),
+            ("Цвет частиц", { SetParticleColorBrick() })
+        ]),
+        ("Роботы, плоттеры и вышивка", [
+            ("Arduino: PWM", { ArduinoSendPWMValueBrick() }),
+            ("LEGO EV3: движение мотора", { LegoEv3MotorMoveBrick() }),
+            ("LEGO EV3: остановить мотор", { LegoEv3MotorStopBrick() }),
+            ("LEGO EV3: светодиод", { LegoEv3SetLedBrick() }),
+            ("LEGO NXT: движение мотора", { LegoNxtMotorMoveBrick() }),
+            ("LEGO NXT: остановить мотор", { LegoNxtMotorStopBrick() }),
+            ("LEGO NXT: повернуть мотор", { LegoNxtMotorTurnAngleBrick() }),
+            ("Phiro: назад", { PhiroMotorMoveBackwardBrick() }),
+            ("Phiro: вперёд", { PhiroMotorMoveForwardBrick() }),
+            ("Phiro: остановить мотор", { PhiroMotorStopBrick() }),
+            ("Phiro: звук", { PhiroPlayToneBrick() }),
+            ("Phiro: RGB-подсветка", { PhiroRGBLightBrick() }),
+            ("Начать резку", { StartCutBrick() }),
+            ("Остановить резку", { StopCutBrick() }),
+            ("Начать гравировку", { StartEngraveBrick() }),
+            ("Остановить гравировку", { StopEngraveBrick() }),
+            ("Начать построение", { StartPlotBrick() }),
+            ("Остановить построение", { StopPlotBrick() }),
+            ("Сохранить построение", { SavePlotBrick() }),
+            ("Поделиться построением", { SharePlotBrick() }),
+            ("Сохранить лазерный проект", { SaveLaserBrick() }),
+            ("Поделиться лазерным проектом", { ShareLaserBrick() }),
+            ("Сохранить вышивку", { WriteEmbroideryToFileBrick() }),
+            ("Цвет пера", { SetPenColorBrick() }),
+            ("Цвет нити", { SetThreadColorBrick() }),
+            ("Скрыть текст", { HideTextBrick() })
+        ]),
+        ("Управление скриптами", [
+            ("Остановить скрипт", { StopScriptBrick() })
         ])
     ]
 }
