@@ -844,56 +844,152 @@ private final class NestedBrickStackViewController: UIViewController, UITableVie
 private final class SpriteDrawingViewController: UIViewController {
     private let onSave: (UIImage) -> Void
     private let canvas = DrawingCanvasView()
-    init(onSave: @escaping (UIImage) -> Void) { self.onSave = onSave; super.init(nibName: nil, bundle: nil); title = "Рисовалка" }
+    private let sizeSlider = UISlider()
+    private let sizeLabel = UILabel()
+    private let controls = UIStackView()
+
+    init(onSave: @escaping (UIImage) -> Void) {
+        self.onSave = onSave
+        super.init(nibName: nil, bundle: nil)
+        title = "Рисовалка"
+    }
     required init?(coder: NSCoder) { return nil }
+
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = .systemBackground
+        view.backgroundColor = UIColor(red: 0.13, green: 0.15, blue: 0.19, alpha: 1)
         canvas.translatesAutoresizingMaskIntoConstraints = false
         canvas.backgroundColor = .white
         canvas.layer.cornerRadius = 12
         canvas.clipsToBounds = true
+        canvas.isMultipleTouchEnabled = false
         view.addSubview(canvas)
-        let colors: [(String, UIColor)] = [("Чёрный", .black), ("Красный", .systemRed), ("Синий", .systemBlue), ("Зелёный", .systemGreen), ("Жёлтый", .systemYellow)]
-        let actions = colors.map { item in UIAction(title: item.0) { [weak self] _ in self?.canvas.strokeColor = item.1 } }
-        let menu = UIMenu(title: "Цвет", children: actions)
-        navigationItem.rightBarButtonItems = [
-            UIBarButtonItem(title: "Сохранить", style: .done, target: self, action: #selector(saveDrawing)),
-            UIBarButtonItem(title: "Цвет", image: nil, primaryAction: nil, menu: menu),
-            UIBarButtonItem(title: "Отменить", style: .plain, target: self, action: #selector(undoStroke)),
-            UIBarButtonItem(title: "Очистить", style: .plain, target: self, action: #selector(clearCanvas))
+
+        let colors: [(String, UIColor)] = [
+            ("Чёрный", .black), ("Белый", .white), ("Красный", .systemRed),
+            ("Оранжевый", .systemOrange), ("Жёлтый", .systemYellow),
+            ("Зелёный", .systemGreen), ("Голубой", .systemTeal),
+            ("Синий", .systemBlue), ("Фиолетовый", .systemPurple),
+            ("Розовый", .systemPink), ("Коричневый", .brown)
         ]
+        let colorMenu = UIMenu(title: "Цвет кисти", children: colors.map { item in
+            UIAction(title: item.0, image: UIImage(systemName: "circle.fill")) { [weak self] _ in
+                self?.canvas.strokeColor = item.1
+                self?.canvas.isEraser = false
+            }
+        })
+
+        let colorButton = makeButton("Цвет", action: nil)
+        colorButton.menu = colorMenu
+        colorButton.showsMenuAsPrimaryAction = true
+        let eraserButton = makeButton("Ластик") { [weak self] in self?.canvas.isEraser = true }
+        let undoButton = makeButton("Отменить") { [weak self] in self?.canvas.undo() }
+        let redoButton = makeButton("Вернуть") { [weak self] in self?.canvas.redo() }
+        let clearButton = makeButton("Очистить") { [weak self] in self?.confirmClear() }
+
+        controls.axis = .horizontal
+        controls.alignment = .center
+        controls.distribution = .fillEqually
+        controls.spacing = 6
+        controls.translatesAutoresizingMaskIntoConstraints = false
+        [colorButton, eraserButton, undoButton, redoButton, clearButton].forEach { controls.addArrangedSubview($0) }
+        view.addSubview(controls)
+
+        sizeSlider.minimumValue = 1
+        sizeSlider.maximumValue = 40
+        sizeSlider.value = 7
+        sizeSlider.addTarget(self, action: #selector(sizeChanged), for: .valueChanged)
+        sizeSlider.translatesAutoresizingMaskIntoConstraints = false
+        sizeLabel.text = "Кисть: 7"
+        sizeLabel.textColor = .white
+        sizeLabel.font = .systemFont(ofSize: 13, weight: .semibold)
+        sizeLabel.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(sizeSlider)
+        view.addSubview(sizeLabel)
+
+        navigationItem.rightBarButtonItem = UIBarButtonItem(title: "Сохранить", style: .done,
+                                                            target: self, action: #selector(saveDrawing))
         NSLayoutConstraint.activate([
-            canvas.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 12),
-            canvas.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 12),
-            canvas.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -12),
-            canvas.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -12)
+            controls.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 8),
+            controls.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 8),
+            controls.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -8),
+            controls.heightAnchor.constraint(equalToConstant: 42),
+            sizeLabel.topAnchor.constraint(equalTo: controls.bottomAnchor, constant: 10),
+            sizeLabel.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 14),
+            sizeLabel.widthAnchor.constraint(equalToConstant: 78),
+            sizeSlider.centerYAnchor.constraint(equalTo: sizeLabel.centerYAnchor),
+            sizeSlider.leadingAnchor.constraint(equalTo: sizeLabel.trailingAnchor, constant: 8),
+            sizeSlider.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -14),
+            canvas.topAnchor.constraint(equalTo: sizeSlider.bottomAnchor, constant: 12),
+            canvas.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 10),
+            canvas.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -10),
+            canvas.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -10)
         ])
     }
-    @objc private func clearCanvas() { canvas.clear() }
-    @objc private func undoStroke() { canvas.undo() }
+
+    private func makeButton(_ title: String, action: (() -> Void)?) -> UIButton {
+        let button = UIButton(type: .system)
+        button.setTitle(title, for: .normal)
+        button.setTitleColor(.white, for: .normal)
+        button.titleLabel?.font = .systemFont(ofSize: 12, weight: .semibold)
+        button.backgroundColor = UIColor.white.withAlphaComponent(0.13)
+        button.layer.cornerRadius = 9
+        if let action { button.addAction(UIAction { _ in action() }, for: .touchUpInside) }
+        return button
+    }
+
+    @objc private func sizeChanged() {
+        canvas.lineWidth = CGFloat(sizeSlider.value)
+        sizeLabel.text = "Кисть: \(Int(sizeSlider.value))"
+    }
+
+    private func confirmClear() {
+        let alert = UIAlertController(title: "Очистить холст?", message: "Все штрихи будут удалены.", preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "Отмена", style: .cancel))
+        alert.addAction(UIAlertAction(title: "Очистить", style: .destructive) { [weak self] _ in self?.canvas.clear() })
+        present(alert, animated: true)
+    }
+
     @objc private func saveDrawing() {
+        guard canvas.bounds.width > 1, canvas.bounds.height > 1 else { return }
         let renderer = UIGraphicsImageRenderer(bounds: canvas.bounds)
         let image = renderer.image { context in
-            UIColor.white.setFill()
-            context.fill(canvas.bounds)
             canvas.layer.render(in: context.cgContext)
         }
         onSave(image)
         navigationController?.popViewController(animated: true)
     }
 }
+
 private final class DrawingCanvasView: UIView {
+    private struct Stroke {
+        let path: UIBezierPath
+        let color: UIColor
+        let isEraser: Bool
+    }
+
     var strokeColor: UIColor = .black
     var lineWidth: CGFloat = 7
-    private var paths: [(UIBezierPath, UIColor)] = []
+    var isEraser = false
+    private var strokes: [Stroke] = []
+    private var undoneStrokes: [Stroke] = []
     private var currentPath: UIBezierPath?
+    private var currentStrokeColor: UIColor = .black
+    private var currentStrokeIsEraser = false
+
     override func draw(_ rect: CGRect) {
         UIColor.white.setFill()
         UIRectFill(rect)
-        for (path, color) in paths { color.setStroke(); path.stroke() }
-        if let currentPath { strokeColor.setStroke(); currentPath.stroke() }
+        for stroke in strokes {
+            (stroke.isEraser ? UIColor.white : stroke.color).setStroke()
+            stroke.path.stroke()
+        }
+        if let currentPath {
+            (currentStrokeIsEraser ? UIColor.white : currentStrokeColor).setStroke()
+            currentPath.stroke()
+        }
     }
+
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
         guard let point = touches.first?.location(in: self) else { return }
         let path = UIBezierPath()
@@ -902,20 +998,53 @@ private final class DrawingCanvasView: UIView {
         path.lineJoinStyle = .round
         path.move(to: point)
         currentPath = path
+        currentStrokeColor = strokeColor
+        currentStrokeIsEraser = isEraser
         setNeedsDisplay()
     }
+
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
-        guard let point = touches.first?.location(in: self) else { return }
-        currentPath?.addLine(to: point)
+        guard let touch = touches.first, let path = currentPath else { return }
+        let points = event?.coalescedTouches(for: touch) ?? [touch]
+        for sample in points { path.addLine(to: sample.location(in: self)) }
         setNeedsDisplay()
     }
+
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
-        if let currentPath { paths.append((currentPath, strokeColor)) }
+        finishStroke()
+    }
+
+    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
+        finishStroke()
+    }
+
+    private func finishStroke() {
+        if let path = currentPath {
+            strokes.append(Stroke(path: path, color: currentStrokeColor, isEraser: currentStrokeIsEraser))
+            undoneStrokes.removeAll()
+        }
         currentPath = nil
         setNeedsDisplay()
     }
-    func undo() { if !paths.isEmpty { paths.removeLast(); setNeedsDisplay() } }
-    func clear() { paths.removeAll(); currentPath = nil; setNeedsDisplay() }
+
+    func undo() {
+        guard let stroke = strokes.popLast() else { return }
+        undoneStrokes.append(stroke)
+        setNeedsDisplay()
+    }
+
+    func redo() {
+        guard let stroke = undoneStrokes.popLast() else { return }
+        strokes.append(stroke)
+        setNeedsDisplay()
+    }
+
+    func clear() {
+        strokes.removeAll()
+        undoneStrokes.removeAll()
+        currentPath = nil
+        setNeedsDisplay()
+    }
 }
 
 private func presentSoundPicker(from controller: UIViewController, brick: PlaySoundBrick, onChange: @escaping () -> Void) {
