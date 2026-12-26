@@ -253,6 +253,10 @@ public final class ScriptEditorViewController: UIViewController {
         if brick is SetYBrick { return "Установить Y в …" }
         if brick is ChangeXByNBrick { return "Изменить X на …" }
         if brick is ChangeYByNBrick { return "Изменить Y на …" }
+        if brick is RepeatBrick { return "Повторить … раз" }
+        if brick is RepeatUntilBrick { return "Повторять до условия" }
+        if brick is IfLogicBeginBrick { return "Если / иначе" }
+        if brick is IfThenLogicBeginBrick { return "Если условие" }
         if brick is ShowBrick { return "Показать" }
         if brick is HideBrick { return "Скрыть" }
         if brick is ForeverBrick { return "Всегда" }
@@ -264,7 +268,12 @@ public final class ScriptEditorViewController: UIViewController {
             brick is SetXBrick || brick is SetYBrick || brick is ChangeXByNBrick || brick is ChangeYByNBrick {
             return UIColor(red: 0.25, green: 0.48, blue: 0.82, alpha: 1)
         }
-        if brick is WaitBrick || brick is ForeverBrick { return UIColor(red: 0.94, green: 0.62, blue: 0.16, alpha: 1) }
+        if brick is WaitBrick || brick is ForeverBrick || brick is RepeatBrick || brick is RepeatUntilBrick {
+            return UIColor(red: 0.94, green: 0.62, blue: 0.16, alpha: 1)
+        }
+        if brick is IfLogicBeginBrick || brick is IfThenLogicBeginBrick {
+            return UIColor(red: 0.22, green: 0.62, blue: 0.42, alpha: 1)
+        }
         if brick is ShowBrick || brick is HideBrick { return UIColor(red: 0.58, green: 0.38, blue: 0.78, alpha: 1) }
         return .secondaryLabel
     }
@@ -601,6 +610,4 @@ private final class NestedBrickStackViewController: UIViewController, UITableVie
         setBricks(list)
         changed()
     }
-}
-
 }
