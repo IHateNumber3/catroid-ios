@@ -370,11 +370,15 @@ public enum CatrobatScriptArchiveCodec {
         if let broadcastBrick = brick as? BroadcastBrick {
             node.setText(broadcastBrick.broadcastMessage, forChild: "broadcastMessage")
         }
-        if let soundBrick = brick as? PlaySoundBrick, let sound = soundBrick.sound {
-            let soundNode = node[child: "sound"]?.deepCopy() ?? CatrobatXMLNode(name: "sound")
-            soundNode.attributes["name"] = sound.name
-            if let fileName = sound.fileName { soundNode.attributes["fileName"] = fileName }
-            node.setChild(soundNode)
+        if let soundBrick = brick as? PlaySoundBrick {
+            if let sound = soundBrick.sound {
+                let soundNode = node[child: "sound"]?.deepCopy() ?? CatrobatXMLNode(name: "sound")
+                soundNode.attributes["name"] = sound.name
+                if let fileName = sound.fileName { soundNode.attributes["fileName"] = fileName }
+                node.setChild(soundNode)
+            } else {
+                node.removeChildren(named: "sound")
+            }
         }
         if let formulaBrick = brick as? FormulaBrick {
             node.setChild(encodeFormulaList(formulaBrick, archived: node[child: "formulaList"],
@@ -603,13 +607,17 @@ public enum CatrobatScriptArchiveCodec {
             broadcastBrick.broadcastMessage = broadcastBrick.broadcastMessage
                 .trimmingCharacters(in: .whitespacesAndNewlines)
         }
-        if let soundBrick = brick as? PlaySoundBrick,
-           let soundNode = node[child: "sound"] {
-            let soundName = soundNode.attributes["name"] ?? soundNode[child: "name"]?.text ?? ""
-            let fileName = soundNode.attributes["fileName"] ?? soundNode[child: "fileName"]?.text ?? ""
-            soundBrick.sound = sprite?.soundList.first {
-                (!fileName.isEmpty && $0.fileName == fileName) ||
-                (!soundName.isEmpty && $0.name == soundName)
+        if let soundBrick = brick as? PlaySoundBrick {
+            if let soundNode = node[child: "sound"] {
+                let soundName = soundNode.attributes["name"] ?? soundNode[child: "name"]?.text ?? ""
+                let rawFileName = soundNode.attributes["fileName"] ?? soundNode[child: "fileName"]?.text ?? ""
+                let fileName = rawFileName.isEmpty ? "" : URL(fileURLWithPath: rawFileName).lastPathComponent
+                soundBrick.sound = sprite?.soundList.first {
+                    (!fileName.isEmpty && $0.fileName?.caseInsensitiveCompare(fileName) == .orderedSame) ||
+                    (!soundName.isEmpty && $0.name.localizedCaseInsensitiveCompare(soundName) == .orderedSame)
+                }
+            } else {
+                soundBrick.sound = nil
             }
         }
         if let userBrick = brick as? UserDefinedBrick {
