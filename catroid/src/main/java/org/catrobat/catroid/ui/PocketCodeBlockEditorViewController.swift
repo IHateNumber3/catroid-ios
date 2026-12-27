@@ -534,7 +534,9 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
                 detail: eventDetail,
                 color: PocketCodeAndroidAssets.brickTint(for: "События") ?? CatroidMaterial3.secondary,
                 isControl: false,
-                androidBackground: androidBackground(for: eventBrick),
+                androidBackground: PocketCodeAndroidAssets.eventHeaderBackground(
+                    height: androidHeight(for: eventBrick) > 72 ? 2 : 1
+                ) ?? androidBackground(for: eventBrick),
                 minimumHeight: androidHeight(for: eventBrick),
                 layoutContent: eventLayout
             )
