@@ -482,7 +482,7 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
                     return [receiver.broadcastMessage ?? ""]
                 }
                 if let background = eventBrick as? WhenBackgroundChangesBrick {
-                    return [background.look?.name ?? "Выбрать фон"]
+                    return [background.look?.name ?? "Добавить фон…"]
                 }
                 if let bounce = eventBrick as? WhenBounceOffBrick {
                     return [bounce.typedScript.spriteToBounceOffName ?? "любой объект или край"]
@@ -571,7 +571,7 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
     private func eventDescription(for brick: Brick) -> String {
         if brick is WhenStartedBrick { return "программа запускается" }
         if let background = brick as? WhenBackgroundChangesBrick {
-            return background.look.map { "фон меняется на: \($0.name)" } ?? "меняется фон сцены"
+            return background.look.map { "фон меняется на: \($0.name)" } ?? "фон для события не выбран"
         }
         if brick is WhenClonedBrick { return "объект создан как клон" }
         if brick is WhenTouchDownBrick { return "нажата сцена" }
@@ -595,7 +595,8 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
                 "NFC-метка: \(nfc.typedScript.nfcTag?.name ?? "не выбрана")"
         }
         if let raspi = brick as? WhenRaspiPinChangedBrick {
-            return "GPIO \(raspi.typedScript.pin ?? "не выбран") → \(raspi.typedScript.eventValue ?? "не выбрано")"
+            let value = raspi.typedScript.eventValue == "released" ? "низкий уровень" : "высокий уровень"
+            return "GPIO \(raspi.typedScript.pin ?? "не выбран") → \(value)"
         }
         if brick is WhenBrick { return "объект нажат" }
         return title(for: brick)
