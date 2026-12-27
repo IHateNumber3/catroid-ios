@@ -156,20 +156,25 @@ public enum PocketCodeAndroidAssets {
 
     public static func brickBackground(for category: String, height: Int = 1) -> UIImage? {
         guard (1...3).contains(height) else { return nil }
-        if let xml = androidBrickDrawable(for: category, height: height) { return xml }
-        if category == "Управление" { return controlBrickBackground(height: min(height, 2)) }
+        // Prefer the original Android nine-patch PNGs: they contain the real
+        // connector tabs, rounded shoulders and category-specific silhouette.
+        // XML rasterization is only a fallback because some layer-list variants
+        // can resolve to a flat color when an embedded drawable is unavailable.
+        if category == "Управление" {
+            return controlBrickBackground(height: min(height, 2))
+        }
         guard let color = androidBrickColor(for: category) else { return nil }
         let candidates = height == 3 ? [3, 2, 1] : (height == 2 ? [2, 1] : [1])
         for candidate in candidates {
             if let image = ninePatch(named: "brick_\\(candidate)h_\\(color).9.png") { return image }
         }
-        return nil
+        return androidBrickDrawable(for: category, height: height)
     }
 
     public static func controlBrickBackground(height: Int) -> UIImage? {
         guard (1...2).contains(height) else { return nil }
-        if let xml = androidBrickDrawable(for: "Управление", height: height, control: true) { return xml }
-        return ninePatch(named: "brick_control_\\(height)h.9.png")
+        if let image = ninePatch(named: "brick_control_\\(height)h.9.png") { return image }
+        return androidBrickDrawable(for: "Управление", height: height, control: true)
     }
 
     /// Rasterizes the original Android layer-list/vector XML at runtime instead of
@@ -216,7 +221,9 @@ public enum PocketCodeAndroidAssets {
         lock.unlock()
 
         for density in densities {
-            guard let url = resourceURL(named: filename, in: density.folder),
+            // XcodeGen may preserve Android density folders or flatten their
+            // contents into the app resource bundle. Support both layouts.
+            guard let url = resourceURL(named: filename, in: density.folder) ?? resourceURL(named: filename),
                   let data = try? Data(contentsOf: url),
                   let source = UIImage(data: data, scale: density.scale),
                   let cgImage = source.cgImage,
