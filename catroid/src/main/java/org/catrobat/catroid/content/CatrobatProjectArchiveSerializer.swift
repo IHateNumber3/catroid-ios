@@ -643,7 +643,6 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
                                 element: String,
                                 referenceRoot: CatrobatXMLNode? = nil) -> CatrobatXMLNode {
         let old = archived?.children.filter { $0.name == "userVariable" } ?? []
-        var consumed = Set<ObjectIdentifier>()
         let updated = variables.map { variable -> CatrobatXMLNode in
             let match = old.first { oldNode in
                 let target = CatrobatScriptArchiveCodec.resolveArchivedReference(oldNode, in: referenceRoot) ?? oldNode
@@ -652,7 +651,6 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
                 return key == variable.deviceValueKey.uuidString || name == variable.name
             }
             if let match {
-                consumed.insert(ObjectIdentifier(match))
                 let target = CatrobatScriptArchiveCodec.resolveArchivedReference(match, in: referenceRoot)
                 if let target {
                     updateArchivedUserData(target, key: "name", value: variable.name)
