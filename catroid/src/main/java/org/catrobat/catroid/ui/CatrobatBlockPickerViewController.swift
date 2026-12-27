@@ -410,7 +410,16 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
 
     private func prototypeFormulaFields(for brick: Brick) -> [(String, String)] {
         guard let formulaBrick = brick as? FormulaBrick else { return [] }
-        let androidOrder = (brick as? AndroidCompatibleBrick)?.androidFormulaFieldOrder ?? []
+        let androidOrder: [String]
+        if let compatibleBrick = brick as? AndroidCompatibleBrick {
+            androidOrder = compatibleBrick.androidFormulaFieldOrder
+        } else if brick is GlideToBrick {
+            androidOrder = ["DURATION_IN_SECONDS", "X_DESTINATION", "Y_DESTINATION"]
+        } else if brick is PlaceAtBrick {
+            androidOrder = ["X_POSITION", "Y_POSITION"]
+        } else {
+            androidOrder = []
+        }
         func fieldOrder(_ rawValue: String) -> Int {
             if let index = androidOrder.firstIndex(of: rawValue) { return index }
             if let field = BrickField(rawValue: rawValue),
