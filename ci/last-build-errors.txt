@@ -1,7 +1,9 @@
-BUILD ERRORS: 2 unique
+BUILD ERRORS: 3 unique
 
 == Missing symbols (count) ==
+   1  BrickLayout
 
 == First errors ==
-catroid/src/main/java/org/catrobat/catroid/content/bricks/IfThenLogicBeginBrick.swift:73:19: error: value of type 'any Brick' has no member 'addActionToSequenceIfAllowed'
-catroid/src/main/java/org/catrobat/catroid/content/bricks/IfThenLogicBeginBrick.swift:81:43: error: value of type 'any Brick' has no member 'addRequiredResourcesIfAllowed'
+catroid/src/main/java/org/catrobat/catroid/content/bricks/AndroidCompatibleBricks.swift:544:20: error: invalid redeclaration of 'CloneBrick'
+catroid/src/main/java/org/catrobat/catroid/ui/CatrobatBlockPickerViewController.swift:477:55: error: cannot find type 'BrickLayout' in scope
+catroid/src/main/java/org/catrobat/catroid/ui/PocketCodeBlockEditorViewController.swift:687:52: error: 'CloneBrick' is ambiguous for type lookup in this context
