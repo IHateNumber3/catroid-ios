@@ -204,8 +204,9 @@ public enum PocketCodeAndroidAssets {
 
     /// Original Android res/layout/brick_*.xml, bundled by the XcodeGen resource target.
     public static func androidLayoutXML(named filename: String) -> String? {
-        guard let url = resourceURL(named: filename),
-              url.path.contains("/layout/") || url.path.contains("/layout-ar/") else { return nil }
+        // Prefer the default Pocket Code layout; layout-ar is only a fallback.
+        guard let url = resourceURL(named: filename, in: "layout")
+                ?? resourceURL(named: filename, in: "layout-ar") else { return nil }
         return try? String(contentsOf: url, encoding: .utf8)
     }
 
