@@ -72,6 +72,7 @@ public final class ProjectManager {
         set {
             editedScene = newValue
             playingScene = newValue
+            project?.broadcastMessageContainer.update()
         }
     }
 
