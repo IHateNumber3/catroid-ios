@@ -607,7 +607,7 @@ private enum AndroidLayerListXMLRenderer {
     private static func dimension(_ value: String?) -> CGFloat? {
         guard let value else { return nil }
         let number = value.replacingOccurrences(of: "dp", with: "").replacingOccurrences(of: "dip", with: "")
-        return Double(number).map(CGFloat.init)
+        return Double(number).map { CGFloat($0) }
     }
 
     private static func drawVector(_ vector: AndroidDrawableXMLNode, in rect: CGRect,
