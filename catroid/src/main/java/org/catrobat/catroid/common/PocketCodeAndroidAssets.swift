@@ -85,9 +85,9 @@ public enum PocketCodeAndroidAssets {
         switch category {
         case "События": name = "ic_event_pos"
         case "Движение": name = "ic_motion_pos"
-        case "Образы": name = "ic_look_pos"
-        case "Звук": name = "ic_sound_pos"
-        case "Управление": name = "ic_control_pos"
+        case "Образы", "Внешний вид": name = "ic_look_pos"
+        case "Звук", "Звук и речь": name = "ic_sound_pos"
+        case "Управление", "Условия": name = "ic_control_pos"
         case "Данные": name = "ic_data_pos"
         case "Устройство": name = "ic_device_pos"
         case "Лазерный резак": name = "ic_pen_pos"
@@ -133,10 +133,10 @@ public enum PocketCodeAndroidAssets {
 
     private static func androidCategoryHex(for category: String) -> UInt32? {
         switch category {
-        case "Движение": return 0x408ac5
-        case "Образы": return 0x6b9c49
-        case "Звук": return 0x8f4cba
-        case "Управление": return 0xf99761
+        case "Движение", "Физика": return 0x408ac5
+        case "Образы", "Внешний вид": return 0x6b9c49
+        case "Звук", "Звук и речь": return 0x8f4cba
+        case "Управление", "Условия": return 0xf99761
         case "Данные", "Тестирование": return 0xf24e50
         case "События": return 0xcf5717
         case "Устройство", "Arduino", "Raspberry Pi": return 0x95750c
@@ -354,10 +354,10 @@ public enum PocketCodeAndroidAssets {
     /// Category-to-color mapping from Catrobat/Catroid res/values/styles.xml.
     private static func androidBrickColor(for category: String) -> String? {
         switch category {
-        case "Движение": return "blue"
-        case "Образы": return "green"
-        case "Звук": return "violet"
-        case "Управление": return "lightorange"
+        case "Движение", "Физика": return "blue"
+        case "Образы", "Внешний вид": return "green"
+        case "Звук", "Звук и речь": return "violet"
+        case "Управление", "Условия": return "lightorange"
         case "Данные", "Тестирование": return "red"
         case "События": return "orange"
         case "Устройство", "Arduino", "Raspberry Pi": return "gold"
