@@ -516,7 +516,7 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
             case "ReadVariableFromFileBrick":
                 selector(compatibleBrick.archivedDisplayValue(for: "variable", fallback: "Выбрать переменную"), in: &prefixElements)
                 label("из файла", in: &prefixElements, forceNewLine: true)
-                label("и", in: &suffixElements, forceNewLine: true)
+                label("и", in: &suffixElements)
                 selector(compatibleBrick.archivedDisplayValue(for: "mode", fallback: "Выбрать режим чтения"), in: &suffixElements)
             case "WriteVariableToFileBrick":
                 selector(compatibleBrick.archivedDisplayValue(for: "variable", fallback: "Выбрать переменную"), in: &prefixElements)
@@ -569,7 +569,6 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
                 androidType == "SavePlotBrick" ||
                 androidType == "SharePlotBrick" {
                 let forceLine = androidType == "SetNfcTagBrick" ||
-                    androidType == "ReadVariableFromFileBrick" ||
                     androidType == "SavePlotBrick" ||
                     androidType == "SharePlotBrick"
                 flow.addSubview(prototypeToken(fieldValue, editable: true, forceNewLine: forceLine))
