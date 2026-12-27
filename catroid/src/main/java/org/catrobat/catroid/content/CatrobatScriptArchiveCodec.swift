@@ -981,8 +981,25 @@ public enum CatrobatScriptArchiveCodec {
                     } ?? project.userLists.first {
                         (key != nil && $0.deviceListKey == key) || (!name.isEmpty && $0.name == name)
                     }
-                    if let add = brick as? AddItemToUserListBrick { add.selectedUserList = selected }
-                    if let clear = brick as? ClearUserListBrick { clear.selectedUserList = selected }
+                    if let selectable = brick as? UserListSelectableBrick {
+                        selectable.selectedUserList = selected
+                    }
+                    if let parameterizedEnd = brick as? ParameterizedEndBrick {
+                        parameterizedEnd.userList = selected
+                    }
+                    if let parameterized = brick as? ParameterizedBrick,
+                       let listNodes = archived[child: "userLists"] {
+                        parameterized.userLists = listNodes.children.compactMap { item in
+                            let itemTarget = resolveArchivedReference(item, in: root) ?? item
+                            let itemName = archivedUserDataText(itemTarget, keys: ["name"]) ?? ""
+                            let itemKey = UUID(uuidString: archivedUserDataText(itemTarget, keys: ["deviceListKey"]) ?? "")
+                            return sprite.userLists.first {
+                                (itemKey != nil && $0.deviceListKey == itemKey) || (!itemName.isEmpty && $0.name == itemName)
+                            } ?? project.userLists.first {
+                                (itemKey != nil && $0.deviceListKey == itemKey) || (!itemName.isEmpty && $0.name == itemName)
+                            }
+                        }
+                    }
                     if let composite = brick as? CompositeBrick {
                         composite.nestedBricks.forEach(resolve)
                         composite.secondaryNestedBricks.forEach(resolve)
@@ -1317,6 +1334,7 @@ public enum CatrobatScriptArchiveCodec {
         case "PhiroIfLogicBeginBrick": return PhiroIfLogicBeginBrick()
         case "RepeatBrick": return RepeatBrick()
         case "RepeatUntilBrick": return RepeatUntilBrick()
+        case "ReplaceItemInUserListBrick": return ReplaceItemInUserListBrick()
         case "ForeverBrick": return ForeverBrick()
         case "IfLogicBeginBrick": return IfLogicBeginBrick()
         case "IfThenLogicBeginBrick": return IfThenLogicBeginBrick()
@@ -1360,9 +1378,11 @@ public enum CatrobatScriptArchiveCodec {
         case "TurnLeftSpeedBrick": return TurnLeftSpeedBrick()
         case "TurnRightSpeedBrick": return TurnRightSpeedBrick()
         case "IfOnEdgeBounceBrick": return IfOnEdgeBounceBrick()
+        case "InsertItemIntoUserListBrick": return InsertItemIntoUserListBrick()
         case "StampBrick": return StampBrick()
         case "DeleteThisCloneBrick": return DeleteThisCloneBrick()
         case "ClearGraphicEffectBrick": return ClearGraphicEffectBrick()
+        case "ClearUserListBrick": return ClearUserListBrick()
         case "ExitStageBrick": return ExitStageBrick()
         case "FinishStageBrick": return FinishStageBrick()
         case "VibrationBrick": return VibrationBrick()
@@ -1370,6 +1390,7 @@ public enum CatrobatScriptArchiveCodec {
         case "ArcBrick": return ArcBrick()
         case "AskBrick": return AskBrick()
         case "AskSpeechBrick": return AskSpeechBrick()
+        case "AddItemToUserListBrick": return AddItemToUserListBrick()
         case "AssertUserListsBrick": return AssertUserListsBrick()
         case "BackgroundRequestBrick": return BackgroundRequestBrick()
         case "CameraBrick": return CameraBrick()
@@ -1377,6 +1398,7 @@ public enum CatrobatScriptArchiveCodec {
         case "CloneBrick": return CloneBrick()
         case "CopyLookBrick": return CopyLookBrick()
         case "DeleteLookBrick": return DeleteLookBrick()
+        case "DeleteItemOfUserListBrick": return DeleteItemOfUserListBrick()
         case "EditLookBrick": return EditLookBrick()
         case "FadeParticleEffectBrick": return FadeParticleEffectBrick()
         case "FlashBrick": return FlashBrick()
@@ -1412,6 +1434,7 @@ public enum CatrobatScriptArchiveCodec {
         case "PointToBrick": return PointToBrick()
         case "PreviousLookBrick": return PreviousLookBrick()
         case "ReadVariableFromFileBrick": return ReadVariableFromFileBrick()
+        case "ReadListFromDeviceBrick": return ReadListFromDeviceBrick()
         case "SaveLaserBrick": return SaveLaserBrick()
         case "SavePlotBrick": return SavePlotBrick()
         case "ShareLaserBrick": return ShareLaserBrick()
@@ -1451,6 +1474,7 @@ public enum CatrobatScriptArchiveCodec {
         case "TouchAndSlideBrick": return TouchAndSlideBrick()
         case "WebRequestBrick": return WebRequestBrick()
         case "WriteEmbroideryToFileBrick": return WriteEmbroideryToFileBrick()
+        case "WriteListOnDeviceBrick": return WriteListOnDeviceBrick()
         case "WriteVariableToFileBrick": return WriteVariableToFileBrick()
         default: return nil
         }
