@@ -578,6 +578,21 @@ public enum CatrobatScriptArchiveCodec {
         return script
     }
 
+    /// Updates an existing XStream reference to point at the newly selected sound.
+    /// Keeping the relative prefix preserves the reference depth for nested bricks.
+    public static func updateArchivedSoundReference(_ soundNode: CatrobatXMLNode,
+                                                     selectedSound: SoundInfo,
+                                                     in sprite: Sprite) {
+        guard let index = sprite.soundList.firstIndex(where: { $0 === selectedSound }) else { return }
+        soundNode.attributes["name"] = selectedSound.name
+        soundNode.attributes["fileName"] = selectedSound.fileName ?? selectedSound.file.lastPathComponent
+        if let reference = soundNode.attributes["reference"],
+           let marker = reference.range(of: "soundList/sound", options: .backwards) {
+            let prefix = String(reference[..<marker.upperBound])
+            soundNode.attributes["reference"] = prefix + (index == 0 ? "" : "[\(index + 1)]")
+        }
+    }
+
     /// Resolves Android/XStream sound references such as
     /// ../../../../../soundList/sound[3] against the owning object's soundList.
     /// XStream uses one-based indices and omits [1] for the first entry.
@@ -586,9 +601,14 @@ public enum CatrobatScriptArchiveCodec {
         let reference = soundNode.attributes["reference"] ?? ""
         if let marker = reference.range(of: "soundList/sound", options: .backwards) {
             let suffix = String(reference[marker.upperBound...])
-            let indexText = suffix.hasPrefix("[") ? suffix.dropFirst().prefix { $0.isNumber } : Substring("1")
-            if let oneBasedIndex = Int(indexText), oneBasedIndex > 0,
-               sprite.soundList.indices.contains(oneBasedIndex - 1) {
+            let oneBasedIndex: Int
+            if suffix.hasPrefix("[") {
+                let digits = suffix.dropFirst().prefix { $0.isNumber }
+                oneBasedIndex = Int(digits) ?? 0
+            } else {
+                oneBasedIndex = 1
+            }
+            if oneBasedIndex > 0, sprite.soundList.indices.contains(oneBasedIndex - 1) {
                 return sprite.soundList[oneBasedIndex - 1]
             }
         }
