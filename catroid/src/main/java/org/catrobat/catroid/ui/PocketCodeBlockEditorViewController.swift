@@ -697,6 +697,7 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
             guard let self else { return }
             brick.objectToClone = nil
             if brick.catrobatXMLArchive == nil { brick.catrobatXMLArchive = CatrobatXMLNode(name: "brick") }
+            brick.catrobatXMLArchive?.removeChildren(named: "objectToClone")
             brick.catrobatXMLArchive?.setText("", forChild: "iosCloneTargetName")
             self.saveProject()
             self.rebuild()
@@ -706,6 +707,7 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
                 guard let self else { return }
                 brick.objectToClone = target
                 if brick.catrobatXMLArchive == nil { brick.catrobatXMLArchive = CatrobatXMLNode(name: "brick") }
+                brick.catrobatXMLArchive?.removeChildren(named: "objectToClone")
                 brick.catrobatXMLArchive?.setText(target.name, forChild: "iosCloneTargetName")
                 self.saveProject()
                 self.rebuild()
