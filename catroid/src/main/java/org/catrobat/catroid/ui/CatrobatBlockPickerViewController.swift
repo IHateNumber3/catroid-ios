@@ -316,7 +316,7 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
         return previews.isEmpty ? nil : previews.joined(separator: "  ·  ")
     }
 
-    private func prototypeToken(_ text: String, editable: Bool = false) -> UIView {
+    private func prototypeToken(_ text: String, editable: Bool = false, forceNewLine: Bool = false) -> UIView {
         if editable {
             let field = AndroidFormulaFieldPreview()
             field.text = text
@@ -326,7 +326,7 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
             field.adjustsFontSizeToFitWidth = true
             field.minimumFontSize = 12
             field.isUserInteractionEnabled = false
-            field.accessibilityIdentifier = "android-edit-text"
+            field.accessibilityIdentifier = forceNewLine ? "android-edit-text-force-new-line" : "android-edit-text"
             field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
             field.heightAnchor.constraint(greaterThanOrEqualToConstant: 27).isActive = true
             field.widthAnchor.constraint(greaterThanOrEqualToConstant: 48).isActive = true
@@ -394,13 +394,15 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
         flow.verticalSpacing = 3
         flow.usePng = true
         flow.forcesNewLine = { view in
-            view.accessibilityIdentifier == "android-force-new-line"
+            view.accessibilityIdentifier == "android-force-new-line" ||
+                view.accessibilityIdentifier == "android-edit-text-force-new-line"
         }
         flow.isSpinnerEquivalent = { view in
             view.accessibilityIdentifier == "android-spinner"
         }
         flow.isEditableField = { view in
-            view.accessibilityIdentifier == "android-edit-text"
+            view.accessibilityIdentifier == "android-edit-text" ||
+                view.accessibilityIdentifier == "android-edit-text-force-new-line"
         }
 
         let icon = UIImageView(image: PocketCodeAndroidAssets.categoryIcon(for: item.category, tint: .white))
@@ -536,9 +538,21 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
                 androidType == "SetCameraFocusPointBrick" ||
                 androidType == "ArduinoSendPWMValueBrick" ||
                 androidType == "StoreCSVIntoUserListBrick"
-            if labelBeforeValue {
+            if androidType == "StoreCSVIntoUserListBrick" {
+                let raw = fieldTitle
+                if raw == "столбец" {
+                    flow.addSubview(prototypeToken("столбец"))
+                    flow.addSubview(prototypeToken(fieldValue, editable: true))
+                    flow.addSubview(prototypeToken("из"))
+                } else {
+                    flow.addSubview(prototypeToken("значений через запятую"))
+                    flow.addSubview(prototypeToken(fieldValue, editable: true, forceNewLine: true))
+                }
+            } else if labelBeforeValue {
                 flow.addSubview(prototypeToken(fieldTitle))
-                flow.addSubview(prototypeToken(fieldValue, editable: true))
+                let forceNewLine = androidType == "SetNfcTagBrick" ||
+                    androidType == "SetCameraFocusPointBrick"
+                flow.addSubview(prototypeToken(fieldValue, editable: true, forceNewLine: forceNewLine))
             } else {
                 flow.addSubview(prototypeToken(fieldValue, editable: true))
                 flow.addSubview(prototypeToken(fieldTitle))
@@ -558,6 +572,8 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
                 label("шагов в секунду", in: &suffixElements)
             case "SetCameraFocusPointBrick":
                 label("%", in: &suffixElements)
+            case "StoreCSVIntoUserListBrick":
+                label("в", in: &suffixElements)
             default:
                 break
             }
