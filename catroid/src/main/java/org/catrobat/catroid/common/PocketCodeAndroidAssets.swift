@@ -352,7 +352,7 @@ public enum PocketCodeAndroidAssets {
                         .replacingOccurrences(of: "dp", with: "")
                         .replacingOccurrences(of: "dip", with: "")
                         .replacingOccurrences(of: "sp", with: "")
-                    value = Double(number).map(CGFloat.init)
+                    value = Double(number).map { CGFloat($0) }
                     inside = false
                 }
             }
