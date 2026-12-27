@@ -53,7 +53,7 @@ public enum PocketCodeAndroidAssets {
               let viewportWidth = vectorDimension("viewportWidth", in: xml),
               let viewportHeight = vectorDimension("viewportHeight", in: xml) else { return nil }
 
-        let pattern = #"android:\#(name)="([0-9.]+)""#
+        let pattern = #"android:pathData="([^"]+)""#
         guard let regex = try? NSRegularExpression(pattern: pattern) else { return nil }
         let range = NSRange(xml.startIndex..<xml.endIndex, in: xml)
         let matches = regex.matches(in: xml, range: range)
@@ -72,7 +72,7 @@ public enum PocketCodeAndroidAssets {
     }
 
     private static func vectorDimension(_ name: String, in xml: String) -> CGFloat? {
-        let pattern = "android:\(name)=\\"([0-9.]+)\\""
+        let pattern = #"android:\#(name)="([0-9.]+)""#
         guard let regex = try? NSRegularExpression(pattern: pattern),
               let match = regex.firstMatch(in: xml, range: NSRange(xml.startIndex..<xml.endIndex, in: xml)),
               let valueRange = Range(match.range(at: 1), in: xml),
