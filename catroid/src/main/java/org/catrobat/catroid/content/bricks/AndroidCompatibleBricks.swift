@@ -550,7 +550,7 @@ public final class CloneBrick: AndroidCompatibleBrick {
 
     public func resetSpinner() {
         objectToClone = nil
-        catrobatXMLArchive?.setText("", forChild: "objectToClone")
+        catrobatXMLArchive?.setText("", forChild: "iosCloneTargetName")
     }
 
     public required init() {
@@ -563,7 +563,7 @@ public final class CloneBrick: AndroidCompatibleBrick {
     }
 
     public override func addActionToSequence(sprite: Sprite, sequence: ScriptSequenceAction) {
-        let storedName = catrobatXMLArchive?[child: "objectToClone"]?.text ?? ""
+        let storedName = catrobatXMLArchive?[child: "iosCloneTargetName"]?.text ?? ""
         let scene = ProjectManager.shared.currentProject?.sceneList.first {
             $0.spriteList.contains { $0 === sprite }
         }
