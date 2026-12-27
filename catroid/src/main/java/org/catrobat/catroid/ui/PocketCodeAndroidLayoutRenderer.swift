@@ -101,7 +101,7 @@ enum PocketCodeAndroidLayoutRenderer {
                     input.borderStyle = .none
                     input.autocorrectionType = .no
                     input.spellCheckingType = .no
-                    input.keyboardType = .numbersAndPunctuation
+                    input.keyboardType = .default
                     input.setContentHuggingPriority(.required, for: .horizontal)
                     input.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
                     input.widthAnchor.constraint(greaterThanOrEqualToConstant: 38).isActive = true
