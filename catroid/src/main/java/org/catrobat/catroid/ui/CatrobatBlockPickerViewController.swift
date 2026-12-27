@@ -304,7 +304,6 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
         case "ASSERT_LOOP_ACTUAL": return "фактически"
         case "TEMPO": return "темп"
         case "TEMPO_CHANGE": return "изменить темп на"
-        case "BEATS_TO_PAUSE": return "долей"
         case "VIBRATE_DURATION_IN_SECONDS": return "секунд"
         case "LIST_ADD_ITEM": return "элемент"
         case "LIST_DELETE_ITEM": return "номер элемента"
