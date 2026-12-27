@@ -1,6 +1,7 @@
-BUILD ERRORS: 1 unique
+BUILD ERRORS: 2 unique
 
 == Missing symbols (count) ==
 
 == First errors ==
-catroid/src/main/java/org/catrobat/catroid/common/PocketCodeAndroidAssets.swift:75:48: error: expected member name following '.'
+catroid/src/main/java/org/catrobat/catroid/content/bricks/IfThenLogicBeginBrick.swift:73:19: error: value of type 'any Brick' has no member 'addActionToSequenceIfAllowed'
+catroid/src/main/java/org/catrobat/catroid/content/bricks/IfThenLogicBeginBrick.swift:81:43: error: value of type 'any Brick' has no member 'addRequiredResourcesIfAllowed'
