@@ -874,14 +874,24 @@ enum CatrobatBlockPalette {
             ("Когда программа запускается", { WhenStartedBrick() }),
             ("Когда объект нажат", { WhenBrick() }),
             ("Когда экран нажат", { WhenTouchDownBrick() }),
-            ("Когда получено сообщение", { BroadcastReceiverBrick() }),
-            ("Отправить сообщение", { BroadcastBrick("сообщение1") }),
-            ("Отправить сообщение и ждать", { BroadcastWaitBrick("сообщение1") }),
+            ("Когда получено сообщение", {
+                let message = ProjectManager.shared.currentProject?.broadcastMessageContainer.getBroadcastMessages().first ?? "сообщение1"
+                return BroadcastReceiverBrick(script: BroadcastScript(receivedMessage: message))
+            }),
+            ("Отправить сообщение", {
+                let message = ProjectManager.shared.currentProject?.broadcastMessageContainer.getBroadcastMessages().first ?? "сообщение1"
+                return BroadcastBrick(message)
+            }),
+            ("Отправить сообщение и ждать", {
+                let message = ProjectManager.shared.currentProject?.broadcastMessageContainer.getBroadcastMessages().first ?? "сообщение1"
+                return BroadcastWaitBrick(message)
+            }),
             ("Когда условие истинно", { WhenConditionBrick() }),
             ("Когда объект отскакивает", { WhenBounceOffBrick() }),
             ("Когда меняется фон", { WhenBackgroundChangesBrick() }),
             ("Когда объект создан как клон", { WhenClonedBrick() }),
-            ("Когда нажата кнопка геймпада", { WhenGamepadButtonBrick() }),
+            ("Создать клон", { CloneBrick() }),
+            ("Удалить этот клон", { DeleteThisCloneBrick() }),
             ("Когда обнаружена NFC-метка", { WhenNfcBrick() })
         ]),
         ("Движение", [
