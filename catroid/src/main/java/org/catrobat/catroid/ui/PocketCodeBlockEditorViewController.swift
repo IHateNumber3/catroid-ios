@@ -643,9 +643,7 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
             addArchiveChoiceRow(brick, key: "spinnerSelection", title: "Куда перейти", defaultValue: "82",
                                 choices: [("80", "К месту касания"), ("81", "В случайное место"), ("82", "К другому объекту")], to: &rows)
         case "SceneStartBrick", "SceneTransitionBrick":
-            let scenes = ProjectManager.shared.currentProject?.sceneList.map { $0.name } ?? []
-            addArchiveChoiceRow(brick, key: "sceneName", title: "Сцена", defaultValue: scenes.first ?? "",
-                                choices: scenes.map { ($0, $0) }, to: &rows)
+            addSceneChoiceRow(brick, to: &rows)
         case "ShowTextColorSizeAlignmentBrick":
             addArchiveChoiceRow(brick, key: "alignment", title: "Выравнивание", defaultValue: "0",
                                 choices: [("0", "Слева"), ("1", "По центру"), ("2", "Справа")], to: &rows)
@@ -683,6 +681,70 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         let navigation = UINavigationController(rootViewController: editor)
         navigation.modalPresentationStyle = .formSheet
         present(navigation, animated: true)
+    }
+
+    private func addSceneChoiceRow(_ brick: AndroidCompatibleBrick,
+                                    to rows: inout [AndroidBrickSettingRow]) {
+        rows.append(AndroidBrickSettingRow(
+            title: "Сцена",
+            value: {
+                let name = brick.catrobatXMLArchive?[child: "sceneName"]?.text ?? ""
+                return name.isEmpty ? "Выбрать сцену" : name
+            },
+            action: { [weak self] presenter in
+                self?.presentSceneChoice(for: brick, from: presenter)
+            }
+        ))
+    }
+
+    private func presentSceneChoice(for brick: AndroidCompatibleBrick,
+                                    from presenter: UIViewController) {
+        guard let project = ProjectManager.shared.currentProject else { return }
+        let currentScene = project.sceneList.first { scene in
+            scene.spriteList.contains { $0 === sprite }
+        }
+        let isTransition = brick.androidTypeName == "SceneTransitionBrick"
+        let availableScenes = project.sceneList.filter { scene in
+            !isTransition || scene !== currentScene
+        }
+        let sheet = UIAlertController(title: "Выбрать сцену", message: nil, preferredStyle: .actionSheet)
+
+        for scene in availableScenes {
+            sheet.addAction(UIAlertAction(title: scene.name, style: .default) { [weak self] _ in
+                guard let self else { return }
+                if brick.catrobatXMLArchive == nil { brick.catrobatXMLArchive = CatrobatXMLNode(name: "brick") }
+                brick.catrobatXMLArchive?.setText(scene.name, forChild: "sceneName")
+                self.saveProject()
+                self.rebuild()
+            })
+        }
+
+        sheet.addAction(UIAlertAction(title: "Другое", style: .default) { [weak self] _ in
+            guard let self else { return }
+            let alert = UIAlertController(title: "Новая сцена", message: nil, preferredStyle: .alert)
+            alert.addTextField { $0.placeholder = "Название сцены" }
+            alert.addAction(UIAlertAction(title: "Отмена", style: .cancel))
+            alert.addAction(UIAlertAction(title: "Создать", style: .default) { [weak self, weak alert] _ in
+                guard let self,
+                      let name = alert?.textFields?.first?.text?.trimmingCharacters(in: .whitespacesAndNewlines),
+                      !name.isEmpty,
+                      !project.sceneList.contains(where: { $0.name.localizedCaseInsensitiveCompare(name) == .orderedSame }) else { return }
+                let scene = Scene(name: name, project: project)
+                scene.addSprite(Sprite(name: NSLocalizedString("background", value: "Background", comment: "")))
+                project.addScene(scene)
+                if brick.catrobatXMLArchive == nil { brick.catrobatXMLArchive = CatrobatXMLNode(name: "brick") }
+                brick.catrobatXMLArchive?.setText(scene.name, forChild: "sceneName")
+                self.saveProject()
+                self.rebuild()
+            })
+            presenter.present(alert, animated: true)
+        })
+        sheet.addAction(UIAlertAction(title: "Отмена", style: .cancel))
+        if let pop = sheet.popoverPresentationController {
+            pop.sourceView = presenter.view
+            pop.sourceRect = CGRect(x: presenter.view.bounds.midX, y: presenter.view.bounds.midY, width: 1, height: 1)
+        }
+        presenter.present(sheet, animated: true)
     }
 
     private func presentCloneTargetPicker(_ brick: CloneBrick, from presenter: UIViewController) {
@@ -990,8 +1052,12 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
 
     private func formulaFields(for brick: FormulaBrick) -> [AnyHashable] {
         var ordered: [AnyHashable] = []
-        if let compatible = brick as? AndroidCompatibleBrick {
+        let compatible = brick as? AndroidCompatibleBrick
+        let sceneSelectorTypes: Set<String> = ["SceneStartBrick", "SceneTransitionBrick"]
+        let hidesLegacyStringField = compatible.map { sceneSelectorTypes.contains($0.androidTypeName) } ?? false
+        if let compatible {
             for field in AndroidCompatibleBrickMetadata.fields(for: compatible.androidTypeName) {
+                if hidesLegacyStringField && field == .string { continue }
                 let key = AnyHashable(field)
                 if brick.formulaMap.containsKey(key), !ordered.contains(key) {
                     ordered.append(key)
@@ -999,7 +1065,10 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
             }
         }
         let remaining = brick.formulaMap.keys
-            .filter { !ordered.contains($0) }
+            .filter {
+                !ordered.contains($0)
+                    && !(hidesLegacyStringField && ($0.base as? BrickField) == .string)
+            }
             .sorted { String(describing: $0) < String(describing: $1) }
         ordered.append(contentsOf: remaining)
         return ordered
