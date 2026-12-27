@@ -51,6 +51,15 @@ enum PocketCodeAndroidLayoutRenderer {
         row.spacing = PocketCodeAndroidAssets.androidDimension(named: "material_design_spacing_small") ?? 8
         row.isLayoutMarginsRelativeArrangement = true
         row.layoutMargins = UIEdgeInsets(top: 7, left: 13, bottom: 7, right: 12)
+        let containerStyleName = (brickLayout.attributes["style"] ?? "").replacingOccurrences(of: "@style/", with: "")
+        if !containerStyleName.isEmpty {
+            let containerStyle = PocketCodeAndroidAssets.androidStyleAttributes(named: containerStyleName)
+            if let minHeight = containerStyle["android:minHeight"],
+               minHeight.hasPrefix("@dimen/"),
+               let points = PocketCodeAndroidAssets.androidDimension(named: String(minHeight.dropFirst(7))) {
+                row.heightAnchor.constraint(greaterThanOrEqualToConstant: points).isActive = true
+            }
+        }
 
         var textIndex = 0
         var fieldIndex = 0
