@@ -19,6 +19,10 @@ public class CatroidApplication: NSObject, UIApplicationDelegate {
     ) -> Bool {
         CatroidApplication.shared = self
 
+        // Load the original Pocket Code brick XML catalog before the editor opens.
+        let loadedBrickLayouts = PocketCodeAndroidAssets.preloadBrickLayouts()
+        print("[\(CatroidApplication.tag)] Android brick XML layouts loaded: \(loadedBrickLayouts)")
+
         // This app uses UIApplicationMain directly, so install its initial screen here.
         let appWindow = UIWindow(frame: UIScreen.main.bounds)
         appWindow.rootViewController = UINavigationController(
