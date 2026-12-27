@@ -135,6 +135,7 @@ public final class Scene: Nameable, Hashable {
                 var flat: [Brick] = []
                 script.addToFlatList(&flat)
                 for brick in flat {
+                    if let b = brick as? BroadcastBrick { add(b.broadcastMessage) }
                     if let b = brick as? BroadcastMessageBrick { add(b.broadcastMessage) }
                 }
             }
