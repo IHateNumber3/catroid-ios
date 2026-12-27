@@ -46,6 +46,14 @@ public final class SpriteViewController: UIViewController, UIDocumentPickerDeleg
         refreshTitle()
     }
 
+    public override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        // A block editor can change formulas, text literals or variable bindings.
+        // Rebuild the previews whenever returning to this always-expanded list.
+        tableView.reloadData()
+        refreshTitle()
+    }
+
     private func refreshTitle() {
         let count = selectedTab == 0 ? sprite.scriptList.count : (selectedTab == 1 ? sprite.lookList.count : sprite.soundList.count)
         navigationItem.prompt = "\(count)"
