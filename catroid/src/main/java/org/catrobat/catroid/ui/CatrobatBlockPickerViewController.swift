@@ -513,6 +513,14 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
             case "SetNfcTagBrick":
                 label("как тип записи", in: &suffixElements)
                 selector(compatibleBrick.archivedDisplayValue(for: "ndefRecord", fallback: "Выбрать тип записи"), in: &suffixElements)
+            case "ReadVariableFromFileBrick":
+                selector(compatibleBrick.archivedDisplayValue(for: "variable", fallback: "Выбрать переменную"), in: &prefixElements)
+                label("из файла", in: &prefixElements, forceNewLine: true)
+                label("и", in: &suffixElements, forceNewLine: true)
+                selector(compatibleBrick.archivedDisplayValue(for: "mode", fallback: "Выбрать режим чтения"), in: &suffixElements)
+            case "WriteVariableToFileBrick":
+                selector(compatibleBrick.archivedDisplayValue(for: "variable", fallback: "Выбрать переменную"), in: &prefixElements)
+                label("в файл", in: &prefixElements, forceNewLine: true)
             case "AskBrick":
                 label("и сохранить введенный ответ в", in: &suffixElements)
                 selector(compatibleBrick.selectedUserVariable?.name ?? "Выбрать переменную", in: &suffixElements)
@@ -551,8 +559,20 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
                 androidType == "SetCameraFocusPointBrick" ||
                 androidType == "ArduinoSendPWMValueBrick" ||
                 androidType == "StoreCSVIntoUserListBrick"
-            if androidType == "SetNfcTagBrick" {
-                flow.addSubview(prototypeToken(fieldValue, editable: true, forceNewLine: true))
+            if androidType == "SetNfcTagBrick" ||
+                androidType == "ReadVariableFromFileBrick" ||
+                androidType == "WriteVariableToFileBrick" ||
+                androidType == "SetBackgroundByIndexBrick" ||
+                androidType == "SetBackgroundByIndexAndWaitBrick" ||
+                androidType == "SetParticleColorBrick" ||
+                androidType == "SetThreadColorBrick" ||
+                androidType == "SavePlotBrick" ||
+                androidType == "SharePlotBrick" {
+                let forceLine = androidType == "SetNfcTagBrick" ||
+                    androidType == "ReadVariableFromFileBrick" ||
+                    androidType == "SavePlotBrick" ||
+                    androidType == "SharePlotBrick"
+                flow.addSubview(prototypeToken(fieldValue, editable: true, forceNewLine: forceLine))
             } else if androidType == "SetCameraFocusPointBrick" {
                 flow.addSubview(prototypeToken(fieldValue, editable: true, forceNewLine: true))
                 flow.addSubview(prototypeToken("%"))
