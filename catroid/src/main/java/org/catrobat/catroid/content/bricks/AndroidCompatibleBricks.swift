@@ -363,7 +363,7 @@ open class AndroidCompatibleBrick: UserVariableBrickWithFormula {
     }
 }
 
-private enum AndroidCompatibleBrickMetadata {
+enum AndroidCompatibleBrickMetadata {
     static func title(for type: String) -> String {
         let titles: [String: String] = [
             "ArduinoSendPWMValueBrick": "Arduino: PWM",
