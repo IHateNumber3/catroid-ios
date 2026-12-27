@@ -4,7 +4,7 @@ import Foundation
 /// FormulaField в Java — интерфейс-маркер; в Swift это AnyHashable.
 public typealias FormulaField = AnyHashable
 
-public enum BrickField: String {
+public enum BrickField: String, CaseIterable {
     case color = "COLOR"
     case colorChange = "COLOR_CHANGE"
     case brightness = "BRIGHTNESS"
