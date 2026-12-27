@@ -685,9 +685,13 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
     }
 
     private func presentCloneTargetPicker(_ brick: CloneBrick, from presenter: UIViewController) {
-        let sceneSprites = ProjectManager.shared.currentProject?.sceneList.first {
+        let scene = ProjectManager.shared.currentProject?.sceneList.first {
             $0.spriteList.contains { $0 === sprite }
-        }?.spriteList ?? []
+        }
+        let backgroundSprite = scene?.backgroundSprite
+        let sceneSprites = scene?.spriteList.filter {
+            $0 !== sprite && $0 !== backgroundSprite
+        } ?? []
         let sheet = UIAlertController(title: "Объект для клонирования", message: nil, preferredStyle: .actionSheet)
         sheet.addAction(UIAlertAction(title: "Этот объект", style: .default) { [weak self] _ in
             guard let self else { return }
