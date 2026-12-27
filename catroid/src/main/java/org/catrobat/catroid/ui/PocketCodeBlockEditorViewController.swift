@@ -624,6 +624,20 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         case "CameraBrick", "ChooseCameraBrick":
             addArchiveChoiceRow(brick, key: "camera", title: "Камера", defaultValue: "back",
                                 choices: [("back", "Задняя камера"), ("front", "Передняя камера")], to: &rows)
+        case "CloneBrick":
+            if let cloneBrick = brick as? CloneBrick {
+                rows.append(AndroidBrickSettingRow(
+                    title: "Объект для клонирования",
+                    value: {
+                        cloneBrick.objectToClone?.name
+                            ?? cloneBrick.catrobatXMLArchive?[child: "objectToClone"]?.text
+                            ?? "Этот объект"
+                    },
+                    action: { [weak self] presenter in
+                        self?.presentCloneTargetPicker(cloneBrick, from: presenter)
+                    }
+                ))
+            }
         case "GoToBrick":
             addArchiveChoiceRow(brick, key: "spinnerSelection", title: "Куда перейти", defaultValue: "82",
                                 choices: [("80", "К месту касания"), ("81", "В случайное место"), ("82", "К другому объекту")], to: &rows)
@@ -668,6 +682,37 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         let navigation = UINavigationController(rootViewController: editor)
         navigation.modalPresentationStyle = .formSheet
         present(navigation, animated: true)
+    }
+
+    private func presentCloneTargetPicker(_ brick: CloneBrick, from presenter: UIViewController) {
+        let sceneSprites = ProjectManager.shared.currentProject?.sceneList.first {
+            $0.spriteList.contains { $0 === sprite }
+        }?.spriteList ?? []
+        let sheet = UIAlertController(title: "Объект для клонирования", message: nil, preferredStyle: .actionSheet)
+        sheet.addAction(UIAlertAction(title: "Этот объект", style: .default) { [weak self] _ in
+            guard let self else { return }
+            brick.objectToClone = nil
+            if brick.catrobatXMLArchive == nil { brick.catrobatXMLArchive = CatrobatXMLNode(name: "brick") }
+            brick.catrobatXMLArchive?.setText("", forChild: "objectToClone")
+            self.saveProject()
+            self.rebuild()
+        })
+        for target in sceneSprites where target !== sprite {
+            sheet.addAction(UIAlertAction(title: target.name, style: .default) { [weak self] _ in
+                guard let self else { return }
+                brick.objectToClone = target
+                if brick.catrobatXMLArchive == nil { brick.catrobatXMLArchive = CatrobatXMLNode(name: "brick") }
+                brick.catrobatXMLArchive?.setText(target.name, forChild: "objectToClone")
+                self.saveProject()
+                self.rebuild()
+            })
+        }
+        sheet.addAction(UIAlertAction(title: "Отмена", style: .cancel))
+        if let pop = sheet.popoverPresentationController {
+            pop.sourceView = presenter.view
+            pop.sourceRect = CGRect(x: presenter.view.bounds.midX, y: presenter.view.bounds.midY, width: 1, height: 1)
+        }
+        presenter.present(sheet, animated: true)
     }
 
     private func addArchiveChoiceRow(_ brick: AndroidCompatibleBrick,
