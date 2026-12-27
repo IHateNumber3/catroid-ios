@@ -1463,6 +1463,10 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
     }
 
     private func androidHeight(for brick: Brick) -> CGFloat {
+        if let layoutName = androidLayoutName(for: brick),
+           let originalHeight = PocketCodeAndroidAssets.androidLayoutMinimumHeight(named: layoutName) {
+            return originalHeight
+        }
         if brick is CompositeBrick { return 96 }
         let parameterCount = (brick as? FormulaBrick)?.formulaMap.count ?? 0
         if parameterCount >= 3 { return 120 }
