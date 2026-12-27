@@ -218,7 +218,7 @@ open class AndroidCompatibleBrick: UserVariableBrickWithFormula, UserListSelecta
                 sequence.addAction(factory.createPlaySoundAtAction(sprite, sequence, formula(.playSoundAt), sound))
             }
         case "StoreCSVIntoUserListBrick":
-            let list = AddItemToUserListBrick.firstList(for: sprite)
+            let list = selectedUserList ?? AddItemToUserListBrick.firstList(for: sprite)
             sequence.addAction(factory.createStoreCSVIntoUserListAction(sprite, sequence, formula(.storeCsvIntoUserlistColumn), formula(.storeCsvIntoUserlistCsv), list))
         case "AssertUserListsBrick":
             let actual = selectedUserDataLists[.assertListsActual] ?? sprite.userLists.first
