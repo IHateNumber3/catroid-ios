@@ -98,7 +98,10 @@ enum PocketCodeAndroidLayoutRenderer {
                 label.layoutMargins = UIEdgeInsets(top: 3, left: 7, bottom: 3, right: 7)
                 label.widthAnchor.constraint(greaterThanOrEqualToConstant: 28).isActive = true
             } else {
-                label.text = textIndex == 0 ? title : (child.attributes["android:text"]?.replacingOccurrences(of: "@string/", with: "") ?? "")
+                let androidText = child.attributes["android:text"] ?? ""
+                let resourceName = androidText.hasPrefix("@string/") ? String(androidText.dropFirst(8)) : ""
+                let localizedText = resourceName.isEmpty ? nil : PocketCodeAndroidAssets.androidString(named: resourceName)
+                label.text = textIndex == 0 ? title : (localizedText ?? "")
                 label.textColor = .white
                 label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
                 textIndex += 1
