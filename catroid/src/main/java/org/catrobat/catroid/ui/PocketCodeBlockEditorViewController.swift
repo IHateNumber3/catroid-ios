@@ -550,19 +550,34 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
 
     private func eventDescription(for brick: Brick) -> String {
         if brick is WhenStartedBrick { return "программа запускается" }
-        if brick is WhenBackgroundChangesBrick { return "изменяется фон сцены" }
-        if brick is WhenClonedBrick { return "создаётся клон" }
-        if brick is WhenTouchDownBrick { return "касание объекта" }
-        if brick is WhenBounceOffBrick { return "объект сталкивается" }
+        if let background = brick as? WhenBackgroundChangesBrick {
+            return background.look.map { "фон меняется на: \($0.name)" } ?? "меняется фон сцены"
+        }
+        if brick is WhenClonedBrick { return "объект создан как клон" }
+        if brick is WhenTouchDownBrick { return "нажата сцена" }
+        if brick is WhenBounceOffBrick {
+            let name = (brick as? WhenBounceOffBrick)?.typedScript.spriteToBounceOffName
+            return name.map { "столкновение с объектом: \($0)" } ?? "столкновение с любым объектом или краем"
+        }
         if let receiver = brick as? BroadcastReceiverBrick {
             let message = receiver.broadcastMessage?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             return message.isEmpty ? "получено сообщение · нажми, чтобы выбрать" : "получено сообщение: \(message)"
         }
-        if brick is WhenConditionBrick { return "выполняется условие" }
-        if brick is WhenGamepadButtonBrick { return "нажата кнопка геймпада" }
-        if brick is WhenNfcBrick { return "событие NFC" }
-        if brick is WhenRaspiPinChangedBrick { return "изменяется контакт Raspberry Pi" }
-        if brick is WhenBrick { return "срабатывает событие" }
+        if let condition = brick as? WhenConditionBrick {
+            let value = condition.conditionFormula.root.map { FormulaExpressionParser.string(from: $0) } ?? "0"
+            return "условие: \(value)"
+        }
+        if let gamepad = brick as? WhenGamepadButtonBrick {
+            return "кнопка геймпада: \(gamepad.typedScript.action ?? "не выбрана")"
+        }
+        if let nfc = brick as? WhenNfcBrick {
+            return nfc.typedScript.matchAll ? "любая NFC-метка" :
+                "NFC-метка: \(nfc.typedScript.nfcTag?.name ?? "не выбрана")"
+        }
+        if let raspi = brick as? WhenRaspiPinChangedBrick {
+            return "GPIO \(raspi.typedScript.pin ?? "не выбран") → \(raspi.typedScript.eventValue ?? "не выбрано")"
+        }
+        if brick is WhenBrick { return "объект нажат" }
         return title(for: brick)
     }
 
