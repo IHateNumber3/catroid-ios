@@ -144,7 +144,6 @@ public final class SpriteViewController: UIViewController, UIDocumentPickerDeleg
                 script.setParents()
                 self.sprite.addScript(script)
                 self.save()
-                self.open(script)
             })
         }
         sheet.addAction(UIAlertAction(title: "Отмена", style: .cancel))
@@ -227,17 +226,26 @@ public final class SpriteViewController: UIViewController, UIDocumentPickerDeleg
 }
 
 extension SpriteViewController: UITableViewDataSource, UITableViewDelegate {
-    public func numberOfSections(in tableView: UITableView) -> Int { 1 }
+    public func numberOfSections(in tableView: UITableView) -> Int {
+        selectedTab == 0 ? max(1, sprite.scriptList.count) : 1
+    }
+
     public func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
         switch selectedTab {
-        case 0: return sprite.scriptList.count
+        case 0:
+            guard section < sprite.scriptList.count else { return 1 }
+            return max(1, sprite.scriptList[section].brickList.count + 1)
         case 1: return sprite.lookList.count
         default: return sprite.soundList.count
         }
     }
 
     public func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {
-        return ["Скрипты", "Образы объекта", "Звуки объекта"][selectedTab]
+        selectedTab == 0 ? nil : ["", "Образы объекта", "Звуки объекта"][selectedTab]
+    }
+
+    public func tableView(_ tableView: UITableView, heightForHeaderInSection section: Int) -> CGFloat {
+        selectedTab == 0 ? 8 : UITableView.automaticDimension
     }
 
     public func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
@@ -245,11 +253,26 @@ extension SpriteViewController: UITableViewDataSource, UITableViewDelegate {
         var c = cell.defaultContentConfiguration()
         switch selectedTab {
         case 0:
-            let script = sprite.scriptList[indexPath.row]
-            c.text = eventName(script)
-            c.secondaryText = script.brickList.isEmpty ? "Пустой скрипт · нажми, чтобы добавить блоки" : script.brickList.map(blockName).joined(separator: "  ›  ")
-            c.image = PocketCodeAndroidAssets.spriteTabIcon(named: "scripts", tint: CatroidMaterial3.primary)
-            cell.accessoryType = .disclosureIndicator
+            guard indexPath.section < sprite.scriptList.count else { return cell }
+            let script = sprite.scriptList[indexPath.section]
+            if indexPath.row == 0 {
+                c.text = "⏱  " + eventName(script)
+                c.secondaryText = script.brickList.isEmpty ? "Пустой стек · добавь блоки кнопкой ＋" : "(script.brickList.count) блок(ов)"
+                c.image = PocketCodeAndroidAssets.spriteTabIcon(named: "scripts", tint: CatroidMaterial3.primary)
+                c.textProperties.font = .systemFont(ofSize: 16, weight: .bold)
+                c.textProperties.color = .white
+                cell.backgroundColor = CatroidMaterial3.secondary
+                cell.accessoryType = .none
+            } else {
+                let brick = script.brickList[indexPath.row - 1]
+                c.text = "    " + blockName(brick)
+                c.secondaryText = brick is CompositeBrick ? "Управляющий блок · вложенные блоки" : "Блок скрипта"
+                c.image = nil
+                c.textProperties.font = .systemFont(ofSize: 15, weight: .medium)
+                c.textProperties.color = CatroidMaterial3.onSurface
+                cell.backgroundColor = CatroidMaterial3.surfaceContainer
+                cell.accessoryType = .disclosureIndicator
+            }
         case 1:
             let look = sprite.lookList[indexPath.row]
             c.text = look.name
@@ -265,6 +288,11 @@ extension SpriteViewController: UITableViewDataSource, UITableViewDelegate {
             cell.accessoryType = .none
         }
         cell.contentConfiguration = c
+        if selectedTab == 0 {
+            cell.layer.cornerRadius = indexPath.row == 0 ? 12 : 8
+            cell.clipsToBounds = true
+            cell.selectionStyle = indexPath.row == 0 ? .none : .default
+        }
         return cell
     }
 
@@ -272,7 +300,8 @@ extension SpriteViewController: UITableViewDataSource, UITableViewDelegate {
         tableView.deselectRow(at: indexPath, animated: true)
         switch selectedTab {
         case 0:
-            open(sprite.scriptList[indexPath.row])
+            guard indexPath.section < sprite.scriptList.count else { return }
+            if indexPath.row > 0 { open(sprite.scriptList[indexPath.section]) }
         case 1:
             let look = sprite.lookList[indexPath.row]
             guard let image = UIImage(contentsOfFile: look.file.path) else {
@@ -293,13 +322,16 @@ extension SpriteViewController: UITableViewDataSource, UITableViewDelegate {
         }
     }
 
-    public func tableView(_ tableView: UITableView, canEditRowAt indexPath: IndexPath) -> Bool { true }
+    public func tableView(_ tableView: UITableView, canEditRowAt indexPath: IndexPath) -> Bool {
+        selectedTab != 0 || indexPath.row == 0
+    }
 
     public func tableView(_ tableView: UITableView, commit editingStyle: UITableViewCell.EditingStyle, forRowAt indexPath: IndexPath) {
         guard editingStyle == .delete else { return }
         switch selectedTab {
         case 0:
-            _ = sprite.removeScript(sprite.scriptList[indexPath.row])
+            guard indexPath.section < sprite.scriptList.count, indexPath.row == 0 else { return }
+            _ = sprite.removeScript(sprite.scriptList[indexPath.section])
         case 1:
             let look = sprite.lookList[indexPath.row]
             var looks = sprite.lookList
