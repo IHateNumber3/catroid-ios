@@ -21,7 +21,7 @@ public class BrickLayout: UIView {
         setupLayout()
     }
 
-    required init?(coder: Codable) {
+    required init?(coder: NSCoder) {
         super.init(coder: coder)
         setupLayout()
     }
