@@ -578,6 +578,29 @@ public enum CatrobatScriptArchiveCodec {
         return script
     }
 
+    /// Resolves Android/XStream sound references such as
+    /// ../../../../../soundList/sound[3] against the owning object's soundList.
+    /// XStream uses one-based indices and omits [1] for the first entry.
+    public static func resolveArchivedSound(_ soundNode: CatrobatXMLNode?, in sprite: Sprite?) -> SoundInfo? {
+        guard let soundNode = soundNode, let sprite = sprite else { return nil }
+        let reference = soundNode.attributes["reference"] ?? ""
+        if let marker = reference.range(of: "soundList/sound", options: .backwards) {
+            let suffix = String(reference[marker.upperBound...])
+            let indexText = suffix.hasPrefix("[") ? suffix.dropFirst().prefix { $0.isNumber } : Substring("1")
+            if let oneBasedIndex = Int(indexText), oneBasedIndex > 0,
+               sprite.soundList.indices.contains(oneBasedIndex - 1) {
+                return sprite.soundList[oneBasedIndex - 1]
+            }
+        }
+        let name = soundNode.attributes["name"] ?? soundNode[child: "name"]?.text ?? ""
+        let rawFileName = soundNode.attributes["fileName"] ?? soundNode[child: "fileName"]?.text ?? ""
+        let fileName = rawFileName.isEmpty ? "" : URL(fileURLWithPath: rawFileName).lastPathComponent
+        return sprite.soundList.first {
+            (!fileName.isEmpty && $0.fileName?.caseInsensitiveCompare(fileName) == .orderedSame) ||
+            (!name.isEmpty && $0.name.localizedCaseInsensitiveCompare(name) == .orderedSame)
+        }
+    }
+
     private static func decodeBrick(_ node: CatrobatXMLNode, sprite: Sprite?) -> Brick {
         let typeName = node.attributes["type"] ?? ""
         let brick = makeBrick(typeName) ?? ArchivedBrick()
@@ -629,17 +652,7 @@ public enum CatrobatScriptArchiveCodec {
                 .trimmingCharacters(in: .whitespacesAndNewlines)
         }
         if let soundBrick = brick as? PlaySoundBrick {
-            if let soundNode = node[child: "sound"] {
-                let soundName = soundNode.attributes["name"] ?? soundNode[child: "name"]?.text ?? ""
-                let rawFileName = soundNode.attributes["fileName"] ?? soundNode[child: "fileName"]?.text ?? ""
-                let fileName = rawFileName.isEmpty ? "" : URL(fileURLWithPath: rawFileName).lastPathComponent
-                soundBrick.sound = sprite?.soundList.first {
-                    (!fileName.isEmpty && $0.fileName?.caseInsensitiveCompare(fileName) == .orderedSame) ||
-                    (!soundName.isEmpty && $0.name.localizedCaseInsensitiveCompare(soundName) == .orderedSame)
-                }
-            } else {
-                soundBrick.sound = nil
-            }
+            soundBrick.sound = resolveArchivedSound(node[child: "sound"], in: sprite)
         }
         if let userBrick = brick as? UserDefinedBrick {
             var dataList: [UserDefinedBrickData] = []
