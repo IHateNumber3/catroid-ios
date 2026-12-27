@@ -55,7 +55,9 @@ enum PocketCodeAndroidLayoutRenderer {
         var textIndex = 0
         var fieldIndex = 0
         var insertedIcon = false
-        for child in brickLayout.children {
+        let layoutChildren = flattenedLayoutChildren(of: brickLayout)
+        var renderedFormulaField = false
+        for child in layoutChildren {
             if child.name == "include" {
                 let reference = child.attributes["layout"] ?? ""
                 if reference.contains("icon_brick_category") {
@@ -73,22 +75,42 @@ enum PocketCodeAndroidLayoutRenderer {
                 continue
             }
             guard child.name == "TextView" || child.name == "EditText" ||
-                    child.name == "Spinner" || child.name == "CheckBox" else { continue }
+                    child.name == "Spinner" || child.name == "CheckBox" ||
+                    child.name == "ImageView" else { continue }
             if child.attributes["android:visibility"] == "gone" { continue }
 
             let identifier = child.attributes["android:id"] ?? ""
             let isValueField = identifier.contains("edit_text") || child.name == "EditText" ||
                 child.name == "Spinner"
+            if child.name == "ImageView" {
+                continue
+            }
+            if child.name == "CheckBox" {
+                let checkbox = UIButton(type: .system)
+                checkbox.setImage(UIImage(systemName: "square"), for: .normal)
+                checkbox.setImage(UIImage(systemName: "checkmark.square.fill"), for: .selected)
+                checkbox.tintColor = .white
+                checkbox.addAction(UIAction { [weak checkbox] _ in
+                    checkbox?.isSelected.toggle()
+                }, for: .touchUpInside)
+                row.addArrangedSubview(checkbox)
+                continue
+            }
+            let styleName = (child.attributes["style"] ?? "").replacingOccurrences(of: "@style/", with: "")
+            let style = styleName.isEmpty ? [:] : PocketCodeAndroidAssets.androidStyleAttributes(named: styleName)
             let label = UILabel()
             label.numberOfLines = 1
             label.lineBreakMode = .byTruncatingTail
-            label.font = isValueField
-                ? .systemFont(ofSize: 15, weight: .semibold)
-                : .systemFont(ofSize: 15, weight: .medium)
+            let styleSize = style["android:textSize"].flatMap { raw -> CGFloat? in
+                let number = raw.replacingOccurrences(of: "sp", with: "").replacingOccurrences(of: "dp", with: "")
+                return Double(number).map(CGFloat.init)
+            } ?? (isValueField ? 15 : 16)
+            label.font = .systemFont(ofSize: styleSize, weight: isValueField ? .semibold : .medium)
             if isValueField {
-                let value = fieldValues.indices.contains(fieldIndex) ? fieldValues[fieldIndex] : detail
+                let value = fieldValues.indices.contains(fieldIndex) ? fieldValues[fieldIndex] : ""
                 let currentIndex = fieldIndex
                 fieldIndex += 1
+                renderedFormulaField = true
                 if let onFieldChanged {
                     let input = UITextField()
                     input.text = value.isEmpty ? "…" : value
@@ -125,12 +147,37 @@ enum PocketCodeAndroidLayoutRenderer {
                 let androidText = child.attributes["android:text"] ?? ""
                 let resourceName = androidText.hasPrefix("@string/") ? String(androidText.dropFirst(8)) : ""
                 let localizedText = resourceName.isEmpty ? nil : PocketCodeAndroidAssets.androidString(named: resourceName)
-                label.text = textIndex == 0 ? title : (localizedText ?? "")
+                let isFirstText = textIndex == 0
+                let isDynamicText = androidText.isEmpty && !identifier.isEmpty
+                if isDynamicText {
+                    let dynamicName: String
+                    if identifier.contains("step_text_view") {
+                        dynamicName = "шагов"
+                    } else if identifier.contains("time_text_view") {
+                        dynamicName = "раз"
+                    } else {
+                        dynamicName = ""
+                    }
+                    label.text = dynamicName
+                } else {
+                    label.text = isFirstText ? (localizedText ?? title) : (localizedText ?? "")
+                }
                 label.textColor = .white
                 label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
                 textIndex += 1
             }
             row.addArrangedSubview(label)
+        }
+
+        if !renderedFormulaField && fieldValues.isEmpty && !detail.isEmpty {
+            let summary = UILabel()
+            summary.text = detail
+            summary.textColor = UIColor.white.withAlphaComponent(0.92)
+            summary.font = .systemFont(ofSize: 13, weight: .regular)
+            summary.numberOfLines = 1
+            summary.lineBreakMode = .byTruncatingTail
+            summary.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+            row.addArrangedSubview(summary)
         }
 
         if !insertedIcon, let iconImage = PocketCodeAndroidAssets.categoryIcon(for: category) {
@@ -147,6 +194,19 @@ enum PocketCodeAndroidLayoutRenderer {
         row.backgroundColor = .clear
         row.translatesAutoresizingMaskIntoConstraints = false
         return row
+    }
+
+    /// Preserve the order of controls while flattening Android wrapper containers.
+    private static func flattenedLayoutChildren(of node: Node) -> [Node] {
+        var result: [Node] = []
+        for child in node.children {
+            if ["LinearLayout", "FrameLayout", "RelativeLayout", "androidx.constraintlayout.widget.ConstraintLayout"].contains(child.name) {
+                result.append(contentsOf: flattenedLayoutChildren(of: child))
+            } else {
+                result.append(child)
+            }
+        }
+        return result
     }
 
     private static func findBrickLayout(in node: Node) -> Node? {
