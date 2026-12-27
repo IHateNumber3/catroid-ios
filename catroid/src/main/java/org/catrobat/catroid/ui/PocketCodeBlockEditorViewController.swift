@@ -519,6 +519,7 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
     private func formulaFieldTitle(_ field: AnyHashable, index: Int) -> String {
         if let value = field.base as? BrickField { return value.rawValue.replacingOccurrences(of: "_", with: " ").lowercased().capitalized }
         if let value = field.base as? AndroidBrickFormulaField { return value.rawValue.replacingOccurrences(of: "_", with: " ").lowercased().capitalized }
+        if let value = field.base as? InputFormulaField { return value.input.replacingOccurrences(of: "_", with: " ").capitalized }
         return "Параметр \(index + 1)"
     }
 
@@ -834,8 +835,10 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         let current = brick.getFormulaWithBrickField(field).root?.getValue() ?? "0"
         let rawField = (field.base as? BrickField)?.rawValue
             ?? (field.base as? AndroidBrickFormulaField)?.rawValue
+            ?? (field.base as? InputFormulaField)?.input
         let isTextFormula = (rawField.flatMap { BrickField(rawValue: $0) }
             .map { BrickField.isExpectingStringValue($0) } ?? false)
+            || brick.getFormulaWithBrickField(field).root?.elementType == .string
             || brick is SpeakBrick || brick is SpeakAndWaitBrick || brick is ThinkBubbleBrick
         let project = ProjectManager.shared.currentProject
         var availableVariables = sprite.userVariables + (project?.userVariables ?? []) + (project?.multiplayerVariables ?? [])
