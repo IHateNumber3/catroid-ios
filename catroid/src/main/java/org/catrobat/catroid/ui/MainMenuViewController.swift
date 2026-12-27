@@ -395,7 +395,7 @@ public final class MainMenuViewController: UIViewController {
                 row.addArrangedSubview(remoteCard(
                     title: project.name, subtitle: project.author, imageURL: project.screenshotSmall,
                     width: 116, imageHeight: 92
-                ) { [weak self] in self?.openWeb(project.projectURL) })
+                ) { [weak self] in self?.openWeb(project.projectUrl) })
             }
             section.addArrangedSubview(horizontalScroller(row, height: 150))
             categoryColumn.addArrangedSubview(section)
