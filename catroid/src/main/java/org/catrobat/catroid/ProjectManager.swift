@@ -160,8 +160,10 @@ public final class ProjectManager {
         if let delegate = settingsDelegate {
             delegate.projectRequires(loaded.getRequiredResources())
         }
+        editedScene = loaded.defaultScene
         playingScene = loaded.defaultScene
         currentSprite = nil
+        loaded.broadcastMessageContainer.update()
     }
 
     private func restorePreviousProject(_ previous: Project?) {
