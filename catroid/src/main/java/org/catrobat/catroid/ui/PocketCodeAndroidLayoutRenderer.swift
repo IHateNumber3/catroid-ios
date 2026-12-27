@@ -103,8 +103,9 @@ enum PocketCodeAndroidLayoutRenderer {
             if child.attributes["android:visibility"] == "gone" { continue }
 
             let identifier = child.attributes["android:id"] ?? ""
+            let isSpinner = child.name == "Spinner"
             let isValueField = identifier.contains("edit_text") || child.name == "EditText" ||
-                child.name == "Spinner"
+                isSpinner
             if child.name == "ImageView" {
                 let source = child.attributes["android:src"] ?? child.attributes["app:srcCompat"] ?? ""
                 if source.hasPrefix("@drawable/") || source.hasPrefix("@mipmap/") {
@@ -163,6 +164,28 @@ enum PocketCodeAndroidLayoutRenderer {
                 let currentIndex = fieldIndex
                 fieldIndex += 1
                 renderedFormulaField = true
+                if isSpinner {
+                    // Match the compact, outlined dropdown preview shown in the block picker.
+                    // The containing brick handles selection; this control is visual only.
+                    let selector = UIButton(type: .system)
+                    selector.setTitle((value.isEmpty ? "…" : value) + "  ▾", for: .normal)
+                    selector.setTitleColor(.white, for: .normal)
+                    selector.titleLabel?.font = .systemFont(ofSize: 14, weight: .semibold)
+                    selector.titleLabel?.lineBreakMode = .byTruncatingTail
+                    selector.contentHorizontalAlignment = .center
+                    selector.contentEdgeInsets = UIEdgeInsets(top: 4, left: 9, bottom: 4, right: 9)
+                    selector.backgroundColor = UIColor.white.withAlphaComponent(0.14)
+                    selector.layer.cornerRadius = 6
+                    selector.layer.borderWidth = 1
+                    selector.layer.borderColor = UIColor.white.withAlphaComponent(0.32).cgColor
+                    selector.accessibilityIdentifier = "android-spinner"
+                    selector.accessibilityLabel = value
+                    selector.isUserInteractionEnabled = false
+                    selector.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+                    selector.heightAnchor.constraint(greaterThanOrEqualToConstant: 27).isActive = true
+                    row.addArrangedSubview(selector)
+                    continue
+                }
                 if let onFieldChanged {
                     let input = UITextField()
                     input.text = value.isEmpty ? "…" : value
