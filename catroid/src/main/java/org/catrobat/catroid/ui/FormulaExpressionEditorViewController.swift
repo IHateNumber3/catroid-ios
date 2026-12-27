@@ -2,11 +2,14 @@ import UIKit
 
 /// Pocket Code-style formula keyboard. Tokens are inserted into a single editable
 /// expression; the parser converts the expression to the runtime Formula tree.
-public final class FormulaExpressionEditorViewController: UIViewController {
+public final class FormulaExpressionEditorViewController: UIViewController, UIColorPickerViewControllerDelegate {
     private let initialValue: String
     private var variables: [String]
     private let onSave: (String) -> Void
     private let onCreateVariable: ((String) -> Void)?
+    private var showsColorPicker = false
+    private let colorButton = UIButton(type: .system)
+    private let hexButton = UIButton(type: .system)
     private let field = UITextField()
     private let variableButton = UIButton(type: .system)
     private let category = UISegmentedControl(items: ["Матем.", "Логика", "Текст", "Списки", "Датчики", "Перем."])
@@ -21,10 +24,11 @@ public final class FormulaExpressionEditorViewController: UIViewController {
         []
     ]
 
-    public init(value: String, variables: [String], onCreateVariable: ((String) -> Void)? = nil, onSave: @escaping (String) -> Void) {
+    public init(value: String, variables: [String], onCreateVariable: ((String) -> Void)? = nil, showsColorPicker: Bool = false, onSave: @escaping (String) -> Void) {
         initialValue = value
         self.variables = variables
         self.onCreateVariable = onCreateVariable
+        self.showsColorPicker = showsColorPicker
         self.onSave = onSave
         super.init(nibName: nil, bundle: nil)
         title = "Редактор формул"
@@ -55,6 +59,18 @@ public final class FormulaExpressionEditorViewController: UIViewController {
         variableButton.layer.borderColor = CatroidMaterial3.outline.withAlphaComponent(0.55).cgColor
         variableButton.addTarget(self, action: #selector(chooseVariable), for: .touchUpInside)
         variableButton.translatesAutoresizingMaskIntoConstraints = false
+        colorButton.setTitle("🎨  Цвет", for: .normal)
+        colorButton.backgroundColor = CatroidMaterial3.surfaceContainerHigh
+        colorButton.setTitleColor(CatroidMaterial3.primary, for: .normal)
+        colorButton.layer.cornerRadius = 12
+        colorButton.addTarget(self, action: #selector(openColorPicker), for: .touchUpInside)
+        colorButton.translatesAutoresizingMaskIntoConstraints = false
+        colorButton.isHidden = !showsColorPicker
+        hexButton.setTitle("HEX: " + (field.text ?? "#FFFFFF"), for: .normal)
+        hexButton.titleLabel?.font = .monospacedSystemFont(ofSize: 13, weight: .semibold)
+        hexButton.addTarget(self, action: #selector(editHex), for: .touchUpInside)
+        hexButton.translatesAutoresizingMaskIntoConstraints = false
+        hexButton.isHidden = !showsColorPicker
         keys.axis = .vertical
         keys.spacing = 8
         keys.distribution = .fill
@@ -66,6 +82,8 @@ public final class FormulaExpressionEditorViewController: UIViewController {
         scroll.addSubview(keys)
         view.addSubview(field)
         view.addSubview(variableButton)
+        view.addSubview(colorButton)
+        view.addSubview(hexButton)
         view.addSubview(category)
         view.addSubview(scroll)
         NSLayoutConstraint.activate([
@@ -77,7 +95,15 @@ public final class FormulaExpressionEditorViewController: UIViewController {
             variableButton.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 14),
             variableButton.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -14),
             variableButton.heightAnchor.constraint(equalToConstant: 44),
-            category.topAnchor.constraint(equalTo: variableButton.bottomAnchor, constant: 10),
+            colorButton.topAnchor.constraint(equalTo: variableButton.bottomAnchor, constant: 6),
+            colorButton.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 14),
+            colorButton.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -14),
+            colorButton.heightAnchor.constraint(equalToConstant: 40),
+            hexButton.topAnchor.constraint(equalTo: colorButton.bottomAnchor, constant: 3),
+            hexButton.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 14),
+            hexButton.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -14),
+            hexButton.heightAnchor.constraint(equalToConstant: 30),
+            category.topAnchor.constraint(equalTo: showsColorPicker ? hexButton.bottomAnchor : variableButton.bottomAnchor, constant: 10),
             category.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 10),
             category.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -10),
             scroll.topAnchor.constraint(equalTo: category.bottomAnchor, constant: 12),
@@ -93,6 +119,68 @@ public final class FormulaExpressionEditorViewController: UIViewController {
     }
 
     @objc private func changeCategory() { renderKeys() }
+
+    @objc private func openColorPicker() {
+        let picker = UIColorPickerViewController()
+        picker.delegate = self
+        picker.supportsAlpha = false
+        picker.selectedColor = Self.color(from: field.text ?? "#FFFFFF") ?? .white
+        present(picker, animated: true)
+    }
+
+    func colorPickerViewControllerDidSelectColor(_ viewController: UIColorPickerViewController) {
+        applyColor(viewController.selectedColor)
+    }
+
+    func colorPickerViewControllerDidFinish(_ viewController: UIColorPickerViewController) {
+        applyColor(viewController.selectedColor)
+    }
+
+    private func applyColor(_ color: UIColor) {
+        var red: CGFloat = 1, green: CGFloat = 1, blue: CGFloat = 1
+        color.getRed(&red, green: &green, blue: &blue, alpha: nil)
+        let hex = String(format: "#%02X%02X%02X", Int(red * 255), Int(green * 255), Int(blue * 255))
+        field.text = hex
+        hexButton.setTitle("HEX: " + hex, for: .normal)
+    }
+
+    @objc private func editHex() {
+        let alert = UIAlertController(title: "Цвет HEX", message: "Введи #RRGGBB. Можно скопировать или вставить значение.", preferredStyle: .alert)
+        alert.addTextField { text in
+            text.placeholder = "#RRGGBB"
+            text.text = self.field.text
+            text.autocapitalizationType = .allCharacters
+            text.autocorrectionType = .no
+        }
+        alert.addAction(UIAlertAction(title: "Копировать", style: .default) { [weak alert] _ in
+            UIPasteboard.general.string = alert?.textFields?.first?.text
+        })
+        alert.addAction(UIAlertAction(title: "Вставить", style: .default) { [weak self] _ in
+            guard let self, let value = UIPasteboard.general.string else { return }
+            self.applyHex(value)
+        })
+        alert.addAction(UIAlertAction(title: "Отмена", style: .cancel))
+        alert.addAction(UIAlertAction(title: "Применить", style: .default) { [weak self, weak alert] _ in
+            guard let self, let value = alert?.textFields?.first?.text else { return }
+            self.applyHex(value)
+        })
+        present(alert, animated: true)
+    }
+
+    private func applyHex(_ raw: String) {
+        let hex = raw.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        guard Self.color(from: hex) != nil else { return }
+        field.text = hex
+        hexButton.setTitle("HEX: " + hex, for: .normal)
+    }
+
+    private static func color(from raw: String) -> UIColor? {
+        let value = raw.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: "#", with: "")
+        guard value.count == 6, let number = UInt64(value, radix: 16) else { return nil }
+        return UIColor(red: CGFloat((number >> 16) & 255) / 255,
+                       green: CGFloat((number >> 8) & 255) / 255,
+                       blue: CGFloat(number & 255) / 255, alpha: 1)
+    }
 
     public func updateVariables(_ names: [String]) {
         variables = Array(NSOrderedSet(array: names)).compactMap { $0 as? String }.sorted()
