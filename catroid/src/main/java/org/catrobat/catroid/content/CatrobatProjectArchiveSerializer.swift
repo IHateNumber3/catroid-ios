@@ -108,6 +108,9 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
         if project.sceneList.isEmpty {
             throw ProjectError.loading("The Catrobat project contains no scenes or objects.")
         }
+        // Legacy scene-level variable maps are restored after object scripts.
+        // Rebind every variable-selecting brick only after all scopes exist.
+        CatrobatScriptArchiveCodec.resolveUserVariableReferences(in: project)
         restoreDeviceData(for: project)
         return project
     }
