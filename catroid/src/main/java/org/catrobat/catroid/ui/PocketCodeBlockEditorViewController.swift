@@ -1297,7 +1297,7 @@ private final class AndroidFormulaFieldsViewController: UITableViewController {
         super.viewDidLoad()
         CatroidMaterial3.apply(to: self, title: blockTitle)
         navigationItem.rightBarButtonItem = UIBarButtonItem(title: "Готово", style: .done, target: self, action: #selector(done))
-        tableView.rowHeight = 68
+        tableView.rowHeight = 86
         tableView.register(UITableViewCell.self, forCellReuseIdentifier: "AndroidFormulaField")
     }
 
@@ -1313,13 +1313,41 @@ private final class AndroidFormulaFieldsViewController: UITableViewController {
     override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let cell = tableView.dequeueReusableCell(withIdentifier: "AndroidFormulaField", for: indexPath)
         let field = fields[indexPath.row]
-        var content = cell.defaultContentConfiguration()
-        content.text = fieldTitle(field, indexPath.row)
-        content.secondaryText = fieldValue(field)
-        content.textProperties.color = CatroidMaterial3.onSurface
-        content.secondaryTextProperties.color = CatroidMaterial3.onSurfaceVariant
-        cell.contentConfiguration = content
-        cell.accessoryType = .disclosureIndicator
+        cell.contentView.subviews.forEach { $0.removeFromSuperview() }
+        let titleLabel = UILabel()
+        titleLabel.text = fieldTitle(field, indexPath.row)
+        titleLabel.font = .systemFont(ofSize: 13, weight: .semibold)
+        titleLabel.textColor = CatroidMaterial3.onSurfaceVariant
+        let valueButton = UIButton(type: .system)
+        valueButton.setTitle(fieldValue(field) + "  ▾", for: .normal)
+        valueButton.contentHorizontalAlignment = .left
+        valueButton.titleLabel?.font = .systemFont(ofSize: 15, weight: .medium)
+        valueButton.titleLabel?.lineBreakMode = .byTruncatingTail
+        valueButton.setTitleColor(CatroidMaterial3.onSurface, for: .normal)
+        valueButton.backgroundColor = CatroidMaterial3.surfaceContainerHigh
+        valueButton.contentEdgeInsets = UIEdgeInsets(top: 7, left: 10, bottom: 7, right: 10)
+        valueButton.layer.cornerRadius = 8
+        valueButton.layer.borderWidth = 1
+        valueButton.layer.borderColor = CatroidMaterial3.outline.withAlphaComponent(0.45).cgColor
+        valueButton.addAction(UIAction { [weak self] _ in
+            guard let self else { return }
+            self.onSelect(field, self)
+        }, for: .touchUpInside)
+        titleLabel.translatesAutoresizingMaskIntoConstraints = false
+        valueButton.translatesAutoresizingMaskIntoConstraints = false
+        cell.contentView.addSubview(titleLabel)
+        cell.contentView.addSubview(valueButton)
+        NSLayoutConstraint.activate([
+            titleLabel.topAnchor.constraint(equalTo: cell.contentView.topAnchor, constant: 8),
+            titleLabel.leadingAnchor.constraint(equalTo: cell.contentView.leadingAnchor, constant: 16),
+            titleLabel.trailingAnchor.constraint(equalTo: cell.contentView.trailingAnchor, constant: -16),
+            valueButton.topAnchor.constraint(equalTo: titleLabel.bottomAnchor, constant: 5),
+            valueButton.leadingAnchor.constraint(equalTo: cell.contentView.leadingAnchor, constant: 16),
+            valueButton.trailingAnchor.constraint(lessThanOrEqualTo: cell.contentView.trailingAnchor, constant: -16),
+            valueButton.bottomAnchor.constraint(equalTo: cell.contentView.bottomAnchor, constant: -8),
+            valueButton.heightAnchor.constraint(equalToConstant: 36)
+        ])
+        cell.accessoryType = .none
         CatroidMaterial3.styleCell(cell)
         return cell
     }
@@ -1358,7 +1386,7 @@ private final class AndroidBrickSettingsViewController: UITableViewController {
         super.viewDidLoad()
         CatroidMaterial3.apply(to: self, title: blockTitle)
         navigationItem.rightBarButtonItem = UIBarButtonItem(title: "Готово", style: .done, target: self, action: #selector(done))
-        tableView.rowHeight = 68
+        tableView.rowHeight = 86
         tableView.register(UITableViewCell.self, forCellReuseIdentifier: "AndroidBrickSetting")
     }
 
@@ -1374,13 +1402,41 @@ private final class AndroidBrickSettingsViewController: UITableViewController {
     override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let cell = tableView.dequeueReusableCell(withIdentifier: "AndroidBrickSetting", for: indexPath)
         let row = rows[indexPath.row]
-        var content = cell.defaultContentConfiguration()
-        content.text = row.title
-        content.secondaryText = row.value()
-        content.textProperties.color = CatroidMaterial3.onSurface
-        content.secondaryTextProperties.color = CatroidMaterial3.onSurfaceVariant
-        cell.contentConfiguration = content
-        cell.accessoryType = .disclosureIndicator
+        cell.contentView.subviews.forEach { $0.removeFromSuperview() }
+        let titleLabel = UILabel()
+        titleLabel.text = row.title
+        titleLabel.font = .systemFont(ofSize: 13, weight: .semibold)
+        titleLabel.textColor = CatroidMaterial3.onSurfaceVariant
+        let valueButton = UIButton(type: .system)
+        valueButton.setTitle(row.value() + "  ▾", for: .normal)
+        valueButton.contentHorizontalAlignment = .left
+        valueButton.titleLabel?.font = .systemFont(ofSize: 15, weight: .medium)
+        valueButton.titleLabel?.lineBreakMode = .byTruncatingTail
+        valueButton.setTitleColor(CatroidMaterial3.onSurface, for: .normal)
+        valueButton.backgroundColor = CatroidMaterial3.surfaceContainerHigh
+        valueButton.contentEdgeInsets = UIEdgeInsets(top: 7, left: 10, bottom: 7, right: 10)
+        valueButton.layer.cornerRadius = 8
+        valueButton.layer.borderWidth = 1
+        valueButton.layer.borderColor = CatroidMaterial3.outline.withAlphaComponent(0.45).cgColor
+        valueButton.addAction(UIAction { [weak self] _ in
+            guard let self else { return }
+            row.action(self)
+        }, for: .touchUpInside)
+        titleLabel.translatesAutoresizingMaskIntoConstraints = false
+        valueButton.translatesAutoresizingMaskIntoConstraints = false
+        cell.contentView.addSubview(titleLabel)
+        cell.contentView.addSubview(valueButton)
+        NSLayoutConstraint.activate([
+            titleLabel.topAnchor.constraint(equalTo: cell.contentView.topAnchor, constant: 8),
+            titleLabel.leadingAnchor.constraint(equalTo: cell.contentView.leadingAnchor, constant: 16),
+            titleLabel.trailingAnchor.constraint(equalTo: cell.contentView.trailingAnchor, constant: -16),
+            valueButton.topAnchor.constraint(equalTo: titleLabel.bottomAnchor, constant: 5),
+            valueButton.leadingAnchor.constraint(equalTo: cell.contentView.leadingAnchor, constant: 16),
+            valueButton.trailingAnchor.constraint(lessThanOrEqualTo: cell.contentView.trailingAnchor, constant: -16),
+            valueButton.bottomAnchor.constraint(equalTo: cell.contentView.bottomAnchor, constant: -8),
+            valueButton.heightAnchor.constraint(equalToConstant: 36)
+        ])
+        cell.accessoryType = .none
         CatroidMaterial3.styleCell(cell)
         return cell
     }
