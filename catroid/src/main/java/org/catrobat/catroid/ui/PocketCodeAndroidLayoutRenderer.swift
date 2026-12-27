@@ -48,7 +48,7 @@ enum PocketCodeAndroidLayoutRenderer {
         row.axis = .horizontal
         row.alignment = .center
         row.distribution = .fill
-        row.spacing = 7
+        row.spacing = PocketCodeAndroidAssets.androidDimension(named: "material_design_spacing_small") ?? 8
         row.isLayoutMarginsRelativeArrangement = true
         row.layoutMargins = UIEdgeInsets(top: 7, left: 13, bottom: 7, right: 12)
 
@@ -66,8 +66,8 @@ enum PocketCodeAndroidLayoutRenderer {
                     icon.tintColor = .white
                     icon.translatesAutoresizingMaskIntoConstraints = false
                     NSLayoutConstraint.activate([
-                        icon.widthAnchor.constraint(equalToConstant: 30),
-                        icon.heightAnchor.constraint(equalToConstant: 30)
+                        icon.widthAnchor.constraint(equalToConstant: 40),
+                        icon.heightAnchor.constraint(equalToConstant: 40)
                     ])
                     row.addArrangedSubview(icon)
                     insertedIcon = true
@@ -103,7 +103,7 @@ enum PocketCodeAndroidLayoutRenderer {
             label.lineBreakMode = .byTruncatingTail
             let styleSize = style["android:textSize"].flatMap { raw -> CGFloat? in
                 let number = raw.replacingOccurrences(of: "sp", with: "").replacingOccurrences(of: "dp", with: "")
-                return Double(number).map(CGFloat.init)
+                return Double(number).map { CGFloat($0) }
             } ?? (isValueField ? 15 : 16)
             label.font = .systemFont(ofSize: styleSize, weight: isValueField ? .semibold : .medium)
             if isValueField {
@@ -126,7 +126,7 @@ enum PocketCodeAndroidLayoutRenderer {
                     input.keyboardType = .default
                     input.setContentHuggingPriority(.required, for: .horizontal)
                     input.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-                    input.widthAnchor.constraint(greaterThanOrEqualToConstant: 38).isActive = true
+                    input.widthAnchor.constraint(greaterThanOrEqualToConstant: PocketCodeAndroidAssets.androidDimension(named: "brick_edit_text_min_width") ?? 48).isActive = true
                     input.addAction(UIAction { [weak input] _ in
                         onFieldChanged(currentIndex, input?.text ?? "")
                     }, for: .editingDidEnd)
@@ -142,7 +142,7 @@ enum PocketCodeAndroidLayoutRenderer {
                 label.setContentHuggingPriority(.required, for: .horizontal)
                 label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
                 label.layoutMargins = UIEdgeInsets(top: 3, left: 7, bottom: 3, right: 7)
-                label.widthAnchor.constraint(greaterThanOrEqualToConstant: 28).isActive = true
+                label.widthAnchor.constraint(greaterThanOrEqualToConstant: PocketCodeAndroidAssets.androidDimension(named: "brick_edit_text_min_width") ?? 48).isActive = true
             } else {
                 let androidText = child.attributes["android:text"] ?? ""
                 let resourceName = androidText.hasPrefix("@string/") ? String(androidText.dropFirst(8)) : ""
