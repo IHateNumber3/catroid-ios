@@ -312,7 +312,7 @@ public final class MainMenuViewController: UIViewController {
     }
 
     private func loadCommunity() {
-        let base = URL(string: "https://share.catrob.at/app/")!
+        let base = URL(string: "https://share.catrobat.org/app/")!
         communityResponsesCompleted = 0
         fetch([FeaturedCommunityProject].self, url: apiURL("projects/featured", base: base, featured: true)) { [weak self] result in
             guard let self else { return }
@@ -524,7 +524,7 @@ public final class MainMenuViewController: UIViewController {
     }
 
     @objc private func openCommunity() {
-        openWeb("https://share.catrob.at/app/")
+        openWeb("https://share.catrobat.org/app/")
     }
 
     @objc private func settingsTapped() {
