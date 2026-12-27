@@ -271,16 +271,10 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
     }
 
     private func formulaPreview(for brick: Brick) -> String? {
-        guard let formulaBrick = brick as? FormulaBrick else { return nil }
-        let fields = formulaBrick.formulaMap.keys.sorted {
-            formulaFieldRawValue($0) < formulaFieldRawValue($1)
-        }
-        let previews = fields.compactMap { field -> String? in
-            let formula = formulaBrick.getFormulaWithBrickField(field)
-            guard let root = formula.root else { return nil }
-            let value = root.getValue()
-            guard !value.isEmpty else { return nil }
-            return formulaFieldTitle(formulaFieldRawValue(field)) + ": " + value
+        guard brick is FormulaBrick else { return nil }
+        // Keep the compact summary in the same Android XML order as the visible prototype.
+        let previews = prototypeFormulaFields(for: brick).map { title, value in
+            title + ": " + value
         }
         return previews.isEmpty ? nil : previews.joined(separator: "  ·  ")
     }
