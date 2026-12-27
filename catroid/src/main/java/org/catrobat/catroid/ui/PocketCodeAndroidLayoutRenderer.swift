@@ -44,20 +44,30 @@ enum PocketCodeAndroidLayoutRenderer {
         guard parser.parse(), let root = parserDelegate.roots.first,
               let brickLayout = findBrickLayout(in: root) else { return nil }
 
-        let row = UIStackView()
-        row.axis = .horizontal
-        row.alignment = .center
-        row.distribution = .fill
-        row.spacing = PocketCodeAndroidAssets.androidDimension(named: "material_design_spacing_small") ?? 8
-        row.isLayoutMarginsRelativeArrangement = true
-        row.layoutMargins = UIEdgeInsets(top: 7, left: 13, bottom: 7, right: 12)
+        let content = UIStackView()
+        content.axis = .vertical
+        content.alignment = .fill
+        content.distribution = .fill
+        content.spacing = 0
+        content.isLayoutMarginsRelativeArrangement = true
+        content.layoutMargins = UIEdgeInsets(top: 7, left: 13, bottom: 7, right: 12)
+        func makeHorizontalRow() -> UIStackView {
+            let stack = UIStackView()
+            stack.axis = .horizontal
+            stack.alignment = .center
+            stack.distribution = .fill
+            stack.spacing = PocketCodeAndroidAssets.androidDimension(named: "material_design_spacing_small") ?? 8
+            return stack
+        }
+        var row = makeHorizontalRow()
+        content.addArrangedSubview(row)
         let containerStyleName = (brickLayout.attributes["style"] ?? "").replacingOccurrences(of: "@style/", with: "")
         if !containerStyleName.isEmpty {
             let containerStyle = PocketCodeAndroidAssets.androidStyleAttributes(named: containerStyleName)
             if let minHeight = containerStyle["android:minHeight"],
                minHeight.hasPrefix("@dimen/"),
                let points = PocketCodeAndroidAssets.androidDimension(named: String(minHeight.dropFirst(7))) {
-                row.heightAnchor.constraint(greaterThanOrEqualToConstant: points).isActive = true
+                content.heightAnchor.constraint(greaterThanOrEqualToConstant: points).isActive = true
             }
         }
 
@@ -67,6 +77,12 @@ enum PocketCodeAndroidLayoutRenderer {
         let layoutChildren = flattenedLayoutChildren(of: brickLayout)
         var renderedFormulaField = false
         for child in layoutChildren {
+            let startsNewLine = child.attributes["app:layout_newLine"] == "true"
+                || child.attributes["layout_newLine"] == "true"
+            if startsNewLine && !row.arrangedSubviews.isEmpty {
+                row = makeHorizontalRow()
+                content.addArrangedSubview(row)
+            }
             if child.name == "include" {
                 let reference = child.attributes["layout"] ?? ""
                 if reference.contains("icon_brick_category") {
@@ -205,12 +221,13 @@ enum PocketCodeAndroidLayoutRenderer {
                 icon.widthAnchor.constraint(equalToConstant: 40),
                 icon.heightAnchor.constraint(equalToConstant: 40)
             ])
-            row.insertArrangedSubview(icon, at: 0)
+            let firstRow = content.arrangedSubviews.first as? UIStackView ?? row
+            firstRow.insertArrangedSubview(icon, at: 0)
         }
-        guard !row.arrangedSubviews.isEmpty else { return nil }
-        row.backgroundColor = .clear
-        row.translatesAutoresizingMaskIntoConstraints = false
-        return row
+        guard content.arrangedSubviews.contains(where: { ($0 as? UIStackView)?.arrangedSubviews.isEmpty == false }) else { return nil }
+        content.backgroundColor = .clear
+        content.translatesAutoresizingMaskIntoConstraints = false
+        return content
     }
 
     /// Preserve the order of controls while flattening Android wrapper containers.
