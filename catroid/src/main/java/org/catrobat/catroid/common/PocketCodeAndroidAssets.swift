@@ -202,6 +202,13 @@ public enum PocketCodeAndroidAssets {
         return nil
     }
 
+    /// Original Android res/layout/brick_*.xml, bundled by the XcodeGen resource target.
+    public static func androidLayoutXML(named filename: String) -> String? {
+        guard let url = resourceURL(named: filename),
+              url.path.contains("/layout/") || url.path.contains("/layout-ar/") else { return nil }
+        return try? String(contentsOf: url, encoding: .utf8)
+    }
+
     public static func drawable(named filename: String) -> UIImage? {
         lock.lock()
         if let cached = imageCache[filename] { lock.unlock(); return cached }
