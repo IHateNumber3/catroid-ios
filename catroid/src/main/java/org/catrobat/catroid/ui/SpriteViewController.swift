@@ -154,19 +154,21 @@ public final class SpriteViewController: UIViewController, UIDocumentPickerDeleg
     }
 
     private func addScript() {
-        let sheet = UIAlertController(title: "Новый скрипт", message: "Выбери событие запуска.", preferredStyle: .actionSheet)
+        let sheet = UIAlertController(title: "Новый скрипт", message: "Выбери оригинальное событие Pocket Code.", preferredStyle: .actionSheet)
         let events: [(String, () -> Script)] = [
             ("Когда программа запускается", { StartScript() }),
-            ("Когда объект нажат", { WhenTouchDownScript() }),
+            ("Когда объект нажат", { WhenScript() }),
+            ("Когда экран нажат", { WhenTouchDownScript() }),
             ("Когда объект создан как клон", { WhenClonedScript() }),
-            ("Когда фон меняется", { WhenBackgroundChangesScript() }),
-            ("Когда получено сообщение", { BroadcastScript(receivedMessage: "сообщение1") })
+            ("Когда объект отскакивает", { WhenBounceOffScript(spriteToBounceOffName: nil) }),
+            ("Когда меняется фон", { WhenBackgroundChangesScript() }),
+            ("Когда получено сообщение", { BroadcastScript(receivedMessage: "сообщение1") }),
+            ("Когда условие истинно", { WhenConditionScript(formula: Formula(0)) }),
+            ("Когда нажата кнопка геймпада", { WhenGamepadButtonScript(action: nil) }),
+            ("Когда обнаружена NFC-метка", { WhenNfcScript(nfcTag: nil) }),
+            ("Когда изменился вывод Raspberry Pi", { RaspiInterruptScript(pin: nil, eventValue: nil) })
         ]
         for (title, factory) in events {
-            let candidate = factory()
-            let alreadyExists = !(candidate is BroadcastScript) &&
-                sprite.scriptList.contains(where: { type(of: $0) == type(of: candidate) })
-            guard !alreadyExists else { continue }
             sheet.addAction(UIAlertAction(title: title, style: .default) { [weak self] _ in
                 guard let self else { return }
                 let script = factory()
@@ -508,10 +510,35 @@ extension SpriteViewController: UITableViewDataSource, UITableViewDelegate {
 
     private func eventName(_ script: Script) -> String {
         if script is StartScript { return "Когда программа запускается" }
-        if script is WhenTouchDownScript { return "Когда объект нажат" }
+        if script is WhenScript { return "Когда объект нажат" }
+        if script is WhenTouchDownScript { return "Когда экран нажат" }
         if script is WhenClonedScript { return "Когда объект создан как клон" }
-        if script is WhenBackgroundChangesScript { return "Когда фон меняется" }
-        if script is BroadcastScript { return "Когда получено сообщение" }
+        if let bounce = script as? WhenBounceOffScript {
+            return "Когда объект отскакивает от " + (bounce.spriteToBounceOffName ?? "любого объекта")
+        }
+        if let background = script as? WhenBackgroundChangesScript {
+            return "Когда меняется фон" + (background.look.map { ": " + $0.name } ?? "")
+        }
+        if let broadcast = script as? BroadcastScript {
+            let message = broadcast.broadcastMessage?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            return message.isEmpty ? "Когда получено сообщение" : "Когда получено сообщение: " + message
+        }
+        if let condition = script as? WhenConditionScript,
+           let brick = condition.scriptBrick as? WhenConditionBrick {
+            let value = brick.conditionFormula.root.map { FormulaExpressionParser.string(from: $0) } ?? "0"
+            return "Когда условие истинно: " + value
+        }
+        if let gamepad = script as? WhenGamepadButtonScript {
+            return "Когда нажата кнопка геймпада: " + (gamepad.action ?? "не выбрана")
+        }
+        if let nfc = script as? WhenNfcScript {
+            return nfc.matchAll ? "Когда обнаружена любая NFC-метка" :
+                "Когда обнаружена NFC-метка: " + (nfc.nfcTag?.name ?? "не выбрана")
+        }
+        if let raspi = script as? RaspiInterruptScript {
+            return "Когда Raspberry Pi: GPIO " + (raspi.pin ?? "не выбран") +
+                " → " + (raspi.eventValue ?? "значение не выбрано")
+        }
         return String(describing: type(of: script)).replacingOccurrences(of: "Script", with: "")
     }
 
@@ -831,11 +858,8 @@ extension ScriptEditorViewController: UITableViewDataSource, UITableViewDelegate
 enum CatrobatBlockPalette {
     private static let legacyGroups: [(String, [(String, () -> Brick)])] = [
         ("События", [
-            ("Когда проект запускается", { WhenStartedBrick() }),
-            ("Когда объект нажат", { WhenTouchDownBrick() }),
-            ("Когда объект создан как клон", { WhenClonedBrick() }),
-            ("Когда объект отскакивает", { WhenBounceOffBrick() }),
-            ("Когда меняется фон", { WhenBackgroundChangesBrick() }),
+            // Script triggers are created as Script subclasses from the script
+            // header menu, never inserted into another script's brickList.
             ("Отправить сообщение", { BroadcastBrick("сообщение1") }),
             ("Отправить сообщение и ждать", { BroadcastWaitBrick("сообщение1") })
         ]),
@@ -939,14 +963,7 @@ enum CatrobatBlockPalette {
             ("Если условие", { IfThenLogicBeginBrick(Formula(1)) }),
             ("Если / иначе", { IfLogicBeginBrick(Formula(1)) })
         ]),
-        ("Дополнительные события", [
-            ("Когда получено сообщение", { BroadcastReceiverBrick() }),
-            ("Когда условие истинно", { WhenConditionBrick() }),
-            ("Когда нажата кнопка геймпада", { WhenGamepadButtonBrick() }),
-            ("Когда обнаружен NFC", { WhenNfcBrick() }),
-            ("Когда изменился вывод Raspberry Pi", { WhenRaspiPinChangedBrick() }),
-            ("Событие", { WhenBrick() })
-        ]),
+
         ("Роботы и устройства", [
             ("Arduino: цифровой вывод", { ArduinoSendDigitalValueBrick() }),
             ("Raspberry Pi: PWM", { RaspiPwmBrick() }),
