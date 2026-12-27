@@ -323,7 +323,7 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         let scene = ProjectManager.shared.currentProject?.sceneList.first {
             $0.spriteList.contains { $0 === sprite }
         }
-        let looks = scene?.backgroundSprite.lookList ?? []
+        let looks = scene?.backgroundSprite?.lookList ?? []
         let sheet = UIAlertController(title: "Изменение фона", message: "Выбери фон, который запускает скрипт.", preferredStyle: .actionSheet)
         if looks.isEmpty {
             sheet.message = "Сначала добавь образ объекту «Фон», затем выбери его здесь."
