@@ -9,6 +9,7 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
     private let getBricks: () -> [Brick]
     private let setBricks: ([Brick]) -> Void
     private let isRoot: Bool
+    private let singleBrickMode: Bool
     private let scrollView = UIScrollView()
     private let stack = UIStackView()
     private let addButton = UIButton(type: .system)
@@ -19,8 +20,30 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         self.getBricks = { script.brickList }
         self.setBricks = { script.replaceBrickList($0) }
         self.isRoot = true
+        self.singleBrickMode = false
         super.init(nibName: nil, bundle: nil)
         self.title = "Скрипт"
+    }
+
+    /// Opens settings for one block without collapsing or navigating into its event stack.
+    public init(sprite: Sprite, script: Script, editingBrickAt index: Int) {
+        self.sprite = sprite
+        self.script = script
+        self.getBricks = {
+            guard script.brickList.indices.contains(index) else { return [] }
+            return [script.brickList[index]]
+        }
+        self.setBricks = { updated in
+            var list = script.brickList
+            guard list.indices.contains(index) else { return }
+            if let brick = updated.first { list[index] = brick }
+            else { list.remove(at: index) }
+            script.replaceBrickList(list)
+        }
+        self.isRoot = false
+        self.singleBrickMode = true
+        super.init(nibName: nil, bundle: nil)
+        self.title = "Настройки блока"
     }
 
     private init(sprite: Sprite, script: Script, title: String,
@@ -30,6 +53,7 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         self.getBricks = get
         self.setBricks = set
         self.isRoot = false
+        self.singleBrickMode = false
         super.init(nibName: nil, bundle: nil)
         self.title = title
     }
@@ -56,6 +80,7 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         CatroidMaterial3.stylePrimaryButton(addButton)
         addButton.contentEdgeInsets = UIEdgeInsets(top: 15, left: 20, bottom: 15, right: 20)
         addButton.addTarget(self, action: #selector(addBlock), for: .touchUpInside)
+        addButton.isHidden = singleBrickMode
         addButton.translatesAutoresizingMaskIntoConstraints = false
 
         view.addSubview(scrollView)
@@ -64,7 +89,7 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
             scrollView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 8),
             scrollView.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 12),
             scrollView.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -12),
-            scrollView.bottomAnchor.constraint(equalTo: addButton.topAnchor, constant: -10),
+            scrollView.bottomAnchor.constraint(equalTo: singleBrickMode ? view.safeAreaLayoutGuide.bottomAnchor : addButton.topAnchor, constant: singleBrickMode ? -8 : -10),
             stack.topAnchor.constraint(equalTo: scrollView.contentLayoutGuide.topAnchor, constant: 8),
             stack.leadingAnchor.constraint(equalTo: scrollView.frameLayoutGuide.leadingAnchor),
             stack.trailingAnchor.constraint(equalTo: scrollView.frameLayoutGuide.trailingAnchor),
@@ -269,16 +294,18 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
             wrapper.addArrangedSubview(nested)
         }
 
-        let reorder = UIStackView()
-        reorder.axis = .horizontal
-        reorder.distribution = .equalSpacing
-        let up = reorderButton("↑", enabled: index > 0) { [weak self] in self?.moveBrick(from: index, by: -1) }
-        let down = reorderButton("↓", enabled: index < getBricks().count - 1) { [weak self] in self?.moveBrick(from: index, by: 1) }
-        let remove = reorderButton("Удалить", enabled: true) { [weak self] in self?.removeBrick(at: index) }
-        reorder.addArrangedSubview(up)
-        reorder.addArrangedSubview(down)
-        reorder.addArrangedSubview(remove)
-        wrapper.addArrangedSubview(reorder)
+        if !singleBrickMode {
+            let reorder = UIStackView()
+            reorder.axis = .horizontal
+            reorder.distribution = .equalSpacing
+            let up = reorderButton("↑", enabled: index > 0) { [weak self] in self?.moveBrick(from: index, by: -1) }
+            let down = reorderButton("↓", enabled: index < getBricks().count - 1) { [weak self] in self?.moveBrick(from: index, by: 1) }
+            let remove = reorderButton("Удалить", enabled: true) { [weak self] in self?.removeBrick(at: index) }
+            reorder.addArrangedSubview(up)
+            reorder.addArrangedSubview(down)
+            reorder.addArrangedSubview(remove)
+            wrapper.addArrangedSubview(reorder)
+        }
         return wrapper
     }
 
@@ -294,6 +321,18 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         button.alpha = enabled ? 1 : 0.3
         button.addAction(UIAction { _ in action() }, for: .touchUpInside)
         return button
+    }
+
+    /// Shared Android-skinned block preview used by the always-expanded scripts list.
+    public func makeInlineBrickPreview(_ brick: Brick, onTap: @escaping () -> Void) -> UIView {
+        let card = PocketCodeBrickCard(title: title(for: brick),
+                                       detail: detail(for: brick),
+                                       color: color(for: brick),
+                                       isControl: brick is CompositeBrick,
+                                       androidBackground: androidBackground(for: brick),
+                                       minimumHeight: androidHeight(for: brick))
+        card.addAction(UIAction { _ in onTap() }, for: .touchUpInside)
+        return card
     }
 
     @objc private func brickTapped(_ sender: PocketCodeBrickCard) {
