@@ -575,6 +575,8 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
             openNested(brick, composite: composite)
         } else if let broadcast = brick as? BroadcastBrick {
             editBroadcastMessage(broadcast)
+        } else if let variableBrick = brick as? SetVariableBrick {
+            presentSetVariableSettings(variableBrick)
         } else if let soundBrick = brick as? PlaySoundBrick {
             presentSoundPicker(from: self, sprite: sprite, brick: soundBrick) { [weak self] in
                 guard let self else { return }
@@ -605,6 +607,8 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
               let child = parent.nestedBricks.first(where: { $0.brickID == id }) else { return }
         if let broadcast = child as? BroadcastBrick {
             editBroadcastMessage(broadcast)
+        } else if let variableBrick = child as? SetVariableBrick {
+            presentSetVariableSettings(variableBrick)
         } else if let soundBrick = child as? PlaySoundBrick {
             presentSoundPicker(from: self, sprite: sprite, brick: soundBrick) { [weak self] in
                 guard let self else { return }
@@ -767,7 +771,26 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         present(navigation, animated: true)
     }
 
-    private func chooseVariable(for brick: UserVariableSelectableBrick) {
+    private func presentSetVariableSettings(_ brick: SetVariableBrick) {
+        let variableRow = AndroidBrickSettingRow(
+            title: "Переменная",
+            value: { brick.userVariable?.name ?? "Не выбрана" },
+            action: { [weak self] _ in self?.chooseVariable(for: brick, editFormulaAfterSelection: false) }
+        )
+        let valueRow = AndroidBrickSettingRow(
+            title: "Значение",
+            value: { self.formulaSummary(brick) },
+            action: { [weak self] _ in self?.editFormulaFields(brick) }
+        )
+        let editor = AndroidBrickSettingsViewController(blockTitle: title(for: brick),
+                                                        rows: [variableRow, valueRow])
+        let navigation = UINavigationController(rootViewController: editor)
+        navigation.modalPresentationStyle = .formSheet
+        present(navigation, animated: true)
+    }
+
+    private func chooseVariable(for brick: UserVariableSelectableBrick,
+                                editFormulaAfterSelection: Bool = true) {
         let project = ProjectManager.shared.currentProject
         var variables: [UserVariable] = []
         for variable in sprite.userVariables + (project?.userVariables ?? []) + (project?.multiplayerVariables ?? [])
@@ -782,7 +805,10 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
                 brick.userVariable = variable
                 self.saveProject()
                 self.rebuild()
-                if !(brick is CompositeBrick), let formulaBrick = brick as? FormulaBrick, formulaBrick.hasEditableFormulaField {
+                if editFormulaAfterSelection,
+                   !(brick is CompositeBrick),
+                   let formulaBrick = brick as? FormulaBrick,
+                   formulaBrick.hasEditableFormulaField {
                     self.editFormulaFields(formulaBrick)
                 }
             })
@@ -1412,6 +1438,8 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         if brick is RepeatUntilBrick { return "Повторять до условия" }
         if brick is IfThenLogicBeginBrick { return "Если условие" }
         if brick is IfLogicBeginBrick { return "Если / иначе" }
+        if brick is SetVariableBrick { return "Установить переменную" }
+        if brick is ChangeVariableBrick { return "Изменить переменную на" }
         if brick is SetSizeToBrick { return "Установить размер" }
         if brick is ChangeSizeByNBrick { return "Изменить размер" }
         if brick is SetTransparencyBrick { return "Прозрачность" }
@@ -1483,7 +1511,11 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
             return summary.isEmpty ? "Нажми для настроек" : summary
         }
         if let variableBrick = brick as? UserVariableSelectableBrick {
-            return variableBrick.userVariable?.name ?? "Нажми, чтобы выбрать переменную"
+            let name = variableBrick.userVariable?.name ?? "не выбрана"
+            if let formula = brick as? FormulaBrick, formula.hasEditableFormulaField {
+                return "Переменная: \(name) · значение: \(formulaSummary(formula))"
+            }
+            return "Переменная: \(name)"
         }
         if let broadcast = brick as? BroadcastBrick {
             let message = broadcast.broadcastMessage.trimmingCharacters(in: .whitespacesAndNewlines)
