@@ -71,7 +71,7 @@ open class RepeatBrick: FormulaBrick, CompositeBrick {
         let loopSequence = ActionFactory.createScriptSequenceAction(sequence.script) as! ScriptSequenceAction
         let isLoopDelay = LoopUtil.checkLoopBrickForLoopDelay(self, sequence.script)
         for brick in nestedBricks where !brick.isCommentedOut {
-            brick.addActionToSequence(sprite: sprite, sequence: loopSequence)
+            brick.addActionToSequenceIfAllowed(sprite: sprite, sequence: loopSequence)
         }
         let action = sprite.actionFactory.createRepeatAction(sprite, sequence, getFormulaWithBrickField(.timesToRepeat), loopSequence, isLoopDelay)
         sequence.addAction(action)
