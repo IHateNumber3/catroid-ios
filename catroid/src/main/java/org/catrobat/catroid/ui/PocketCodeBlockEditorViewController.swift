@@ -298,11 +298,27 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         let brickFieldValues = (brick as? FormulaBrick).map { formula in
             formulaFields(for: formula).map { formula.getFormulaWithBrickField($0).root?.getValue() ?? "0" }
         } ?? (brickDetail.isEmpty ? [] : [brickDetail])
+        let brickFieldChanged: ((Int, String) -> Void)?
+        if let formula = brick as? FormulaBrick {
+            let keys = formulaFields(for: formula)
+            brickFieldChanged = { [weak self] index, value in
+                guard let self, keys.indices.contains(index) else { return }
+                do {
+                    let parsed = try FormulaExpressionParser.parse(value)
+                    formula.setFormulaWithBrickField(keys[index], parsed)
+                    self.saveProject()
+                } catch {
+                    self.showFormulaError(error.localizedDescription)
+                }
+            }
+        } else {
+            brickFieldChanged = nil
+        }
         let androidLayout = androidLayoutName(for: brick)
         let layoutContent = androidLayout.flatMap {
             PocketCodeAndroidLayoutRenderer.makeView(layoutName: $0, title: brickTitle,
                                                        detail: brickDetail, fieldValues: brickFieldValues,
-                                                       category: brickCategory)
+                                                       category: brickCategory, onFieldChanged: brickFieldChanged)
         }
         let card = PocketCodeBrickCard(title: brickTitle,
                                        detail: brickDetail,
@@ -332,10 +348,26 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
                 let childFieldValues = (child as? FormulaBrick).map { formula in
                     formulaFields(for: formula).map { formula.getFormulaWithBrickField($0).root?.getValue() ?? "0" }
                 } ?? (childDetail.isEmpty ? [] : [childDetail])
+                let childFieldChanged: ((Int, String) -> Void)?
+                if let formula = child as? FormulaBrick {
+                    let keys = formulaFields(for: formula)
+                    childFieldChanged = { [weak self] index, value in
+                        guard let self, keys.indices.contains(index) else { return }
+                        do {
+                            let parsed = try FormulaExpressionParser.parse(value)
+                            formula.setFormulaWithBrickField(keys[index], parsed)
+                            self.saveProject()
+                        } catch {
+                            self.showFormulaError(error.localizedDescription)
+                        }
+                    }
+                } else {
+                    childFieldChanged = nil
+                }
                 let childLayout = androidLayoutName(for: child).flatMap {
                     PocketCodeAndroidLayoutRenderer.makeView(layoutName: $0, title: childTitle,
                                                                detail: childDetail, fieldValues: childFieldValues,
-                                                               category: childCategory)
+                                                               category: childCategory, onFieldChanged: childFieldChanged)
                 }
                 let childCard = PocketCodeBrickCard(title: childTitle,
                                                     detail: childDetail,
@@ -398,10 +430,25 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         let previewFieldValues = (brick as? FormulaBrick).map { formula in
             formulaFields(for: formula).map { formula.getFormulaWithBrickField($0).root?.getValue() ?? "0" }
         } ?? (previewDetail.isEmpty ? [] : [previewDetail])
+        let previewFieldChanged: ((Int, String) -> Void)?
+        if let formula = brick as? FormulaBrick {
+            let keys = formulaFields(for: formula)
+            previewFieldChanged = { index, value in
+                guard keys.indices.contains(index) else { return }
+                do {
+                    let parsed = try FormulaExpressionParser.parse(value)
+                    formula.setFormulaWithBrickField(keys[index], parsed)
+                } catch {
+                    return
+                }
+            }
+        } else {
+            previewFieldChanged = nil
+        }
         let previewLayout = androidLayoutName(for: brick).flatMap {
             PocketCodeAndroidLayoutRenderer.makeView(layoutName: $0, title: previewTitle,
                                                        detail: previewDetail, fieldValues: previewFieldValues,
-                                                       category: previewCategory)
+                                                       category: previewCategory, onFieldChanged: previewFieldChanged)
         }
         let card = PocketCodeBrickCard(title: previewTitle,
                                        detail: previewDetail,
