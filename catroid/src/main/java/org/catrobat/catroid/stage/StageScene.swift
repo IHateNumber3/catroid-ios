@@ -84,7 +84,10 @@ public class StageScene: SKScene {
     }
     
     private func setupVirtualScreen() {
-        // Настройка масштабирования под размер экрана iOS-устройства (аналог ExtendViewport / ScalingViewport)
+        // Catrobat coordinates are centered: (0, 0) is the center of the virtual stage.
+        // SpriteKit's default scene anchor is the bottom-left, so explicitly move the
+        // scene origin to its center. This must be identical on every scene reload.
+        anchorPoint = CGPoint(x: 0.5, y: 0.5)
         scaleMode = .aspectFit
     }
     
