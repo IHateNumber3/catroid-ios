@@ -288,10 +288,14 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         let brickTitle = title(for: brick)
         let brickDetail = detail(for: brick)
         let brickCategory = androidCategory(for: brick) ?? "Движение"
+        let brickFieldValues = (brick as? FormulaBrick).map { formula in
+            formulaFields(for: formula).map { formula.getFormulaWithBrickField($0).root?.getValue() ?? "0" }
+        } ?? (brickDetail.isEmpty ? [] : [brickDetail])
         let androidLayout = androidLayoutName(for: brick)
         let layoutContent = androidLayout.flatMap {
             PocketCodeAndroidLayoutRenderer.makeView(layoutName: $0, title: brickTitle,
-                                                       detail: brickDetail, category: brickCategory)
+                                                       detail: brickDetail, fieldValues: brickFieldValues,
+                                                       category: brickCategory)
         }
         let card = PocketCodeBrickCard(title: brickTitle,
                                        detail: brickDetail,
@@ -318,9 +322,13 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
                 let childTitle = title(for: child)
                 let childDetail = detail(for: child)
                 let childCategory = androidCategory(for: child) ?? "Движение"
+                let childFieldValues = (child as? FormulaBrick).map { formula in
+                    formulaFields(for: formula).map { formula.getFormulaWithBrickField($0).root?.getValue() ?? "0" }
+                } ?? (childDetail.isEmpty ? [] : [childDetail])
                 let childLayout = androidLayoutName(for: child).flatMap {
                     PocketCodeAndroidLayoutRenderer.makeView(layoutName: $0, title: childTitle,
-                                                               detail: childDetail, category: childCategory)
+                                                               detail: childDetail, fieldValues: childFieldValues,
+                                                               category: childCategory)
                 }
                 let childCard = PocketCodeBrickCard(title: childTitle,
                                                     detail: childDetail,
@@ -380,9 +388,13 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         let previewTitle = title(for: brick)
         let previewDetail = detail(for: brick)
         let previewCategory = androidCategory(for: brick) ?? "Движение"
+        let previewFieldValues = (brick as? FormulaBrick).map { formula in
+            formulaFields(for: formula).map { formula.getFormulaWithBrickField($0).root?.getValue() ?? "0" }
+        } ?? (previewDetail.isEmpty ? [] : [previewDetail])
         let previewLayout = androidLayoutName(for: brick).flatMap {
             PocketCodeAndroidLayoutRenderer.makeView(layoutName: $0, title: previewTitle,
-                                                       detail: previewDetail, category: previewCategory)
+                                                       detail: previewDetail, fieldValues: previewFieldValues,
+                                                       category: previewCategory)
         }
         let card = PocketCodeBrickCard(title: previewTitle,
                                        detail: previewDetail,
