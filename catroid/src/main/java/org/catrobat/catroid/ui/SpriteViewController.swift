@@ -164,9 +164,9 @@ public final class SpriteViewController: UIViewController, UIDocumentPickerDeleg
             ("Когда меняется фон", { WhenBackgroundChangesScript() }),
             ("Когда получено сообщение", { BroadcastScript(receivedMessage: "сообщение1") }),
             ("Когда условие истинно", { WhenConditionScript(formula: Formula(0)) }),
-            ("Когда нажата кнопка геймпада", { WhenGamepadButtonScript(action: nil) }),
+            ("Когда нажата кнопка геймпада", { WhenGamepadButtonScript(action: "A") }),
             ("Когда обнаружена NFC-метка", { WhenNfcScript(nfcTag: nil) }),
-            ("Когда изменился вывод Raspberry Pi", { RaspiInterruptScript(pin: nil, eventValue: nil) })
+            ("Когда изменился вывод Raspberry Pi", { RaspiInterruptScript(pin: "3", eventValue: "pressed") })
         ]
         for (title, factory) in events {
             sheet.addAction(UIAlertAction(title: title, style: .default) { [weak self] _ in
@@ -1010,7 +1010,7 @@ enum CatrobatBlockPalette {
             ("Установить текст", { SetTextBrick() }),
             ("Нота", { NoteBrick() }),
             ("Пользовательский блок", { UserDefinedBrick() }),
-            ("Получатель пользовательского блока", { UserDefinedReceiverBrick() })
+            // UserDefinedReceiverBrick is a ScriptBrick trigger, not a stack action.
         ]),
         ("Камера и сенсоры", [
             ("Камера", { CameraBrick() }),
