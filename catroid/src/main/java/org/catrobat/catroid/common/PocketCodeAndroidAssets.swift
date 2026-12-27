@@ -209,6 +209,45 @@ public enum PocketCodeAndroidAssets {
         return try? String(contentsOf: url, encoding: .utf8)
     }
 
+    /// Resolve Android @string references from the bundled Russian resources, then default resources.
+    public static func androidString(named name: String) -> String? {
+        final class Lookup: NSObject, XMLParserDelegate {
+            let target: String
+            var result: String?
+            private var collecting = false
+            private var buffer = ""
+            init(target: String) { self.target = target }
+            func parser(_ parser: XMLParser, didStartElement elementName: String,
+                        namespaceURI: String?, qualifiedName qName: String?,
+                        attributes attributeDict: [String: String] = [:]) {
+                if elementName == "string", attributeDict["name"] == target {
+                    collecting = true
+                    buffer = ""
+                }
+            }
+            func parser(_ parser: XMLParser, foundCharacters string: String) {
+                if collecting { buffer += string }
+            }
+            func parser(_ parser: XMLParser, didEndElement elementName: String,
+                        namespaceURI: String?, qualifiedName qName: String?) {
+                if elementName == "string", collecting {
+                    result = buffer.trimmingCharacters(in: .whitespacesAndNewlines)
+                    collecting = false
+                }
+            }
+        }
+        for folder in ["values-ru", "values", "values-uk"] {
+            guard let url = resourceURL(named: "strings.xml", in: folder),
+                  let data = try? Data(contentsOf: url) else { continue }
+            let lookup = Lookup(target: name)
+            let parser = XMLParser(data: data)
+            parser.delegate = lookup
+            _ = parser.parse()
+            if let value = lookup.result, !value.isEmpty { return value }
+        }
+        return nil
+    }
+
     public static func drawable(named filename: String) -> UIImage? {
         lock.lock()
         if let cached = imageCache[filename] { lock.unlock(); return cached }
