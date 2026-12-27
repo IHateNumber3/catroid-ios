@@ -319,7 +319,7 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
                 title: "Как только",
                 detail: eventDetail,
                 color: PocketCodeAndroidAssets.brickTint(for: "События") ?? CatroidMaterial3.secondary,
-                isControl: true,
+                isControl: false,
                 androidBackground: androidBackground(for: eventBrick),
                 minimumHeight: androidHeight(for: eventBrick),
                 layoutContent: eventLayout
