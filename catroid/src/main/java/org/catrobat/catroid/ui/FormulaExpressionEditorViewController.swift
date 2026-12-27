@@ -129,11 +129,11 @@ public final class FormulaExpressionEditorViewController: UIViewController, UICo
         present(picker, animated: true)
     }
 
-    func colorPickerViewControllerDidSelectColor(_ viewController: UIColorPickerViewController) {
+    public func colorPickerViewControllerDidSelectColor(_ viewController: UIColorPickerViewController) {
         applyColor(viewController.selectedColor)
     }
 
-    func colorPickerViewControllerDidFinish(_ viewController: UIColorPickerViewController) {
+    public func colorPickerViewControllerDidFinish(_ viewController: UIColorPickerViewController) {
         applyColor(viewController.selectedColor)
     }
 
