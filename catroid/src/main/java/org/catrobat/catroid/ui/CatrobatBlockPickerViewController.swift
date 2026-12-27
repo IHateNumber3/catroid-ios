@@ -795,8 +795,11 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
         // surface. Constraints are important here: backgroundView can be
         // installed while its bounds are still zero, so a frame/autoresizing
         // setup can leave the sprite invisible on the first layout pass.
+        let xmlBrick = PocketCodeAndroidAssets.androidBrickDrawable(
+            for: item.category, height: height, control: prototype is CompositeBrick
+        )
         let androidBrick = UIImageView(
-            image: PocketCodeAndroidAssets.brickBackground(for: item.category, height: height)
+            image: xmlBrick ?? PocketCodeAndroidAssets.brickBackground(for: item.category, height: height)
         )
         androidBrick.translatesAutoresizingMaskIntoConstraints = false
         androidBrick.contentMode = .scaleToFill
