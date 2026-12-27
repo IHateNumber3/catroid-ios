@@ -592,7 +592,8 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
             case "GoToBrick", "PointToBrick":
                 selector(compatibleBrick.archivedDisplayValue(for: "spriteName", fallback: "Выбрать объект"), in: &suffixElements)
             case "SceneStartBrick", "SceneTransitionBrick":
-                selector(compatibleBrick.archivedDisplayValue(for: "sceneName", fallback: "Выбрать сцену"), in: &suffixElements)
+                let key = compatibleBrick.androidTypeName == "SceneStartBrick" ? "sceneToStart" : "sceneForTransition"
+                selector(compatibleBrick.archivedDisplayValue(for: key, fallback: "Выбрать сцену"), in: &suffixElements)
             case "ChooseCameraBrick":
                 selector(compatibleBrick.archivedDisplayValue(for: "camera", fallback: "Выбрать камеру"), in: &suffixElements)
             case "CloneBrick":
