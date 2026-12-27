@@ -676,7 +676,8 @@ public enum PocketCodeAndroidAssets {
                 eye.addCurve(to: CGPoint(x: 22.112, y: 12), controlPoint1: CGPoint(x: 16.597, y: 18.895), controlPoint2: CGPoint(x: 20.521, y: 16.036))
                 eye.addCurve(to: CGPoint(x: 12, y: 5.105), controlPoint1: CGPoint(x: 20.521, y: 7.964), controlPoint2: CGPoint(x: 16.597, y: 5.105))
                 eye.close()
-                eye.fill()
+                eye.lineWidth = 1.8
+                eye.stroke()
             case "sounds":
                 cg.translateBy(x: 2, y: 2)
                 cg.scaleBy(x: 36.0 / 24.0, y: 36.0 / 24.0)
