@@ -510,7 +510,7 @@ private struct AndroidVectorPathParser {
             while index < characters.count && characters[index].isNumber { index += 1 }
         }
         guard hasDigits else { return nil }
-        return Double(String(characters[start..<index])).map(CGFloat.init)
+        return Double(String(characters[start..<index])).map { CGFloat($0) }
     }
 
     private mutating func skipSeparators() {
