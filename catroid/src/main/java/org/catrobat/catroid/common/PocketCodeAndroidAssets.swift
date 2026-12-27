@@ -386,7 +386,7 @@ public enum PocketCodeAndroidAssets {
     /// Category-to-color mapping from Catrobat/Catroid res/values/styles.xml.
     public static func brickTint(for category: String) -> UIColor? {
         guard let color = androidBrickColor(for: category) else { return nil }
-        return categoryColor(color)
+        return AndroidLayerListXMLRenderer.categoryColor(color)
     }
 
     private static func androidBrickColor(for category: String) -> String? {
@@ -833,7 +833,7 @@ private enum AndroidLayerListXMLRenderer {
         return categoryColor(fallback)
     }
 
-    private static func categoryColor(_ name: String) -> UIColor {
+    static func categoryColor(_ name: String) -> UIColor {
         let values: [String: UInt32] = [
             "blue": 0x408ac5, "green": 0x6b9c49, "violet": 0x8f4cba,
             "lightorange": 0xf99761, "red": 0xf24e50, "orange": 0xcf5717,
