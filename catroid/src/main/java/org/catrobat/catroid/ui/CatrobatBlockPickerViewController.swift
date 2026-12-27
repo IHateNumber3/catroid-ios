@@ -326,7 +326,19 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
             }
             return Int.max
         }
-        let fields = formulaBrick.formulaMap.keys.sorted {
+        let spinnerBackedFields: Set<String>
+        if let compatibleBrick = brick as? AndroidCompatibleBrick {
+            switch compatibleBrick.androidTypeName {
+            case "PlayDrumForBeatsBrick": spinnerBackedFields = ["PLAY_DRUM"]
+            case "SetInstrumentBrick": spinnerBackedFields = ["NOTE"]
+            default: spinnerBackedFields = []
+            }
+        } else {
+            spinnerBackedFields = []
+        }
+        let fields = formulaBrick.formulaMap.keys.filter {
+            !spinnerBackedFields.contains(formulaFieldRawValue($0))
+        }.sorted {
             let left = formulaFieldRawValue($0)
             let right = formulaFieldRawValue($1)
             let leftOrder = fieldOrder(left)
@@ -376,80 +388,96 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
         flow.addSubview(titleLabel)
 
         let fields = prototypeFormulaFields(for: brick)
-        var selectorElements: [UIView] = []
-        func appendSelectorLabel(_ title: String) {
-            selectorElements.append(prototypeToken(title))
+        var prefixElements: [UIView] = []
+        var suffixElements: [UIView] = []
+        func label(_ title: String, in elements: inout [UIView]) {
+            elements.append(prototypeToken(title))
         }
-        func appendSelector(_ title: String) {
+        func selector(_ title: String, in elements: inout [UIView]) {
             let token = prototypeToken(title)
             token.accessibilityIdentifier = "android-spinner"
-            selectorElements.append(token)
+            elements.append(token)
         }
 
         if let soundBrick = brick as? PlaySoundBrick {
-            appendSelector(soundBrick.sound?.name ?? "Выбрать звук")
+            selector(soundBrick.sound?.name ?? "Выбрать звук", in: &suffixElements)
         } else if let forEachBrick = brick as? ForItemInUserListBrick {
-            // Android brick_for_item_in_userlist.xml orders label, list Spinner,
-            // "in" label, and variable Spinner.
-            appendSelectorLabel("Для каждого значения от")
-            appendSelector("Выбрать список")
-            appendSelectorLabel("в")
-            appendSelector(forEachBrick.userVariable?.name ?? "Выбрать переменную")
+            // Android brick_for_item_in_userlist.xml: label, list Spinner,
+            // "in" label, variable Spinner.
+            label("Для каждого значения от", in: &prefixElements)
+            selector("Выбрать список", in: &prefixElements)
+            label("в", in: &prefixElements)
+            selector(forEachBrick.userVariable?.name ?? "Выбрать переменную", in: &prefixElements)
         } else if let variableBrick = brick as? UserVariableSelectableBrick {
-            appendSelector(variableBrick.userVariable?.name ?? "Выбрать переменную")
+            selector(variableBrick.userVariable?.name ?? "Выбрать переменную", in: &suffixElements)
         } else if let compatibleBrick = brick as? AndroidCompatibleBrick {
             switch compatibleBrick.androidTypeName {
             case "AssertUserListsBrick":
-                // Labels are the exact Russian resources in brick_assert_userlists.xml.
-                appendSelectorLabel("Фактически:")
-                appendSelector("Выбрать список")
-                appendSelectorLabel("Ожидается:")
-                appendSelector("Выбрать список")
+                // Exact labels from values-ru/strings.xml.
+                label("Фактически:", in: &prefixElements)
+                selector("Выбрать список", in: &prefixElements)
+                label("Ожидается:", in: &prefixElements)
+                selector("Выбрать список", in: &prefixElements)
             case "StoreCSVIntoUserListBrick":
-                appendSelector("Выбрать список")
-            case "PlaySoundAtBrick", "PlaySoundAndWaitBrick":
-                appendSelector("Выбрать звук")
+                selector("Выбрать список", in: &suffixElements)
+            case "PlaySoundAtBrick":
+                selector("Выбрать звук", in: &prefixElements)
+                label("с", in: &prefixElements)
+                label("секунд", in: &suffixElements)
+            case "PlaySoundAndWaitBrick":
+                selector("Выбрать звук", in: &suffixElements)
             case "PlayDrumForBeatsBrick":
-                appendSelector("Выбрать ударный инструмент")
+                selector("Выбрать ударный инструмент", in: &prefixElements)
+                label("на", in: &prefixElements)
+                label("долей", in: &suffixElements)
             case "SetInstrumentBrick":
-                appendSelector("Выбрать инструмент")
+                selector("Выбрать инструмент", in: &suffixElements)
             case "SetListeningLanguageBrick":
-                appendSelector("Выбрать язык")
+                selector("Выбрать язык", in: &suffixElements)
             case "ChooseCameraBrick":
-                appendSelector("Выбрать камеру")
+                selector("Выбрать камеру", in: &suffixElements)
+            case "AskBrick":
+                label("и сохранить введенный ответ в", in: &suffixElements)
+                selector(compatibleBrick.selectedUserVariable?.name ?? "Выбрать переменную", in: &suffixElements)
+            case "AskSpeechBrick":
+                label("и сохранить распознанный текст в", in: &suffixElements)
+                selector(compatibleBrick.selectedUserVariable?.name ?? "Выбрать переменную", in: &suffixElements)
+            case "WebRequestBrick":
+                label("и сохранить ответ в", in: &suffixElements)
+                selector(compatibleBrick.selectedUserVariable?.name ?? "Выбрать переменную", in: &suffixElements)
             default:
                 if compatibleBrick.requiresVariableSelection {
-                    appendSelector(compatibleBrick.selectedUserVariable?.name ?? "Выбрать переменную")
+                    selector(compatibleBrick.selectedUserVariable?.name ?? "Выбрать переменную", in: &suffixElements)
                 }
             }
         } else if let parameterizedBrick = brick as? ParameterizedBrick {
             let selectedLists = parameterizedBrick.userLists.map(\.name).joined(separator: ", ")
-            appendSelector(selectedLists.isEmpty ? "Выбрать список" : selectedLists)
+            selector(selectedLists.isEmpty ? "Выбрать список" : selectedLists, in: &suffixElements)
+        }
+
+        for element in prefixElements {
+            flow.addSubview(element)
         }
 
         let isVariableRange = fields.contains(where: { $0.0 == "от" }) &&
             fields.contains(where: { $0.0 == "до" })
-        if fields.count == 1, selectorElements.isEmpty, let field = fields.first {
-            flow.addSubview(prototypeToken(field.1, editable: true))
-            flow.addSubview(prototypeToken(field.0))
-        } else {
-            for (label, value) in fields {
-                if isVariableRange {
-                    flow.addSubview(prototypeToken(label))
-                    flow.addSubview(prototypeToken(value, editable: true))
-                } else {
-                    flow.addSubview(prototypeToken(value, editable: true))
-                    flow.addSubview(prototypeToken(label))
-                }
+        for (fieldIndex, field) in fields.enumerated() {
+            let (fieldTitle, fieldValue) = field
+            if isVariableRange {
+                flow.addSubview(prototypeToken(fieldTitle))
+                flow.addSubview(prototypeToken(fieldValue, editable: true))
+            } else {
+                flow.addSubview(prototypeToken(fieldValue, editable: true))
+                flow.addSubview(prototypeToken(fieldTitle))
             }
         }
 
-        // brick_for_variable_from_to.xml places the "in" label before its Spinner.
-        if isVariableRange && !selectorElements.isEmpty {
+        // Android brick_for_variable_from_to.xml puts the variable selector after "in".
+        if isVariableRange && !suffixElements.isEmpty {
             flow.addSubview(prototypeToken("в"))
         }
-        for selectorElement in selectorElements {
-            flow.addSubview(selectorElement)
+        for element in suffixElements {
+            flow.addSubview(element)
         }
         return flow
     }
