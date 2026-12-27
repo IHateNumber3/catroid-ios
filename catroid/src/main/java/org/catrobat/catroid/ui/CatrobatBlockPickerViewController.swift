@@ -224,14 +224,6 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
     public func numberOfSections(in tableView: UITableView) -> Int { 1 }
     public func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int { visibleItems.count }
 
-    public func tableView(_ tableView: UITableView, heightForRowAt indexPath: IndexPath) -> CGFloat {
-        let prototype = visibleItems[indexPath.row].factory()
-        let fieldCount = prototypeFormulaFields(for: prototype).count
-        let androidHeight = fieldCount >= 3 ? 3 : (fieldCount == 2 ? 2 : 1)
-        // Android 1h/2h/3h nine-patch brick skins correspond to 72/96/120pt rows.
-        return CGFloat(48 + androidHeight * 24)
-    }
-
     private func isUnavailableInTeenBuild(_ brick: Brick) -> Bool {
         let typeName = (brick as? AndroidCompatibleBrick)?.androidTypeName
             ?? String(describing: type(of: brick))
