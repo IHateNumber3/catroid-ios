@@ -630,7 +630,7 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
                     title: "Объект для клонирования",
                     value: {
                         cloneBrick.objectToClone?.name
-                            ?? cloneBrick.catrobatXMLArchive?[child: "objectToClone"]?.text
+                            ?? cloneBrick.catrobatXMLArchive?[child: "iosCloneTargetName"]?.text
                             ?? "Этот объект"
                     },
                     action: { [weak self] presenter in
@@ -697,7 +697,7 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
             guard let self else { return }
             brick.objectToClone = nil
             if brick.catrobatXMLArchive == nil { brick.catrobatXMLArchive = CatrobatXMLNode(name: "brick") }
-            brick.catrobatXMLArchive?.setText("", forChild: "objectToClone")
+            brick.catrobatXMLArchive?.setText("", forChild: "iosCloneTargetName")
             self.saveProject()
             self.rebuild()
         })
@@ -706,7 +706,7 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
                 guard let self else { return }
                 brick.objectToClone = target
                 if brick.catrobatXMLArchive == nil { brick.catrobatXMLArchive = CatrobatXMLNode(name: "brick") }
-                brick.catrobatXMLArchive?.setText(target.name, forChild: "objectToClone")
+                brick.catrobatXMLArchive?.setText(target.name, forChild: "iosCloneTargetName")
                 self.saveProject()
                 self.rebuild()
             })
