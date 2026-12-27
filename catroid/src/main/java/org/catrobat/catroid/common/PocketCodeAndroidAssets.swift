@@ -221,6 +221,19 @@ public enum PocketCodeAndroidAssets {
         return xml
     }
 
+    /// Read the actual minimum height declared by the BrickLayout's Android style.
+    public static func androidLayoutMinimumHeight(named filename: String) -> CGFloat? {
+        guard let xml = androidLayoutXML(named: filename) else { return nil }
+        let pattern = #"<org\\.catrobat\\.catroid\\.ui\\.BrickLayout\\b[^>]*style="([^"]+)""#
+        guard let regex = try? NSRegularExpression(pattern: pattern),
+              let match = regex.firstMatch(in: xml, range: NSRange(xml.startIndex..<xml.endIndex, in: xml)),
+              let styleRange = Range(match.range(at: 1), in: xml) else { return nil }
+        let styleName = String(xml[styleRange]).replacingOccurrences(of: "@style/", with: "")
+        let style = androidStyleAttributes(named: styleName)
+        guard let dimension = style["android:minHeight"], dimension.hasPrefix("@dimen/") else { return nil }
+        return androidDimension(named: String(dimension.dropFirst(7)))
+    }
+
     /// Preload every real Pocket Code brick layout at app startup so the editor never
     /// has to discover and read its XML files while the user is scrolling the palette.
     @discardableResult
