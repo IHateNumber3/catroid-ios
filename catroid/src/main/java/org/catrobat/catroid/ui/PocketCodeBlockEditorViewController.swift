@@ -1445,6 +1445,7 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
             "DroneTakeOffLand": "drone_takeoff_land",
             "PhiroIfLogicBegin": "phiro_if_sensor",
             "RaspiIfLogicBegin": "raspi_if_begin_if",
+            "UserDefinedBrick": "user_brick",
             "ParameterizedBrick": "parameterized_input",
             "ParameterizedEndBrick": "parameterized_input",
             "SetVelocity": "physics_set_velocity",
