@@ -17,7 +17,7 @@ public final class FormulaExpressionEditorViewController: UIViewController {
         ["AND", "OR", "NOT", "=", "≠", "<", ">", "≤", "≥", "TRUE", "FALSE", "IF("],
         ["JOIN(", "JOIN3(", "LENGTH(", "LETTER(", "SUBTEXT(", "REGEX("],
         ["NUMBER_OF_ITEMS(", "LIST_ITEM(", "CONTAINS(", "INDEX_OF_ITEM(", "FLATTEN("],
-        Sensors.allCases.map(\\.rawValue),
+        Sensors.allCases.map(\.rawValue),
         []
     ]
 
