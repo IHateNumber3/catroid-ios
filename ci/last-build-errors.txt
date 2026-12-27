@@ -1,5 +1,8 @@
-BUILD ERRORS: 0 unique
+BUILD ERRORS: 3 unique
 
 == Missing symbols (count) ==
 
 == First errors ==
+catroid/src/main/java/org/catrobat/catroid/content/CatrobatScriptArchiveCodec.swift:429:31: error: missing argument label 'child:' in subscript
+child:
+catroid/src/main/java/org/catrobat/catroid/content/CatrobatScriptArchiveCodec.swift:438:35: error: missing argument label 'child:' in subscript
