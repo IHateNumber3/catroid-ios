@@ -156,25 +156,26 @@ public enum PocketCodeAndroidAssets {
 
     public static func brickBackground(for category: String, height: Int = 1) -> UIImage? {
         guard (1...3).contains(height) else { return nil }
-        // Prefer the original Android nine-patch PNGs: they contain the real
-        // connector tabs, rounded shoulders and category-specific silhouette.
-        // XML rasterization is only a fallback because some layer-list variants
-        // can resolve to a flat color when an embedded drawable is unavailable.
+        // The Android XML layer-list is the source of truth for block geometry.
+        // It draws the real top/bottom lips, left connector marks and category fill.
         if category == "Управление" {
             return controlBrickBackground(height: min(height, 2))
         }
         guard let color = androidBrickColor(for: category) else { return nil }
+        if let xmlDrawable = androidBrickDrawable(for: category, height: height) {
+            return xmlDrawable
+        }
         let candidates = height == 3 ? [3, 2, 1] : (height == 2 ? [2, 1] : [1])
         for candidate in candidates {
-            if let image = ninePatch(named: "brick_\\(candidate)h_\\(color).9.png") { return image }
+            if let image = ninePatch(named: "brick_\(candidate)h_\(color).9.png") { return image }
         }
-        return androidBrickDrawable(for: category, height: height)
+        return nil
     }
 
     public static func controlBrickBackground(height: Int) -> UIImage? {
         guard (1...2).contains(height) else { return nil }
-        if let image = ninePatch(named: "brick_control_\\(height)h.9.png") { return image }
-        return androidBrickDrawable(for: "Управление", height: height, control: true)
+        if let image = androidBrickDrawable(for: "Управление", height: height, control: true) { return image }
+        return ninePatch(named: "brick_control_\(height)h.9.png")
     }
 
     /// Rasterizes the original Android layer-list/vector XML at runtime instead of
@@ -184,12 +185,12 @@ public enum PocketCodeAndroidAssets {
         var names: [String] = []
         if control {
             if height <= 2 {
-                names.append("brick_\\(color)_\\(height)h_control.xml")
-                if color != "lightorange" { names.append("brick_lightorange_\\(height)h_control.xml") }
-                names.append("brick_white_\\(height)h_control.xml")
+                names.append("brick_\(color)_\(height)h_control.xml")
+                if color != "lightorange" { names.append("brick_lightorange_\(height)h_control.xml") }
+                names.append("brick_white_\(height)h_control.xml")
             }
         } else {
-            names.append("brick_\\(color)_\\(height)h.xml")
+            names.append("brick_\(color)_\(height)h.xml")
             if height == 1 && color == "raspberry" { names.append("brick_1h_raspberry.xml") }
             if height == 1 && color == "winered" { names.append("brick_1h_winered.xml") }
         }
