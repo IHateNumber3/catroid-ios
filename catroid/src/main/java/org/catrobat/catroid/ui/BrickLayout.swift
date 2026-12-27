@@ -1,20 +1,42 @@
 import UIKit
 
+/// Flow container used by Android-compatible brick prototypes.
+/// Its measurement and placement share one line-breaking pass so the
+/// height reported to Auto Layout always matches the frames placed on screen.
 public class BrickLayout: UIView {
-    
+
     public static let horizontal = 0
     public static let vertical = 1
-    
-    private let minTextFieldWidthDp: CGFloat = 100.0
-    
-    public var horizontalSpacing: CGFloat = 0
-    public var verticalSpacing: CGFloat = 0
+
+    public var horizontalSpacing: CGFloat = 0 {
+        didSet { invalidateIntrinsicContentSize(); setNeedsLayout() }
+    }
+    public var verticalSpacing: CGFloat = 0 {
+        didSet { invalidateIntrinsicContentSize(); setNeedsLayout() }
+    }
     public var orientation: Int = 0
     public var debugDraw: Bool = false
     public var userBrick: Bool = false
-    public var usePng: Bool = false
-    
-    private var layoutDirectionMultiplier: CGFloat = 1.0
+    public var usePng: Bool = false {
+        didSet { invalidateIntrinsicContentSize(); setNeedsLayout() }
+    }
+
+    /// Adapter hook for Android Spinner equivalents and XML forceNewLine fields.
+    /// Return true when the view must begin a new line.
+    public var forcesNewLine: ((UIView) -> Bool)?
+    /// Adapter hook for XML editText fields whose widths share the remaining line width.
+    public var isEditableField: ((UIView) -> Bool)?
+
+    private struct Item {
+        let view: UIView
+        var size: CGSize
+    }
+
+    private struct Line {
+        var items: [Item] = []
+        var height: CGFloat = 0
+        var width: CGFloat = 0
+    }
 
     public override init(frame: CGRect) {
         super.init(frame: frame)
@@ -27,96 +49,127 @@ public class BrickLayout: UIView {
     }
 
     private func setupLayout() {
-        // Определение направления текста (RTL / LTR)
-        if UIView.userInterfaceLayoutDirection(for: semanticContentAttribute) == .rightToLeft {
-            layoutDirectionMultiplier = -1.0
-        }
+        clipsToBounds = false
     }
 
-    // MARK: - Layout & Measurement (Эквивалент onMeasure и onLayout в Android)
-    
-    public override func sizeThatFits(_ size: CGSize) -> CGSize {
-        // Кастомный расчет размеров контейнера блоков
-        let boundingSize = CGSize(width: size.width, height: CGFloat.greatestFiniteMagnitude)
-        var totalHeight: CGFloat = 0
-        var currentLineWidth: CGFloat = 0
-        var currentLineHeight: CGFloat = 0
-        
-        for subview in subviews {
-            if subview.isHidden { continue }
-            
-            let fittingSize = subview.sizeThatFits(boundingSize)
-            
-            if currentLineWidth + fittingSize.width > size.width {
-                totalHeight += currentLineHeight + verticalSpacing
-                currentLineWidth = fittingSize.width + horizontalSpacing
-                currentLineHeight = fittingSize.height
-            } else {
-                currentLineWidth += fittingSize.width + horizontalSpacing
-                currentLineHeight = max(currentLineHeight, fittingSize.height)
+    private var isRightToLeft: Bool {
+        UIView.userInterfaceLayoutDirection(for: semanticContentAttribute) == .rightToLeft
+    }
+
+    private func contentInsets(for width: CGFloat) -> UIEdgeInsets {
+        let leading = usePng ? 0 : width * 0.14
+        return UIEdgeInsets(top: 0, left: leading, bottom: 0, right: 0)
+    }
+
+    private func measuredSize(of view: UIView, constrainedTo width: CGFloat) -> CGSize {
+        let proposed = view.sizeThatFits(CGSize(width: max(0, width), height: CGFloat.greatestFiniteMagnitude))
+        let intrinsic = view.intrinsicContentSize
+        let fallbackWidth = intrinsic.width > 0 && intrinsic.width.isFinite ? intrinsic.width : view.bounds.width
+        let fallbackHeight = intrinsic.height > 0 && intrinsic.height.isFinite ? intrinsic.height : view.bounds.height
+        let measuredWidth = proposed.width > 0 && proposed.width.isFinite ? proposed.width : fallbackWidth
+        let measuredHeight = proposed.height > 0 && proposed.height.isFinite ? proposed.height : fallbackHeight
+        return CGSize(width: min(max(0, measuredWidth), max(0, width)),
+                      height: max(0, measuredHeight))
+    }
+
+    private func makeLines(for availableWidth: CGFloat) -> [Line] {
+        let width = max(0, availableWidth)
+        var lines: [Line] = []
+        var current = Line()
+
+        for child in subviews where !child.isHidden && child.alpha > 0.001 {
+            let mustStartLine = forcesNewLine?(child) ?? false
+            var itemSize = measuredSize(of: child, constrainedTo: width)
+
+            if mustStartLine && !current.items.isEmpty {
+                lines.append(current)
+                current = Line()
             }
+
+            let spacing = current.items.isEmpty ? 0 : horizontalSpacing
+            if !current.items.isEmpty && current.width + spacing + itemSize.width > width {
+                lines.append(current)
+                current = Line()
+            }
+
+            let itemSpacing = current.items.isEmpty ? 0 : horizontalSpacing
+            if isEditableField?(child) == true {
+                let remaining = max(0, width - current.width - itemSpacing)
+                itemSize.width = max(minTextFieldWidthDp, remaining)
+                itemSize.width = min(itemSize.width, remaining)
+            }
+
+            current.items.append(Item(view: child, size: itemSize))
+            current.width += itemSpacing + itemSize.width
+            current.height = max(current.height, itemSize.height)
         }
-        totalHeight += currentLineHeight
-        return CGSize(width: size.width, height: totalHeight)
+
+        if !current.items.isEmpty {
+            lines.append(current)
+        }
+        return lines
+    }
+
+    private let minTextFieldWidthDp: CGFloat = 100
+
+    private func measuredLayout(for size: CGSize) -> (lines: [Line], size: CGSize) {
+        let insets = contentInsets(for: size.width)
+        let availableWidth = max(0, size.width - insets.left - insets.right)
+        let lines = makeLines(for: availableWidth)
+        let contentHeight = lines.reduce(CGFloat.zero) { $0 + $1.height }
+            + CGFloat(max(0, lines.count - 1)) * verticalSpacing
+        let contentWidth = lines.map(\.width).max() ?? 0
+        return (lines, CGSize(width: min(size.width, contentWidth + insets.left + insets.right),
+                              height: contentHeight))
+    }
+
+    public override func sizeThatFits(_ size: CGSize) -> CGSize {
+        measuredLayout(for: size).size
+    }
+
+    public override var intrinsicContentSize: CGSize {
+        let width = bounds.width > 0 ? bounds.width : UIView.noIntrinsicMetric
+        guard width != UIView.noIntrinsicMetric else {
+            return CGSize(width: UIView.noIntrinsicMetric, height: UIView.noIntrinsicMetric)
+        }
+        let measured = measuredLayout(for: CGSize(width: width, height: UIView.noIntrinsicMetric)).size
+        return CGSize(width: UIView.noIntrinsicMetric, height: measured.height)
     }
 
     public override func layoutSubviews() {
         super.layoutSubviews()
-        
-        let boundsWidth = bounds.width
-        var currentX: CGFloat = paddingLeft()
-        var currentY: CGFloat = safeAreaInsets.top
-        var currentLineHeight: CGFloat = 0
-        
-        for subview in subviews {
-            if subview.isHidden { continue }
-            
-            let fittingSize = subview.sizeThatFits(bounds.size)
-            
-            // Проверка на перенос строки
-            if currentX + fittingSize.width > boundsWidth - paddingRight() {
-                currentX = paddingLeft()
-                currentY += currentLineHeight + verticalSpacing
-                currentLineHeight = 0
+        let insets = contentInsets(for: bounds.width)
+        let availableWidth = max(0, bounds.width - insets.left - insets.right)
+        let layout = measuredLayout(for: bounds.size)
+        var y: CGFloat = 0
+
+        for line in layout.lines {
+            var x = isRightToLeft ? bounds.width - insets.right : insets.left
+            for item in line.items {
+                if isRightToLeft {
+                    x -= item.size.width
+                }
+                let verticalOffset = max(0, (line.height - item.size.height) / 2)
+                item.view.frame = CGRect(x: x, y: y + verticalOffset,
+                                         width: item.size.width, height: item.size.height)
+                if isRightToLeft {
+                    x -= horizontalSpacing
+                } else {
+                    x += item.size.width + horizontalSpacing
+                }
             }
-            
-            subview.frame = CGRect(x: currentX, y: currentY, width: fittingSize.width, height: fittingSize.height)
-            
-            currentX += fittingSize.width + horizontalSpacing
-            currentLineHeight = max(currentLineHeight, fittingSize.height)
+            y += line.height + verticalSpacing
         }
-    }
-    
-    private func paddingLeft() -> CGFloat {
-        if !usePng {
-            return bounds.width * 0.14 + safeAreaInsets.left
-        } else {
-            return safeAreaInsets.left
-        }
-    }
-    
-    private func paddingRight() -> CGFloat {
-        return safeAreaInsets.right
+        _ = availableWidth
     }
 
-    // MARK: - Debug Drawing
-    
     public override func draw(_ rect: CGRect) {
         super.draw(rect)
-        if debugDraw {
-            drawDebugInfo()
-        }
-    }
-
-    private func drawDebugInfo() {
-        guard let context = UIGraphicsGetCurrentContext() else { return }
+        guard debugDraw, let context = UIGraphicsGetCurrentContext() else { return }
         context.setStrokeColor(UIColor.red.cgColor)
-        context.setLineWidth(1.0)
-        
-        // Отрисовка отладочных рамок и линий для блоков
-        for subview in subviews {
-            let frame = subview.frame
-            context.stroke(frame)
+        context.setLineWidth(1)
+        for child in subviews where !child.isHidden {
+            context.stroke(child.frame)
         }
     }
 }
