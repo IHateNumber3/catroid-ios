@@ -58,7 +58,10 @@ public final class SpriteViewController: UIViewController, UIDocumentPickerDeleg
     }
 
     private func refreshTitle() {
-        let count = selectedTab == 0 ? sprite.scriptList.count : (selectedTab == 1 ? sprite.lookList.count : sprite.soundList.count)
+        let projectLists = ProjectManager.shared.currentProject?.userLists ?? []
+        let counts = [sprite.scriptList.count, sprite.lookList.count, sprite.soundList.count,
+                      sprite.userLists.count + projectLists.filter { global in !sprite.userLists.contains(where: { $0.name == global.name }) }.count]
+        let count = counts[selectedTab]
         navigationItem.prompt = "\(count)"
     }
 
@@ -67,7 +70,7 @@ public final class SpriteViewController: UIViewController, UIDocumentPickerDeleg
         tabs.alignment = .fill
         tabs.distribution = .fillEqually
         tabs.spacing = 0
-        for (index, item) in [("scripts", "Скрипты"), ("looks", "Образы"), ("sounds", "Звуки")].enumerated() {
+        for (index, item) in [("scripts", "Скрипты"), ("looks", "Образы"), ("sounds", "Звуки"), ("lists", "Списки")].enumerated() {
             let button = UIButton(type: .system)
             button.tag = index
             button.accessibilityLabel = item.1
@@ -91,7 +94,7 @@ public final class SpriteViewController: UIViewController, UIDocumentPickerDeleg
     }
 
     private func updateAndroidTabSelection() {
-        let names = ["scripts", "looks", "sounds"]
+        let names = ["scripts", "looks", "sounds", "lists"]
         for (index, button) in tabButtons.enumerated() {
             let selected = index == selectedTab
             let tint = selected ? CatroidMaterial3.primary : CatroidMaterial3.onSurfaceVariant
@@ -132,8 +135,33 @@ public final class SpriteViewController: UIViewController, UIDocumentPickerDeleg
             sheet.addAction(UIAlertAction(title: "Отмена", style: .cancel))
             if let pop = sheet.popoverPresentationController { pop.barButtonItem = navigationItem.rightBarButtonItem }
             present(sheet, animated: true)
-        default: presentMediaPicker(contentType: .audio)
+        case 2: presentMediaPicker(contentType: .audio)
+        default: addUserList()
         }
+    }
+
+    private func addUserList() {
+        guard let project = ProjectManager.shared.currentProject else { showInfo("Нет активного проекта", message: "Сначала открой проект."); return }
+        let alert = UIAlertController(title: "Создать список", message: "Выбери область действия списка.", preferredStyle: .alert)
+        alert.addTextField { field in field.placeholder = "Имя списка"; field.text = "Список \(sprite.userLists.count + project.userLists.count + 1)" }
+        alert.addAction(UIAlertAction(title: "Для объекта", style: .default) { [weak self, weak alert] _ in
+            guard let self, let name = alert?.textFields?.first?.text?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty else { return }
+            guard !self.sprite.userLists.contains(where: { $0.name.caseInsensitiveCompare(name) == .orderedSame }) else { self.showInfo("Имя уже занято", message: "У объекта уже есть такой список."); return }
+            self.sprite.addUserList(UserList(name: name)); self.save()
+        })
+        alert.addAction(UIAlertAction(title: "Для всего проекта", style: .default) { [weak self, weak alert] _ in
+            guard let self, let name = alert?.textFields?.first?.text?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty else { return }
+            guard !project.userLists.contains(where: { $0.name.caseInsensitiveCompare(name) == .orderedSame }) else { self.showInfo("Имя уже занято", message: "В проекте уже есть такой список."); return }
+            project.addUserList(UserList(name: name)); self.save()
+        })
+        alert.addAction(UIAlertAction(title: "Отмена", style: .cancel)); present(alert, animated: true)
+    }
+
+    private func visibleUserLists() -> [(list: UserList, scope: String, isGlobal: Bool)] {
+        let globals = ProjectManager.shared.currentProject?.userLists ?? []
+        var result: [(UserList, String, Bool)] = sprite.userLists.map { ($0, "Только этот объект", false) }
+        for list in globals where !result.contains(where: { $0.0.name == list.name }) { result.append((list, "Весь проект", true)) }
+        return result.map { (list: $0.0, scope: $0.1, isGlobal: $0.2) }
     }
 
     private func openDrawingEditor() {
@@ -267,12 +295,13 @@ extension SpriteViewController: UITableViewDataSource, UITableViewDelegate {
             guard section < sprite.scriptList.count else { return 1 }
             return max(1, sprite.scriptList[section].brickList.count)
         case 1: return sprite.lookList.count
-        default: return sprite.soundList.count
+        case 2: return sprite.soundList.count
+        default: return visibleUserLists().count
         }
     }
 
     public func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {
-        selectedTab == 0 ? nil : ["", "Образы объекта", "Звуки объекта"][selectedTab]
+        selectedTab == 0 ? nil : ["", "Образы объекта", "Звуки объекта", "Списки объекта и проекта"][selectedTab]
     }
 
     public func tableView(_ tableView: UITableView, viewForHeaderInSection section: Int) -> UIView? {
@@ -408,11 +437,17 @@ extension SpriteViewController: UITableViewDataSource, UITableViewDelegate {
             c.image = PocketCodeAndroidAssets.spriteTabIcon(named: "looks", tint: CatroidMaterial3.primary)
             if let image = UIImage(contentsOfFile: look.file.path) { c.image = image }
             cell.accessoryType = .none
-        default:
+        case 2:
             let sound = sprite.soundList[indexPath.row]
             c.text = sound.name
             c.secondaryText = sound.file.lastPathComponent
             c.image = PocketCodeAndroidAssets.spriteTabIcon(named: "sounds", tint: CatroidMaterial3.primary)
+            cell.accessoryType = .none
+        default:
+            let entry = visibleUserLists()[indexPath.row]
+            c.text = entry.list.name
+            c.secondaryText = "\(entry.scope) · элементов: \(entry.list.value.count)"
+            c.image = PocketCodeAndroidAssets.spriteTabIcon(named: "lists", tint: CatroidMaterial3.primary)
             cell.accessoryType = .none
         }
         cell.contentConfiguration = c
@@ -469,7 +504,7 @@ extension SpriteViewController: UITableViewDataSource, UITableViewDelegate {
             }
             let preview = LookPreviewViewController(image: image, title: look.name)
             navigationController?.pushViewController(preview, animated: true)
-        default:
+        case 2:
             let sound = sprite.soundList[indexPath.row]
             do {
                 audioPlayer = try AVAudioPlayer(contentsOf: sound.file)
@@ -478,6 +513,9 @@ extension SpriteViewController: UITableViewDataSource, UITableViewDelegate {
             } catch {
                 showInfo("Звук недоступен", message: error.localizedDescription)
             }
+        default:
+            let entry = visibleUserLists()[indexPath.row]
+            showInfo(entry.list.name, message: "\(entry.scope) · элементов: \(entry.list.value.count)")
         }
     }
 
@@ -504,12 +542,16 @@ extension SpriteViewController: UITableViewDataSource, UITableViewDelegate {
             looks.remove(at: indexPath.row)
             sprite.setLookList(looks)
             try? FileManager.default.removeItem(at: look.file)
-        default:
+        case 2:
             let sound = sprite.soundList[indexPath.row]
             var sounds = sprite.soundList
             sounds.remove(at: indexPath.row)
             sprite.setSoundList(sounds)
             try? FileManager.default.removeItem(at: sound.file)
+        default:
+            let entry = visibleUserLists()[indexPath.row]
+            if entry.isGlobal { _ = ProjectManager.shared.currentProject?.removeUserList(entry.list.name) }
+            else { sprite.userLists.removeAll { $0 === entry.list } }
         }
         save()
     }
