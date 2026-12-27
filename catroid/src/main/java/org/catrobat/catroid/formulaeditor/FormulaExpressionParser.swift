@@ -68,9 +68,9 @@ public enum FormulaExpressionParser {
             case let .identifier(name):
                 advance()
                 let upperName = name.uppercased()
-                if upperName == "TRUE" { return FormulaElement(.number, "1", nil) }
-                if upperName == "FALSE" { return FormulaElement(.number, "0", nil) }
-                if upperName == "PI" { return FormulaElement(.number, String(Double.pi), nil) }
+                if upperName == "TRUE" { return FormulaElement(.function, Functions.trueFunction.rawValue, nil) }
+                if upperName == "FALSE" { return FormulaElement(.function, Functions.falseFunction.rawValue, nil) }
+                if upperName == "PI" { return FormulaElement(.function, Functions.pi.rawValue, nil) }
                 if upperName == "E" { return FormulaElement(.number, String(M_E), nil) }
                 if let sensor = Sensors(rawValue: upperName) {
                     return FormulaElement(.sensor, sensor.rawValue, nil)
