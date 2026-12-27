@@ -285,6 +285,23 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
         case "PHIRO_LIGHT_BLUE": return "Синий"
         case "ARDUINO_ANALOG_PIN_NUMBER": return "контакт"
         case "ARDUINO_ANALOG_PIN_VALUE": return "значение"
+        case "ARDUINO_DIGITAL_PIN_NUMBER": return "цифровой контакт"
+        case "ARDUINO_DIGITAL_PIN_VALUE": return "значение"
+        case "RASPI_DIGITAL_PIN_NUMBER": return "цифровой контакт"
+        case "RASPI_DIGITAL_PIN_VALUE": return "значение"
+        case "RASPI_PWM_PERCENTAGE": return "процент"
+        case "RASPI_PWM_FREQUENCY": return "частота"
+        case "PHYSICS_BOUNCE_FACTOR": return "упругость"
+        case "PHYSICS_FRICTION": return "трение"
+        case "PHYSICS_MASS": return "масса"
+        case "PHYSICS_TURN_LEFT_SPEED": return "скорость поворота влево"
+        case "PHYSICS_TURN_RIGHT_SPEED": return "скорость поворота вправо"
+        case "EMBROIDERY_LENGTH": return "длина стежка"
+        case "ZIGZAG_EMBROIDERY_LENGTH": return "длина зигзага"
+        case "ZIGZAG_EMBROIDERY_WIDTH": return "ширина зигзага"
+        case "ASSERT_EQUALS_EXPECTED": return "ожидается"
+        case "ASSERT_EQUALS_ACTUAL": return "фактически"
+        case "ASSERT_LOOP_ACTUAL": return "фактически"
         default:
             return rawValue.lowercased().replacingOccurrences(of: "_", with: " ")
         }
@@ -511,7 +528,14 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
             let androidType = (brick as? AndroidCompatibleBrick)?.androidTypeName ?? ""
             let labelBeforeValue = isVariableRange ||
                 androidType == "PhiroRGBLightBrick" ||
-                androidType == "PhiroPlayToneBrick"
+                androidType == "PhiroPlayToneBrick" ||
+                androidType == "SetNfcTagBrick" ||
+                androidType == "SetPenColorBrick" ||
+                androidType == "SetGravityBrick" ||
+                androidType == "SetVelocityBrick" ||
+                androidType == "SetCameraFocusPointBrick" ||
+                androidType == "ArduinoSendPWMValueBrick" ||
+                androidType == "StoreCSVIntoUserListBrick"
             if labelBeforeValue {
                 flow.addSubview(prototypeToken(fieldTitle))
                 flow.addSubview(prototypeToken(fieldValue, editable: true))
@@ -528,6 +552,12 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
                 label("%", in: &suffixElements)
             case "PhiroPlayToneBrick":
                 label("секунд", in: &suffixElements)
+            case "SetGravityBrick":
+                label("шагов в секунду²", in: &suffixElements)
+            case "SetVelocityBrick":
+                label("шагов в секунду", in: &suffixElements)
+            case "SetCameraFocusPointBrick":
+                label("%", in: &suffixElements)
             default:
                 break
             }
