@@ -24,6 +24,8 @@ public class BrickLayout: UIView {
     /// Adapter hook for Android Spinner equivalents and XML forceNewLine fields.
     /// Return true when the view must begin a new line.
     public var forcesNewLine: ((UIView) -> Bool)?
+    /// Adapter hook for Spinner-like controls; Android puts the following child on a new line too.
+    public var isSpinnerEquivalent: ((UIView) -> Bool)?
     /// Adapter hook for XML editText fields whose widths share the remaining line width.
     public var isEditableField: ((UIView) -> Bool)?
 
@@ -76,14 +78,14 @@ public class BrickLayout: UIView {
         let width = max(0, availableWidth)
         var lines: [Line] = []
         var current = Line()
+        var previousWasSpinner = false
 
         for child in subviews where !child.isHidden && child.alpha > 0.001 {
-            let mustStartLine = forcesNewLine?(child) ?? false
+            let mustStartLine = (forcesNewLine?(child) ?? false) || previousWasSpinner
             var itemSize = measuredSize(of: child, constrainedTo: width)
             let editableField = isEditableField?(child) == true
             if editableField {
-                // Android pre-measures EditText as 100dp so its content never
-                // triggers a wrap; the remaining line width is assigned below.
+                // Android pre-measures EditText at 100dp to decide line breaks.
                 itemSize.width = min(minTextFieldWidthDp, width)
             }
 
@@ -108,10 +110,27 @@ public class BrickLayout: UIView {
             current.items.append(Item(view: child, size: itemSize))
             current.width += itemSpacing + itemSize.width
             current.height = max(current.height, itemSize.height)
+            previousWasSpinner = isSpinnerEquivalent?(child) ?? false
         }
 
         if !current.items.isEmpty {
             lines.append(current)
+        }
+
+        // Android allocates the remaining width evenly among EditText fields
+        // in each line after the line breaks have been determined.
+        for lineIndex in lines.indices {
+            let editableCount = lines[lineIndex].items.reduce(0) { $0 + ((isEditableField?($1.view) ?? false) ? 1 : 0) }
+            guard editableCount > 0 else { continue }
+            let fixedWidth = lines[lineIndex].items.reduce(CGFloat.zero) { total, item in
+                total + ((isEditableField?(item.view) ?? false) ? 0 : item.size.width)
+            }
+            let gaps = CGFloat(max(0, lines[lineIndex].items.count - 1)) * horizontalSpacing
+            let allocatedWidth = max(0, floor((width - fixedWidth - gaps) / CGFloat(editableCount)))
+            for itemIndex in lines[lineIndex].items.indices where isEditableField?(lines[lineIndex].items[itemIndex].view) == true {
+                lines[lineIndex].items[itemIndex].size.width = allocatedWidth
+            }
+            lines[lineIndex].width = fixedWidth + gaps + allocatedWidth * CGFloat(editableCount)
         }
         return lines
     }
