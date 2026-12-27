@@ -317,11 +317,20 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
 
     private func prototypeFormulaFields(for brick: Brick) -> [(String, String)] {
         guard let formulaBrick = brick as? FormulaBrick else { return [] }
+        let androidOrder = (brick as? AndroidCompatibleBrick)?.androidFormulaFieldOrder ?? []
+        func fieldOrder(_ rawValue: String) -> Int {
+            if let index = androidOrder.firstIndex(of: rawValue) { return index }
+            if let field = BrickField(rawValue: rawValue),
+               let index = BrickField.allCases.firstIndex(of: field) {
+                return androidOrder.count + index
+            }
+            return Int.max
+        }
         let fields = formulaBrick.formulaMap.keys.sorted {
             let left = formulaFieldRawValue($0)
             let right = formulaFieldRawValue($1)
-            let leftOrder = left == "FOR_LOOP_FROM" ? 0 : (left == "FOR_LOOP_TO" ? 1 : 10)
-            let rightOrder = right == "FOR_LOOP_FROM" ? 0 : (right == "FOR_LOOP_TO" ? 1 : 10)
+            let leftOrder = fieldOrder(left)
+            let rightOrder = fieldOrder(right)
             return leftOrder == rightOrder ? left < right : leftOrder < rightOrder
         }
         return fields.compactMap { field in
