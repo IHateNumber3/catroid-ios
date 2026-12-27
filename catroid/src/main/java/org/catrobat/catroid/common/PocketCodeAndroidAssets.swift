@@ -6,6 +6,10 @@ import CoreGraphics
 public enum PocketCodeAndroidAssets {
     private static let lock = NSLock()
     private static var imageCache: [String: UIImage] = [:]
+    private static var layoutXMLCache: [String: String] = [:]
+    private static var androidStringCache: [String: String] = [:]
+    private static var androidStyleCache: [String: [String: String]] = [:]
+    private static var androidDimensionCache: [String: CGFloat] = [:]
     private static let densities: [(folder: String, scale: CGFloat)] = [
         ("drawable-xhdpi", 2), ("drawable-hdpi", 1.5), ("drawable-mdpi", 1),
         ("drawable-xxhdpi", 3), ("drawable-xxxhdpi", 4)
@@ -204,14 +208,24 @@ public enum PocketCodeAndroidAssets {
 
     /// Original Android res/layout/brick_*.xml, bundled by the XcodeGen resource target.
     public static func androidLayoutXML(named filename: String) -> String? {
+        lock.lock()
+        if let cached = layoutXMLCache[filename] { lock.unlock(); return cached }
+        lock.unlock()
         // Prefer the default Pocket Code layout; layout-ar is only a fallback.
         guard let url = resourceURL(named: filename, in: "layout")
-                ?? resourceURL(named: filename, in: "layout-ar") else { return nil }
-        return try? String(contentsOf: url, encoding: .utf8)
+                ?? resourceURL(named: filename, in: "layout-ar"),
+              let xml = try? String(contentsOf: url, encoding: .utf8) else { return nil }
+        lock.lock()
+        layoutXMLCache[filename] = xml
+        lock.unlock()
+        return xml
     }
 
     /// Read a named Android style and return its item values without compiling Android resources.
     public static func androidStyleAttributes(named styleName: String) -> [String: String] {
+        lock.lock()
+        if let cached = androidStyleCache[styleName] { lock.unlock(); return cached }
+        lock.unlock()
         guard let url = resourceURL(named: "styles.xml", in: "values"),
               let data = try? Data(contentsOf: url) else { return [:] }
         final class StyleLookup: NSObject, XMLParserDelegate {
@@ -246,11 +260,17 @@ public enum PocketCodeAndroidAssets {
         let parser = XMLParser(data: data)
         parser.delegate = lookup
         _ = parser.parse()
+        lock.lock()
+        androidStyleCache[styleName] = lookup.values
+        lock.unlock()
         return lookup.values
     }
 
     /// Resolve an Android dimension resource into UIKit points (1dp = 1pt at the design scale).
     public static func androidDimension(named name: String) -> CGFloat? {
+        lock.lock()
+        if let cached = androidDimensionCache[name] { lock.unlock(); return cached }
+        lock.unlock()
         guard let url = resourceURL(named: "dimens.xml", in: "values"),
               let xml = try? String(contentsOf: url, encoding: .utf8),
               let data = xml.data(using: .utf8) else { return nil }
@@ -287,11 +307,19 @@ public enum PocketCodeAndroidAssets {
         let parser = XMLParser(data: data)
         parser.delegate = lookup
         _ = parser.parse()
+        if let value = lookup.value {
+            lock.lock()
+            androidDimensionCache[name] = value
+            lock.unlock()
+        }
         return lookup.value
     }
 
     /// Resolve Android @string references from the bundled Russian resources, then default resources.
     public static func androidString(named name: String) -> String? {
+        lock.lock()
+        if let cached = androidStringCache[name] { lock.unlock(); return cached }
+        lock.unlock()
         final class Lookup: NSObject, XMLParserDelegate {
             let target: String
             var result: String?
@@ -324,7 +352,12 @@ public enum PocketCodeAndroidAssets {
             let parser = XMLParser(data: data)
             parser.delegate = lookup
             _ = parser.parse()
-            if let value = lookup.result, !value.isEmpty { return value }
+            if let value = lookup.result, !value.isEmpty {
+                lock.lock()
+                androidStringCache[name] = value
+                lock.unlock()
+                return value
+            }
         }
         return nil
     }
