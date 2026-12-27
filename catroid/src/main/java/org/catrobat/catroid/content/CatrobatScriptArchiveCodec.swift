@@ -479,6 +479,9 @@ public enum CatrobatScriptArchiveCodec {
             .trimmingCharacters(in: .whitespacesAndNewlines)) ?? 0
         if let broadcast = script as? BroadcastScript {
             broadcast.broadcastMessage = node[child: "receivedMessage"]?.text
+                ?? node[child: "broadcastMessage"]?.text
+                ?? node[child: "message"]?.text
+                ?? node.attributes["receivedMessage"]
         }
         if let gamepad = script as? WhenGamepadButtonScript {
             gamepad.action = node[child: "action"]?.text
@@ -585,6 +588,7 @@ public enum CatrobatScriptArchiveCodec {
         if let broadcastBrick = brick as? BroadcastBrick {
             broadcastBrick.broadcastMessage = node[child: "broadcastMessage"]?.text
                 ?? node[child: "message"]?.text
+                ?? node.attributes["broadcastMessage"]
                 ?? broadcastBrick.broadcastMessage
         }
         if let soundBrick = brick as? PlaySoundBrick,
