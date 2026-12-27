@@ -96,7 +96,9 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
         categoryScroll.showsVerticalScrollIndicator = true
         categoryStack.axis = .vertical
         categoryStack.alignment = .fill
-        categoryStack.spacing = 0
+        categoryStack.spacing = 8
+        categoryStack.isLayoutMarginsRelativeArrangement = true
+        categoryStack.layoutMargins = UIEdgeInsets(top: 10, left: 12, bottom: 10, right: 12)
         categoryStack.translatesAutoresizingMaskIntoConstraints = false
         categoryScroll.addSubview(categoryStack)
         tableView.dataSource = self
@@ -152,11 +154,12 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
             button.setImage(PocketCodeAndroidAssets.categoryIcon(for: category, tint: .white), for: .normal)
             button.imageView?.contentMode = .scaleAspectFit
             button.imageEdgeInsets = UIEdgeInsets(top: 25, left: 0, bottom: 25, right: 10)
-            // Category rows stay transparent; only the icon and title identify the category.
-            button.backgroundColor = .clear
-            button.setBackgroundImage(nil, for: .normal)
+            // Render each category as a colored Pocket Code-style brick.
+            // Rounded corners preserve the soft curved silhouette without a flat list background.
+            button.backgroundColor = categoryBackgroundColor(for: category)
+            button.layer.cornerRadius = 18
             button.layer.masksToBounds = true
-            button.heightAnchor.constraint(equalToConstant: 90).isActive = true
+            button.heightAnchor.constraint(equalToConstant: 78).isActive = true
             button.accessibilityLabel = category
             button.addAction(UIAction { [weak self] _ in
                 self?.selectCategory(category)
@@ -789,7 +792,10 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
         // is absent or cannot be decoded. A nil UIImageView image otherwise
         // exposes UITableViewCell's default white background.
         let background = UIView()
-        background.backgroundColor = .clear
+        // Keep category colors visible beneath the Android nine-patch skin,
+        // including when an asset is unavailable on iOS.
+        background.backgroundColor = categoryBackgroundColor(for: item.category)
+        background.layer.cornerRadius = 14
         background.isOpaque = false
 
         // Use the original Android nine-patch brick skin as the actual row
