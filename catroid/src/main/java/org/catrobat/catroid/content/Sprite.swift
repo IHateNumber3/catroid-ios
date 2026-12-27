@@ -216,6 +216,13 @@ open class Sprite: Nameable, Hashable {
         return true
     }
 
+    @discardableResult
+    public func removeUserVariable(_ name: String) -> Bool {
+        guard let index = userVariables.firstIndex(where: { $0.name == name }) else { return false }
+        userVariables.remove(at: index)
+        return true
+    }
+
     public func getUserListsCopy() -> [UserList] {
         return userLists.map { UserList(name: $0.name, value: $0.value) }
     }
