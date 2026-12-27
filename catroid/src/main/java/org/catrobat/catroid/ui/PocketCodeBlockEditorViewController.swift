@@ -591,7 +591,7 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
     }
 
     private static func isRestrictedHardwareBrick(_ type: String) -> Bool {
-        ["SaveLaserBrick", "ShareLaserBrick", "StartCutBrick", "StopCutBrick", "StartEngraveBrick", "StopEngraveBrick"].contains(type)
+        AndroidCompatibleBrick.isRestrictedHardwareType(type)
     }
 
     private func presentAndroidBrickSettings(_ brick: AndroidCompatibleBrick) {
