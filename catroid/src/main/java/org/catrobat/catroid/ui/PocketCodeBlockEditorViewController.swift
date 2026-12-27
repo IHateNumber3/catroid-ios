@@ -999,6 +999,12 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
     @objc private func addBlock() {
         let picker = CatrobatBlockPickerViewController { [weak self] brick in
             guard let self else { return }
+            if brick is ScriptBrick, let eventScript = brick.script {
+                eventScript.setParents()
+                self.sprite.addScript(eventScript)
+                self.saveProject()
+                return
+            }
             var list = self.getBricks()
             list.append(brick)
             self.setBricks(list)
