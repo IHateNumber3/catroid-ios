@@ -499,8 +499,13 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
                     return [nfc.typedScript.matchAll ? "all" : (nfc.typedScript.nfcTag?.name ?? "Выбрать метку")]
                 }
                 if let raspi = eventBrick as? WhenRaspiPinChangedBrick {
-                    let level = raspi.typedScript.eventValue == "released" ? "low" : "high"
-                    return [raspi.typedScript.pin ?? "3", level]
+                    let level: String
+                    switch raspi.typedScript.eventValue {
+                    case "pressed": level = "high"
+                    case "released": level = "low"
+                    default: level = "Выбрать состояние"
+                    }
+                    return [raspi.typedScript.pin ?? "Выбрать контакт", level]
                 }
                 return []
             }()
