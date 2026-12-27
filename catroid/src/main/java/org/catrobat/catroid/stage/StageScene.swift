@@ -187,6 +187,11 @@ public class StageScene: SKScene {
         previousFrameTime = currentTime
         let delta = Float(min(max(rawDelta, 0), 0.1))
         for actor in actors { actor.act(delta) }
+        // "Show variable" actors persist after their brick has run. Refresh their
+        // labels every frame so Set/Change Variable bricks are reflected immediately.
+        for node in textNodes {
+            (node as? ShowTextActor)?.updateVariables()
+        }
         StageListener.shared.cameraPositioner.updateCameraPositionForFocusedSprite()
     }
     
