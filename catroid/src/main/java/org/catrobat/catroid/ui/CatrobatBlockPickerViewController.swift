@@ -789,12 +789,26 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
         // exposes UITableViewCell's default white background.
         let background = UIView()
         background.backgroundColor = categoryBackgroundColor(for: item.category)
-        let androidBrick = UIImageView(image: PocketCodeAndroidAssets.brickBackground(for: item.category, height: height))
-        androidBrick.frame = background.bounds
-        androidBrick.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        background.isOpaque = false
+
+        // Use the original Android nine-patch brick skin as the actual row
+        // surface. Constraints are important here: backgroundView can be
+        // installed while its bounds are still zero, so a frame/autoresizing
+        // setup can leave the sprite invisible on the first layout pass.
+        let androidBrick = UIImageView(
+            image: PocketCodeAndroidAssets.brickBackground(for: item.category, height: height)
+        )
+        androidBrick.translatesAutoresizingMaskIntoConstraints = false
         androidBrick.contentMode = .scaleToFill
         androidBrick.clipsToBounds = false
+        androidBrick.isUserInteractionEnabled = false
         background.addSubview(androidBrick)
+        NSLayoutConstraint.activate([
+            androidBrick.leadingAnchor.constraint(equalTo: background.leadingAnchor),
+            androidBrick.trailingAnchor.constraint(equalTo: background.trailingAnchor),
+            androidBrick.topAnchor.constraint(equalTo: background.topAnchor),
+            androidBrick.bottomAnchor.constraint(equalTo: background.bottomAnchor)
+        ])
         cell.backgroundView = background
         cell.backgroundColor = .clear
         cell.contentView.backgroundColor = .clear
