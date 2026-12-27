@@ -163,12 +163,12 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
         // Project-level user data is updated while all unrelated XStream fields
         // (settings, multiplayer metadata, remix fields, future additions) remain.
         root.setChild(mergeVariables(project.userVariables, into: root[child: "programVariableList"],
-                                     element: "programVariableList"))
+                                     element: "programVariableList", referenceRoot: root))
         root.setChild(mergeLists(project.userLists, into: root[child: "programListOfLists"],
-                                 element: "programListOfLists"))
+                                 element: "programListOfLists", referenceRoot: root))
         root.setChild(mergeVariables(project.multiplayerVariables,
                                      into: root[child: "programMultiplayerVariableList"],
-                                     element: "programMultiplayerVariableList"))
+                                     element: "programMultiplayerVariableList", referenceRoot: root))
 
         let xml = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\" ?>\n" + root.xmlString()
         let xmlData = Data(xml.utf8)
@@ -629,36 +629,87 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
         return list
     }
 
-    private func mergeVariables(_ variables: [UserVariable],
-                                 into archived: CatrobatXMLNode?,
-                                 element: String) -> CatrobatXMLNode {
-        let list = archived?.deepCopy() ?? CatrobatXMLNode(name: element)
-        let old = list.children.filter { $0.name == "userVariable" }
-        let updated = variables.map { variable -> CatrobatXMLNode in
-            let node = old.first { $0[child: "name"]?.text == variable.name }?.deepCopy()
-                ?? CatrobatXMLNode(name: "userVariable")
-            node.setText(variable.name, forChild: "name")
-            node.setText(String(variable.initialIndex), forChild: "initialIndex")
-            node.setText(variable.deviceValueKey.uuidString, forChild: "deviceValueKey")
-            return node
+    private func updateArchivedUserData(_ node: CatrobatXMLNode, key: String, value: String) {
+        if let nested = node.descendants(named: key).first {
+            nested.text = value
+            nested.children.removeAll()
+        } else {
+            node.setText(value, forChild: key)
         }
+    }
+
+    private func mergeVariables(_ variables: [UserVariable],
+                                into archived: CatrobatXMLNode?,
+                                element: String,
+                                referenceRoot: CatrobatXMLNode? = nil) -> CatrobatXMLNode {
+        let old = archived?.children.filter { $0.name == "userVariable" } ?? []
+        var consumed = Set<ObjectIdentifier>()
+        let updated = variables.map { variable -> CatrobatXMLNode in
+            let match = old.first { oldNode in
+                let target = CatrobatScriptArchiveCodec.resolveArchivedReference(oldNode, in: referenceRoot) ?? oldNode
+                let key = archivedUserDataText(target, key: "deviceValueKey")
+                let name = archivedUserDataText(target, key: "name")
+                return key == variable.deviceValueKey.uuidString || name == variable.name
+            }
+            if let match {
+                consumed.insert(ObjectIdentifier(match))
+                let target = CatrobatScriptArchiveCodec.resolveArchivedReference(match, in: referenceRoot)
+                if let target {
+                    updateArchivedUserData(target, key: "name", value: variable.name)
+                    updateArchivedUserData(target, key: "initialIndex", value: String(variable.initialIndex))
+                    updateArchivedUserData(target, key: "deviceValueKey", value: variable.deviceValueKey.uuidString)
+                    return match.deepCopy()
+                }
+                let copy = match.deepCopy()
+                updateArchivedUserData(copy, key: "name", value: variable.name)
+                updateArchivedUserData(copy, key: "initialIndex", value: String(variable.initialIndex))
+                updateArchivedUserData(copy, key: "deviceValueKey", value: variable.deviceValueKey.uuidString)
+                return copy
+            }
+            return CatrobatXMLNode(name: "userVariable", children: [
+                CatrobatXMLNode(name: "name", text: variable.name),
+                CatrobatXMLNode(name: "initialIndex", text: String(variable.initialIndex)),
+                CatrobatXMLNode(name: "deviceValueKey", text: variable.deviceValueKey.uuidString)
+            ])
+        }
+        let list = archived?.deepCopy() ?? CatrobatXMLNode(name: element)
         list.children = list.children.filter { $0.name != "userVariable" } + updated
         return list
     }
 
     private func mergeLists(_ lists: [UserList],
                             into archived: CatrobatXMLNode?,
-                            element: String) -> CatrobatXMLNode {
-        let list = archived?.deepCopy() ?? CatrobatXMLNode(name: element)
-        let old = list.children.filter { $0.name == "userList" }
+                            element: String,
+                            referenceRoot: CatrobatXMLNode? = nil) -> CatrobatXMLNode {
+        let old = archived?.children.filter { $0.name == "userList" } ?? []
         let updated = lists.map { item -> CatrobatXMLNode in
-            let node = old.first { $0[child: "name"]?.text == item.name }?.deepCopy()
-                ?? CatrobatXMLNode(name: "userList")
-            node.setText(item.name, forChild: "name")
-            node.setText(String(item.initialIndex), forChild: "initialIndex")
-            node.setText(item.deviceListKey.uuidString, forChild: "deviceListKey")
-            return node
+            let match = old.first { oldNode in
+                let target = CatrobatScriptArchiveCodec.resolveArchivedReference(oldNode, in: referenceRoot) ?? oldNode
+                let key = archivedUserDataText(target, key: "deviceListKey")
+                let name = archivedUserDataText(target, key: "name")
+                return key == item.deviceListKey.uuidString || name == item.name
+            }
+            if let match {
+                let target = CatrobatScriptArchiveCodec.resolveArchivedReference(match, in: referenceRoot)
+                if let target {
+                    updateArchivedUserData(target, key: "name", value: item.name)
+                    updateArchivedUserData(target, key: "initialIndex", value: String(item.initialIndex))
+                    updateArchivedUserData(target, key: "deviceListKey", value: item.deviceListKey.uuidString)
+                    return match.deepCopy()
+                }
+                let copy = match.deepCopy()
+                updateArchivedUserData(copy, key: "name", value: item.name)
+                updateArchivedUserData(copy, key: "initialIndex", value: String(item.initialIndex))
+                updateArchivedUserData(copy, key: "deviceListKey", value: item.deviceListKey.uuidString)
+                return copy
+            }
+            return CatrobatXMLNode(name: "userList", children: [
+                CatrobatXMLNode(name: "name", text: item.name),
+                CatrobatXMLNode(name: "initialIndex", text: String(item.initialIndex)),
+                CatrobatXMLNode(name: "deviceListKey", text: item.deviceListKey.uuidString)
+            ])
         }
+        let list = archived?.deepCopy() ?? CatrobatXMLNode(name: element)
         list.children = list.children.filter { $0.name != "userList" } + updated
         return list
     }
