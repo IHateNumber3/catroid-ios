@@ -922,10 +922,8 @@ public enum CatrobatScriptArchiveCodec {
                     }
                 }
             }
-            if result.isEmpty {
-                for node in root.descendants(named: "userVariable") where node.attributes["reference"] == nil {
-                    result.append(node)
-                }
+            for node in root.descendants(named: "userVariable") where node.attributes["reference"] == nil {
+                if !result.contains(where: { $0 === node }) { result.append(node) }
             }
             return result
         }
