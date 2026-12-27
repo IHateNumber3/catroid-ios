@@ -103,7 +103,8 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
         tableView.delegate = self
         CatroidMaterial3.style(tableView, grouped: false)
         tableView.separatorStyle = .none
-        tableView.rowHeight = 72
+        tableView.rowHeight = UITableView.automaticDimension
+        tableView.estimatedRowHeight = 84
         tableView.register(UITableViewCell.self, forCellReuseIdentifier: "BlockPickerCell")
         [searchBar, categoryScroll, tableView].forEach {
             $0.translatesAutoresizingMaskIntoConstraints = false
@@ -774,9 +775,13 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
         let prototype = item.factory()
         makePrototypeContent(for: item, brick: prototype, cell: cell)
 
-        let rowHeight = tableView.rectForRow(at: indexPath).height
-        let height = Int(rowHeight / 24) - 2
-        let androidBrick = UIImageView(image: PocketCodeAndroidAssets.brickBackground(for: item.category, height: max(1, min(3, height))))
+        // Android prototype rows grow with their XML content. A fixed 72pt row
+        // forced every entry to use the 1h drawable, even when its fields wrapped.
+        // Match the original 1h/2h/3h skin to the prototype field count while
+        // Auto Layout calculates the actual row height.
+        let fieldCount = prototypeFormulaFields(for: prototype).count
+        let height = fieldCount >= 3 ? 3 : (fieldCount == 2 ? 2 : 1)
+        let androidBrick = UIImageView(image: PocketCodeAndroidAssets.brickBackground(for: item.category, height: height))
         androidBrick.contentMode = .scaleToFill
         androidBrick.clipsToBounds = false
         cell.backgroundView = androidBrick
