@@ -1818,11 +1818,17 @@ func presentSoundPicker(from controller: UIViewController, sprite explicitSprite
     let sheet = UIAlertController(title: "Выбрать звук", message: nil, preferredStyle: .actionSheet)
     sheet.addAction(UIAlertAction(title: "Без звука", style: .destructive) { _ in
         brick.sound = nil
+        brick.catrobatXMLArchive?.removeChildren(named: "sound")
         onChange()
     })
     for sound in sprite.soundList {
         sheet.addAction(UIAlertAction(title: sound.name, style: .default) { _ in
             brick.sound = sound
+            if brick.catrobatXMLArchive == nil { brick.catrobatXMLArchive = CatrobatXMLNode(name: "brick") }
+            let soundNode = brick.catrobatXMLArchive?[child: "sound"]?.deepCopy()
+                ?? CatrobatXMLNode(name: "sound")
+            CatrobatScriptArchiveCodec.updateArchivedSoundReference(soundNode, selectedSound: sound, in: sprite)
+            brick.catrobatXMLArchive?.setChild(soundNode)
             onChange()
         })
     }
