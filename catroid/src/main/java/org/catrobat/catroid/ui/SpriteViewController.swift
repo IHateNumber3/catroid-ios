@@ -261,7 +261,7 @@ extension SpriteViewController: UITableViewDataSource, UITableViewDelegate {
             let script = sprite.scriptList[indexPath.section]
             if indexPath.row == 0 {
                 c.text = "⏱  " + eventName(script)
-                c.secondaryText = script.brickList.isEmpty ? "Пустой стек · добавь блоки кнопкой ＋" : "\\(script.brickList.count) блок(ов)"
+                c.secondaryText = script.brickList.isEmpty ? "Пустой стек · добавь блоки кнопкой ＋" : "\(script.brickList.count) блок(ов)"
                 c.image = PocketCodeAndroidAssets.spriteTabIcon(named: "scripts", tint: CatroidMaterial3.primary)
                 c.textProperties.font = .systemFont(ofSize: 16, weight: .bold)
                 c.textProperties.color = .white
