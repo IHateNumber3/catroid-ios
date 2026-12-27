@@ -699,16 +699,16 @@ public required init() { super.init() }
         // projects can contain numeric values serialized as strings ("0"), so
         // normalize both operands before adding them.
         let currentNumber: Double?
-        if let number = variable.value as? Double {
-            currentNumber = number
+        if let number = variable.value as? NSNumber {
+            currentNumber = number.doubleValue
         } else if let text = variable.value as? String {
             currentNumber = Double(text.trimmingCharacters(in: .whitespacesAndNewlines))
         } else {
             currentNumber = nil
         }
         let increment: Double?
-        if let number = rhs as? Double {
-            increment = number
+        if let number = rhs as? NSNumber {
+            increment = number.doubleValue
         } else if let text = rhs as? String {
             increment = Double(text.trimmingCharacters(in: .whitespacesAndNewlines))
         } else {
