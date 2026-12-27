@@ -343,12 +343,12 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
             selectionToken = nil
         }
 
+        let isVariableRange = fields.contains(where: { $0.0 == "от" }) &&
+            fields.contains(where: { $0.0 == "до" })
         if fields.count == 1, selectionToken == nil, let field = fields.first {
             flow.addSubview(prototypeToken(field.1, editable: true))
             flow.addSubview(prototypeToken(field.0))
         } else {
-            let isVariableRange = fields.contains(where: { $0.0 == "от" }) &&
-                fields.contains(where: { $0.0 == "до" })
             for (label, value) in fields {
                 if isVariableRange {
                     flow.addSubview(prototypeToken(label))
@@ -360,6 +360,10 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
             }
         }
 
+        // brick_for_variable_from_to.xml places the "in" label before its Spinner.
+        if isVariableRange && selectionToken != nil {
+            flow.addSubview(prototypeToken("в"))
+        }
         if let selectionToken {
             selectionToken.accessibilityIdentifier = "android-spinner"
             flow.addSubview(selectionToken)
