@@ -369,6 +369,66 @@ public enum PocketCodeAndroidAssets {
         return lookup.value
     }
 
+    /// Resolve a literal Android color or a @color resource from values/colors.xml.
+    public static func androidColor(_ rawValue: String?) -> UIColor? {
+        guard let rawValue, !rawValue.isEmpty else { return nil }
+        let value: String
+        if rawValue.hasPrefix("@color/") {
+            let name = String(rawValue.dropFirst(7))
+            guard let url = resourceURL(named: "colors.xml", in: "values"),
+                  let xml = try? String(contentsOf: url, encoding: .utf8),
+                  let data = xml.data(using: .utf8) else { return nil }
+            final class ColorLookup: NSObject, XMLParserDelegate {
+                let target: String
+                var value: String?
+                private var inside = false
+                private var buffer = ""
+                init(target: String) { self.target = target }
+                func parser(_ parser: XMLParser, didStartElement elementName: String,
+                            namespaceURI: String?, qualifiedName qName: String?,
+                            attributes attributesDict: [String: String] = [:]) {
+                    if elementName == "color", attributesDict["name"] == target {
+                        inside = true
+                        buffer = ""
+                    }
+                }
+                func parser(_ parser: XMLParser, foundCharacters string: String) {
+                    if inside { buffer += string }
+                }
+                func parser(_ parser: XMLParser, didEndElement elementName: String,
+                            namespaceURI: String?, qualifiedName qName: String?) {
+                    if elementName == "color", inside {
+                        value = buffer.trimmingCharacters(in: .whitespacesAndNewlines)
+                        inside = false
+                    }
+                }
+            }
+            let lookup = ColorLookup(target: name)
+            let parser = XMLParser(data: data)
+            parser.delegate = lookup
+            _ = parser.parse()
+            guard let resolved = lookup.value else { return nil }
+            value = resolved
+        } else {
+            value = rawValue
+        }
+        let hex = value.trimmingCharacters(in: CharacterSet(charactersIn: "#"))
+        guard let number = UInt64(hex, radix: 16) else { return nil }
+        switch hex.count {
+        case 6:
+            return UIColor(red: CGFloat((number >> 16) & 0xff) / 255,
+                           green: CGFloat((number >> 8) & 0xff) / 255,
+                           blue: CGFloat(number & 0xff) / 255, alpha: 1)
+        case 8:
+            return UIColor(red: CGFloat((number >> 16) & 0xff) / 255,
+                           green: CGFloat((number >> 8) & 0xff) / 255,
+                           blue: CGFloat(number & 0xff) / 255,
+                           alpha: CGFloat((number >> 24) & 0xff) / 255)
+        default:
+            return nil
+        }
+    }
+
     /// Resolve Android @string references from the bundled Russian resources, then default resources.
     public static func androidString(named name: String) -> String? {
         lock.lock()
