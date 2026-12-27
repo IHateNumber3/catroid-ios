@@ -855,8 +855,8 @@ public final class ParameterizedBrick: BrickBaseType, ListSelectorBrick, Composi
 
     public override func addRequiredResources(_ resourcesSet: ResourcesSet) {
         super.addRequiredResources(resourcesSet)
-        for child in nestedBricks { child.addRequiredResources(resourcesSet) }
-        endBrick.addRequiredResources(resourcesSet)
+        for child in nestedBricks { child.addRequiredResourcesIfAllowed(resourcesSet) }
+        endBrick.addRequiredResourcesIfAllowed(resourcesSet)
     }
 
     public override func addActionToSequence(sprite: Sprite, sequence: ScriptSequenceAction) {
