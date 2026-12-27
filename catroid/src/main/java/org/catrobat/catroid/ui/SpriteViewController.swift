@@ -257,7 +257,13 @@ extension SpriteViewController: UITableViewDataSource, UITableViewDelegate {
         var c = cell.defaultContentConfiguration()
         switch selectedTab {
         case 0:
-            guard indexPath.section < sprite.scriptList.count else { return cell }
+            guard indexPath.section < sprite.scriptList.count else {
+                c.text = "Нет скриптов"
+                c.secondaryText = "Нажми ＋, чтобы добавить событие"
+                c.image = PocketCodeAndroidAssets.spriteTabIcon(named: "scripts", tint: CatroidMaterial3.primary)
+                cell.contentConfiguration = c
+                return cell
+            }
             let script = sprite.scriptList[indexPath.section]
             if indexPath.row == 0 {
                 c.text = "⏱  " + eventName(script)
@@ -359,6 +365,7 @@ extension SpriteViewController: UITableViewDataSource, UITableViewDelegate {
         if script is WhenTouchDownScript { return "Когда объект нажат" }
         if script is WhenClonedScript { return "Когда объект создан как клон" }
         if script is WhenBackgroundChangesScript { return "Когда фон меняется" }
+        if script is BroadcastScript { return "Когда получено сообщение" }
         return String(describing: type(of: script)).replacingOccurrences(of: "Script", with: "")
     }
 
