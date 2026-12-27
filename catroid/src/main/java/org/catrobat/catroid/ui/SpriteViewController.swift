@@ -427,7 +427,8 @@ extension SpriteViewController: UITableViewDataSource, UITableViewDelegate {
         bricks.insert(brick, at: destinationIndexPath.row)
         script.replaceBrickList(bricks)
         script.setParents()
-        save()
+        if let project = ProjectManager.shared.currentProject { _ = ProjectStore.save(project) }
+        refreshTitle()
     }
 
     public func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
