@@ -101,12 +101,6 @@ public class BrickLayout: UIView {
             }
 
             let itemSpacing = current.items.isEmpty ? 0 : horizontalSpacing
-            if editableField {
-                let remaining = max(0, width - current.width - itemSpacing)
-                itemSize.width = max(minTextFieldWidthDp, remaining)
-                itemSize.width = min(itemSize.width, remaining)
-            }
-
             current.items.append(Item(view: child, size: itemSize))
             current.width += itemSpacing + itemSize.width
             current.height = max(current.height, itemSize.height)
@@ -164,7 +158,6 @@ public class BrickLayout: UIView {
     public override func layoutSubviews() {
         super.layoutSubviews()
         let insets = contentInsets(for: bounds.width)
-        let availableWidth = max(0, bounds.width - insets.left - insets.right)
         let layout = measuredLayout(for: bounds.size)
         var y: CGFloat = 0
 
@@ -185,7 +178,6 @@ public class BrickLayout: UIView {
             }
             y += line.height + verticalSpacing
         }
-        _ = availableWidth
     }
 
     public override func draw(_ rect: CGRect) {
