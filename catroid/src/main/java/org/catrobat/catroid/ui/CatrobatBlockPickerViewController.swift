@@ -258,6 +258,7 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
     private func prototypeToken(_ text: String, editable: Bool = false) -> UIView {
         let label = UILabel()
         label.text = text.isEmpty ? " " : text
+        label.accessibilityIdentifier = editable ? "android-edit-text" : "android-brick-token"
         label.textColor = .white
         label.font = .systemFont(ofSize: 13, weight: editable ? .semibold : .regular)
         label.textAlignment = .center
@@ -292,36 +293,35 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
         }
     }
 
-    private func prototypeRow(_ views: [UIView], spacing: CGFloat = 5) -> UIStackView {
-        let row = UIStackView(arrangedSubviews: views)
-        row.axis = .horizontal
-        row.alignment = .center
-        row.distribution = .fill
-        row.spacing = spacing
-        return row
-    }
-
     private func makePrototypeContent(for item: (category: String, title: String, factory: () -> Brick),
-                                      brick: Brick, cell: UITableViewCell) {
+                                       brick: Brick, cell: UITableViewCell) {
         cell.contentConfiguration = nil
         cell.contentView.subviews.forEach { $0.removeFromSuperview() }
 
-        let root = UIStackView()
-        root.axis = .vertical
-        root.alignment = .fill
-        root.distribution = .fill
-        root.spacing = 3
-        root.translatesAutoresizingMaskIntoConstraints = false
-        root.isLayoutMarginsRelativeArrangement = true
-        root.layoutMargins = UIEdgeInsets(top: 5, left: 12, bottom: 5, right: 12)
+        let flow = BrickLayout()
+        flow.translatesAutoresizingMaskIntoConstraints = false
+        flow.horizontalSpacing = 5
+        flow.verticalSpacing = 3
+        flow.usePng = true
+        flow.forcesNewLine = { view in
+            view.accessibilityIdentifier == "android-force-new-line"
+        }
+        flow.isSpinnerEquivalent = { view in
+            view.accessibilityIdentifier == "android-spinner"
+        }
+        flow.isEditableField = { view in
+            view.accessibilityIdentifier == "android-edit-text"
+        }
 
         let icon = UIImageView(image: PocketCodeAndroidAssets.categoryIcon(for: item.category, tint: .white))
         icon.contentMode = .scaleAspectFit
+        icon.accessibilityIdentifier = "android-brick-category-icon"
         icon.translatesAutoresizingMaskIntoConstraints = false
         NSLayoutConstraint.activate([
             icon.widthAnchor.constraint(equalToConstant: 28),
             icon.heightAnchor.constraint(equalToConstant: 28)
         ])
+        flow.addSubview(icon)
 
         let titleLabel = UILabel()
         titleLabel.text = item.title
@@ -329,6 +329,8 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
         titleLabel.font = .systemFont(ofSize: 14, weight: .medium)
         titleLabel.numberOfLines = 1
         titleLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        titleLabel.accessibilityIdentifier = "android-brick-title"
+        flow.addSubview(titleLabel)
 
         let fields = prototypeFormulaFields(for: brick)
         let selectionToken: UIView?
@@ -340,40 +342,34 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
             selectionToken = nil
         }
 
-        var topItems: [UIView] = [icon, titleLabel]
         if fields.count == 1, selectionToken == nil, let field = fields.first {
-            topItems.append(prototypeToken(field.1, editable: true))
-            topItems.append(prototypeToken(field.0))
-        }
-        root.addArrangedSubview(prototypeRow(topItems))
-
-        if fields.count > 1 || (selectionToken != nil && !fields.isEmpty) {
-            var parameterItems: [UIView] = []
+            flow.addSubview(prototypeToken(field.1, editable: true))
+            flow.addSubview(prototypeToken(field.0))
+        } else {
             let isVariableRange = fields.contains(where: { $0.0 == "от" }) &&
                 fields.contains(where: { $0.0 == "до" })
             for (label, value) in fields {
                 if isVariableRange {
-                    parameterItems.append(prototypeToken(label))
-                    parameterItems.append(prototypeToken(value, editable: true))
+                    flow.addSubview(prototypeToken(label))
+                    flow.addSubview(prototypeToken(value, editable: true))
                 } else {
-                    parameterItems.append(prototypeToken(value, editable: true))
-                    parameterItems.append(prototypeToken(label))
+                    flow.addSubview(prototypeToken(value, editable: true))
+                    flow.addSubview(prototypeToken(label))
                 }
             }
-            root.addArrangedSubview(prototypeRow(parameterItems))
         }
 
-        // Android BrickLayout moves every Spinner onto its own line.
         if let selectionToken {
-            root.addArrangedSubview(prototypeRow([selectionToken]))
+            selectionToken.accessibilityIdentifier = "android-spinner"
+            flow.addSubview(selectionToken)
         }
 
-        cell.contentView.addSubview(root)
+        cell.contentView.addSubview(flow)
         NSLayoutConstraint.activate([
-            root.leadingAnchor.constraint(equalTo: cell.contentView.leadingAnchor),
-            root.trailingAnchor.constraint(equalTo: cell.contentView.trailingAnchor),
-            root.topAnchor.constraint(equalTo: cell.contentView.topAnchor),
-            root.bottomAnchor.constraint(equalTo: cell.contentView.bottomAnchor)
+            flow.leadingAnchor.constraint(equalTo: cell.contentView.leadingAnchor, constant: 12),
+            flow.trailingAnchor.constraint(equalTo: cell.contentView.trailingAnchor, constant: -12),
+            flow.topAnchor.constraint(equalTo: cell.contentView.topAnchor, constant: 5),
+            flow.bottomAnchor.constraint(equalTo: cell.contentView.bottomAnchor, constant: -5)
         ])
     }
 
