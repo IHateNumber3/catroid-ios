@@ -410,9 +410,16 @@ public enum CatrobatScriptArchiveCodec {
                                             preserveUnparsed: archived?.catrobatXMLArchive != nil))
         }
         if let composite = brick as? CompositeBrick {
-            node.setChild(CatrobatXMLNode(name: "nestedBricks", children: composite.nestedBricks.map(encodeBrick)))
+            // Android XStream uses type-specific containers. In particular, loops
+            // store their body in <loopBricks>, not the iOS model's <nestedBricks>.
+            let primaryContainer = ["loopBricks", "ifBranchBricks", "nestedBricks"]
+                .first { node[$0] != nil } ?? "nestedBricks"
+            node.setChild(CatrobatXMLNode(name: primaryContainer,
+                                          children: composite.nestedBricks.map(encodeBrick)))
             if composite.hasSecondaryList {
-                node.setChild(CatrobatXMLNode(name: "secondaryNestedBricks",
+                let secondaryContainer = ["elseBranchBricks", "secondaryNestedBricks"]
+                    .first { node[$0] != nil } ?? "secondaryNestedBricks"
+                node.setChild(CatrobatXMLNode(name: secondaryContainer,
                                               children: composite.secondaryNestedBricks.map(encodeBrick)))
             }
         }
@@ -727,13 +734,26 @@ public enum CatrobatScriptArchiveCodec {
             decodeFormulaList(node[child: "formulaList"], into: formulaBrick)
         }
         if let composite = brick as? CompositeBrick {
-            if let nested = node[child: "nestedBricks"] {
-                composite.nestedBricks = nested.children.filter { $0.name == "brick" }.map { decodeBrick($0, sprite: sprite) }
+            // Read Android's native containers first, retaining compatibility with
+            // archives previously written by this iOS port.
+            let primary = node[child: "loopBricks"]
+                ?? node[child: "ifBranchBricks"]
+                ?? node[child: "nestedBricks"]
+            if let primary {
+                composite.nestedBricks = primary.children
+                    .filter { $0.name == "brick" }
+                    .map { decodeBrick($0, sprite: sprite) }
             }
-            if let secondary = node[child: "secondaryNestedBricks"] {
-                composite.secondaryNestedBricks = secondary.children.filter { $0.name == "brick" }.map { decodeBrick($0, sprite: sprite) }
+            let secondary = node[child: "elseBranchBricks"]
+                ?? node[child: "secondaryNestedBricks"]
+            if let secondary {
+                composite.secondaryNestedBricks = secondary.children
+                    .filter { $0.name == "brick" }
+                    .map { decodeBrick($0, sprite: sprite) }
             }
-            for child in composite.nestedBricks + composite.secondaryNestedBricks { child.setParent(brick) }
+            for child in composite.nestedBricks + composite.secondaryNestedBricks {
+                child.setParent(brick)
+            }
         }
         return brick
     }
