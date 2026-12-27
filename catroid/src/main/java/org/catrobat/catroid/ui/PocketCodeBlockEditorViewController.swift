@@ -297,7 +297,7 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         let brickCategory = androidCategory(for: brick) ?? "Движение"
         let brickFieldValues = (brick as? FormulaBrick).map { formula in
             formulaFields(for: formula).map { formula.getFormulaWithBrickField($0).root?.getValue() ?? "0" }
-        } ?? (brickDetail.isEmpty ? [] : [brickDetail])
+        } ?? []
         let brickFieldChanged: ((Int, String) -> Void)?
         if let formula = brick as? FormulaBrick {
             let keys = formulaFields(for: formula)
@@ -347,7 +347,7 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
                 let childCategory = androidCategory(for: child) ?? "Движение"
                 let childFieldValues = (child as? FormulaBrick).map { formula in
                     formulaFields(for: formula).map { formula.getFormulaWithBrickField($0).root?.getValue() ?? "0" }
-                } ?? (childDetail.isEmpty ? [] : [childDetail])
+                } ?? []
                 let childFieldChanged: ((Int, String) -> Void)?
                 if let formula = child as? FormulaBrick {
                     let keys = formulaFields(for: formula)
@@ -429,7 +429,7 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         let previewCategory = androidCategory(for: brick) ?? "Движение"
         let previewFieldValues = (brick as? FormulaBrick).map { formula in
             formulaFields(for: formula).map { formula.getFormulaWithBrickField($0).root?.getValue() ?? "0" }
-        } ?? (previewDetail.isEmpty ? [] : [previewDetail])
+        } ?? []
         let previewFieldChanged: ((Int, String) -> Void)?
         if let formula = brick as? FormulaBrick {
             let keys = formulaFields(for: formula)
