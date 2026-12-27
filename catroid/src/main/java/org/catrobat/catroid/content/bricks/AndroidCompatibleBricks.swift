@@ -93,6 +93,17 @@ open class AndroidCompatibleBrick: UserVariableBrickWithFormula {
             ?? ""
     }
 
+    private func archivedSound(in sprite: Sprite) -> SoundInfo? {
+        guard let node = catrobatXMLArchive?[child: "sound"] else { return nil }
+        let name = node.attributes["name"] ?? node[child: "name"]?.text ?? ""
+        let rawFileName = node.attributes["fileName"] ?? node[child: "fileName"]?.text ?? ""
+        let fileName = rawFileName.isEmpty ? "" : URL(fileURLWithPath: rawFileName).lastPathComponent
+        return sprite.soundList.first {
+            (!fileName.isEmpty && $0.fileName?.caseInsensitiveCompare(fileName) == .orderedSame) ||
+            (!name.isEmpty && $0.name.localizedCaseInsensitiveCompare(name) == .orderedSame)
+        }
+    }
+
     /// Human-readable value retained from an Android Spinner selection.
     /// The fallback is used when an archive stores only an index or no selection.
     public func archivedDisplayValue(for key: String, fallback: String) -> String {
@@ -200,12 +211,12 @@ open class AndroidCompatibleBrick: UserVariableBrickWithFormula {
                 sequence.addAction(action)
             }
         case "PlaySoundAndWaitBrick":
-            if let sound = sprite.soundList.first {
+            if let sound = archivedSound(in: sprite) {
                 sequence.addAction(factory.createPlaySoundAction(sprite, sound))
-                sequence.addAction(factory.createWaitForSoundAction(sprite, sequence, Formula(0), sound.fileName ?? sound.name))
+                sequence.addAction(factory.createWaitForSoundAction(sprite, sequence, Formula(0), sound.file.path))
             }
         case "PlaySoundAtBrick":
-            if let sound = sprite.soundList.first {
+            if let sound = archivedSound(in: sprite) {
                 sequence.addAction(factory.createPlaySoundAtAction(sprite, sequence, formula(.playSoundAt), sound))
             }
         case "StoreCSVIntoUserListBrick":
