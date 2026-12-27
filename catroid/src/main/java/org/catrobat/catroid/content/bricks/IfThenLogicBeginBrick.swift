@@ -70,7 +70,7 @@ open class IfThenLogicBeginBrick: FormulaBrick, CompositeBrick {
     open override func addActionToSequence(sprite: Sprite, sequence: ScriptSequenceAction) {
         let ifSequence = ActionFactory.createScriptSequenceAction(sequence.script) as! ScriptSequenceAction
         for brick in nestedBricks where !brick.isCommentedOut {
-            brick.addActionToSequence(sprite: sprite, sequence: ifSequence)
+            brick.addActionToSequenceIfAllowed(sprite: sprite, sequence: ifSequence)
         }
         let action = sprite.actionFactory.createIfLogicAction(sprite, sequence, getFormulaWithBrickField(.ifCondition), ifSequence, nil)
         sequence.addAction(action)
