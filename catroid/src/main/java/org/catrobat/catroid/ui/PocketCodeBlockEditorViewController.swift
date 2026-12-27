@@ -220,7 +220,38 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
     }
 
     private func editBroadcastReceiverMessage(_ receiver: BroadcastReceiverBrick) {
-        let alert = UIAlertController(title: "Получить сообщение", message: "Укажи имя сообщения, которое запускает этот стек.", preferredStyle: .alert)
+        let project = ProjectManager.shared.currentProject
+        project?.broadcastMessageContainer.update()
+        var messages = project?.broadcastMessageContainer.getBroadcastMessages() ?? []
+        if let current = receiver.broadcastMessage?.trimmingCharacters(in: .whitespacesAndNewlines),
+           !current.isEmpty, !messages.contains(current) {
+            messages.append(current)
+        }
+
+        let sheet = UIAlertController(
+            title: "Получено сообщение",
+            message: "Выбери сообщение, которое запускает этот скрипт.",
+            preferredStyle: .actionSheet
+        )
+        for message in messages.sorted(by: { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }) {
+            let selected = receiver.broadcastMessage == message
+            sheet.addAction(UIAlertAction(title: (selected ? "✓ " : "") + message, style: .default) { [weak self] _ in
+                self?.saveBroadcastReceiverMessage(message, for: receiver)
+            })
+        }
+        sheet.addAction(UIAlertAction(title: "＋ Ввести другое сообщение…", style: .default) { [weak self] _ in
+            self?.promptForBroadcastReceiverMessage(receiver)
+        })
+        sheet.addAction(UIAlertAction(title: "Отмена", style: .cancel))
+        if let pop = sheet.popoverPresentationController {
+            pop.sourceView = view
+            pop.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.maxY - 24, width: 1, height: 1)
+        }
+        present(sheet, animated: true)
+    }
+
+    private func promptForBroadcastReceiverMessage(_ receiver: BroadcastReceiverBrick) {
+        let alert = UIAlertController(title: "Новое сообщение", message: nil, preferredStyle: .alert)
         alert.addTextField {
             $0.placeholder = "Например, Старт"
             $0.text = receiver.broadcastMessage ?? ""
@@ -230,13 +261,21 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         alert.addAction(UIAlertAction(title: "Сохранить", style: .default) { [weak self, weak alert] _ in
             guard let self else { return }
             let value = alert?.textFields?.first?.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-            receiver.broadcastMessage = value.isEmpty ? nil : value
-            self.script.catrobatXMLArchive?.setText(value, forChild: "receivedMessage")
-            self.script.setParents()
-            self.saveProject()
-            self.rebuild()
+            guard !value.isEmpty else { return }
+            self.saveBroadcastReceiverMessage(value, for: receiver)
         })
         present(alert, animated: true)
+    }
+
+    private func saveBroadcastReceiverMessage(_ message: String, for receiver: BroadcastReceiverBrick) {
+        receiver.broadcastMessage = message
+        if script.catrobatXMLArchive == nil {
+            script.catrobatXMLArchive = CatrobatXMLNode(name: "script")
+        }
+        script.catrobatXMLArchive?.setText(message, forChild: "receivedMessage")
+        script.setParents()
+        saveProject()
+        rebuild()
     }
 
     private func editBroadcastMessage(_ brick: BroadcastBrick) {
