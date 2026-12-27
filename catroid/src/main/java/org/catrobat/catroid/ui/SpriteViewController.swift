@@ -954,7 +954,7 @@ enum CatrobatBlockPalette {
             return "Вышивка"
         }
         if typeName.contains("Laser") || typeName.contains("Engrave") ||
-            typeName.contains("StartCut") || typeName.contains("StopCut") { return "" }
+            typeName.contains("StartCut") || typeName.contains("StopCut") { return "Лазерный резак" }
         if typeName.contains("Plot") { return "Плоттер" }
         if typeName.contains("Assert") { return "Тестирование" }
         if typeName.contains("Parameterized") || typeName.contains("UserDefined") ||
