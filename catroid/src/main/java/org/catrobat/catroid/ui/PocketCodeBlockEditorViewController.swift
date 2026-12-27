@@ -214,6 +214,56 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         }
     }
 
+    @objc private func eventBrickTapped() {
+        guard let receiver = script.scriptBrick as? BroadcastReceiverBrick else { return }
+        editBroadcastReceiverMessage(receiver)
+    }
+
+    private func editBroadcastReceiverMessage(_ receiver: BroadcastReceiverBrick) {
+        let alert = UIAlertController(title: "Получить сообщение", message: "Укажи имя сообщения, которое запускает этот стек.", preferredStyle: .alert)
+        alert.addTextField {
+            $0.placeholder = "Например, Старт"
+            $0.text = receiver.broadcastMessage ?? ""
+            $0.clearButtonMode = .whileEditing
+        }
+        alert.addAction(UIAlertAction(title: "Отмена", style: .cancel))
+        alert.addAction(UIAlertAction(title: "Сохранить", style: .default) { [weak self, weak alert] _ in
+            guard let self else { return }
+            let value = alert?.textFields?.first?.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            receiver.broadcastMessage = value.isEmpty ? nil : value
+            self.script.catrobatXMLArchive?.setText(value, forChild: "receivedMessage")
+            self.script.setParents()
+            self.saveProject()
+            self.rebuild()
+        })
+        present(alert, animated: true)
+    }
+
+    private func editBroadcastMessage(_ brick: BroadcastBrick) {
+        let alert = UIAlertController(
+            title: brick is BroadcastWaitBrick ? "Отправить сообщение и ждать" : "Отправить сообщение",
+            message: "Выбери или введи имя сообщения. Получатели с таким же именем запустятся.",
+            preferredStyle: .alert
+        )
+        alert.addTextField {
+            $0.placeholder = "Например, Старт"
+            $0.text = brick.broadcastMessage
+            $0.clearButtonMode = .whileEditing
+        }
+        alert.addAction(UIAlertAction(title: "Отмена", style: .cancel))
+        alert.addAction(UIAlertAction(title: "Сохранить", style: .default) { [weak self, weak alert] _ in
+            guard let self else { return }
+            let value = alert?.textFields?.first?.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            brick.broadcastMessage = value
+            if brick.catrobatXMLArchive == nil { brick.catrobatXMLArchive = CatrobatXMLNode(name: "brick") }
+            brick.catrobatXMLArchive?.setText(value, forChild: "broadcastMessage")
+            self.script.setParents()
+            self.saveProject()
+            self.rebuild()
+        })
+        present(alert, animated: true)
+    }
+
     private func rebuild() {
         stack.arrangedSubviews.forEach { stack.removeArrangedSubview($0); $0.removeFromSuperview() }
         if isRoot {
@@ -237,6 +287,9 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
             )
             event.isAccessibilityElement = true
             event.accessibilityLabel = "Как только, событие: \(eventDescription(for: eventBrick))"
+            if eventBrick is BroadcastReceiverBrick {
+                event.addTarget(self, action: #selector(eventBrickTapped), for: .touchUpInside)
+            }
             stack.addArrangedSubview(event)
         }
         let bricks = getBricks()
@@ -276,7 +329,10 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         if brick is WhenClonedBrick { return "создаётся клон" }
         if brick is WhenTouchDownBrick { return "касание объекта" }
         if brick is WhenBounceOffBrick { return "объект сталкивается" }
-        if brick is BroadcastReceiverBrick { return "получено сообщение" }
+        if let receiver = brick as? BroadcastReceiverBrick {
+            let message = receiver.broadcastMessage?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            return message.isEmpty ? "получено сообщение · нажми, чтобы выбрать" : "получено сообщение: \(message)"
+        }
         if brick is WhenConditionBrick { return "выполняется условие" }
         if brick is WhenGamepadButtonBrick { return "нажата кнопка геймпада" }
         if brick is WhenNfcBrick { return "событие NFC" }
@@ -295,9 +351,13 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         let brickTitle = title(for: brick)
         let brickDetail = detail(for: brick)
         let brickCategory = androidCategory(for: brick) ?? "Движение"
-        let brickFieldValues = (brick as? FormulaBrick).map { formula in
-            formulaFields(for: formula).map { formula.getFormulaWithBrickField($0).root?.getValue() ?? "0" }
-        } ?? []
+        let brickFieldValues: [String] = {
+            if let formula = brick as? FormulaBrick {
+                return formulaFields(for: formula).map { formula.getFormulaWithBrickField($0).root?.getValue() ?? "0" }
+            }
+            if let broadcast = brick as? BroadcastBrick { return [broadcast.broadcastMessage] }
+            return []
+        }()
         let brickFieldChanged: ((Int, String) -> Void)?
         if let formula = brick as? FormulaBrick {
             let keys = formulaFields(for: formula)
@@ -474,6 +534,8 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
             presentCompositeOptions(brick, composite: composite, variableBrick: variableBrick)
         } else if let composite = brick as? CompositeBrick {
             openNested(brick, composite: composite)
+        } else if let broadcast = brick as? BroadcastBrick {
+            editBroadcastMessage(broadcast)
         } else if let soundBrick = brick as? PlaySoundBrick {
             presentSoundPicker(from: self, brick: soundBrick) { [weak self] in
                 guard let self else { return }
@@ -499,7 +561,16 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
               let id = UUID(uuidString: identifier),
               let parent = getBricks().first(where: { ($0 as? CompositeBrick)?.nestedBricks.contains(where: { $0.brickID == id }) == true }) as? CompositeBrick,
               let child = parent.nestedBricks.first(where: { $0.brickID == id }) else { return }
-        if let parameterized = child as? ParameterizedBrick {
+        if let broadcast = child as? BroadcastBrick {
+            editBroadcastMessage(broadcast)
+        } else if let soundBrick = child as? PlaySoundBrick {
+            presentSoundPicker(from: self, brick: soundBrick) { [weak self] in
+                guard let self else { return }
+                self.script.setParents()
+                self.saveProject()
+                self.rebuild()
+            }
+        } else if let parameterized = child as? ParameterizedBrick {
             presentParameterizedOptions(parameterized)
         } else if let parameterizedEnd = child as? ParameterizedEndBrick {
             chooseExpectedList(for: parameterizedEnd)
@@ -1335,6 +1406,10 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         }
         if let variableBrick = brick as? UserVariableSelectableBrick {
             return variableBrick.userVariable?.name ?? "Нажми, чтобы выбрать переменную"
+        }
+        if let broadcast = brick as? BroadcastBrick {
+            let message = broadcast.broadcastMessage.trimmingCharacters(in: .whitespacesAndNewlines)
+            return message.isEmpty ? "Нажми, чтобы задать сообщение" : "Сообщение: \(message)"
         }
         if let soundBrick = brick as? PlaySoundBrick {
             return soundBrick.sound?.name ?? "Нажми, чтобы выбрать звук"
