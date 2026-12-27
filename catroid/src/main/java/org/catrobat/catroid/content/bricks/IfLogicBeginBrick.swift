@@ -91,10 +91,10 @@ open class IfLogicBeginBrick: FormulaBrick, CompositeBrick {
         let ifSequence = ActionFactory.createScriptSequenceAction(sequence.script) as! ScriptSequenceAction
         let elseSequence = ActionFactory.createScriptSequenceAction(sequence.script) as! ScriptSequenceAction
         for brick in ifBranchBricks where !brick.isCommentedOut {
-            brick.addActionToSequence(sprite: sprite, sequence: ifSequence)
+            brick.addActionToSequenceIfAllowed(sprite: sprite, sequence: ifSequence)
         }
         for brick in elseBranchBricks where !brick.isCommentedOut {
-            brick.addActionToSequence(sprite: sprite, sequence: elseSequence)
+            brick.addActionToSequenceIfAllowed(sprite: sprite, sequence: elseSequence)
         }
         let action = createIfAction(sprite, sequence, ifSequence, elseSequence)
         sequence.addAction(action)
