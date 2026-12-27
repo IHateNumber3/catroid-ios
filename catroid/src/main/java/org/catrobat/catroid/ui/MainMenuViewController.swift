@@ -11,6 +11,8 @@ public final class MainMenuViewController: UIViewController {
     private let recentRow = UIStackView()
     private let featuredRow = UIStackView()
     private let categoryColumn = UIStackView()
+    private let communityStatusLabel = UILabel()
+    private var communityResponsesCompleted = 0
     private let createButton = UIButton(type: .system)
     private var recentNames: [String] = []
     private var heroProject: String?
@@ -73,6 +75,13 @@ public final class MainMenuViewController: UIViewController {
         categoryColumn.axis = .vertical
         categoryColumn.spacing = 18
         contentStack.addArrangedSubview(categoryColumn)
+
+        communityStatusLabel.font = .preferredFont(forTextStyle: .subheadline)
+        communityStatusLabel.textColor = CatroidMaterial3.onSurfaceVariant
+        communityStatusLabel.numberOfLines = 0
+        communityStatusLabel.text = "Загружаем проекты сообщества…"
+        communityStatusLabel.isHidden = false
+        contentStack.addArrangedSubview(communityStatusLabel)
 
         createButton.translatesAutoresizingMaskIntoConstraints = false
         createButton.setImage(UIImage(systemName: "plus"), for: .normal)
@@ -305,13 +314,18 @@ public final class MainMenuViewController: UIViewController {
 
     private func loadCommunity() {
         let base = URL(string: "https://share.catrob.at/app/")!
+        communityResponsesCompleted = 0
         fetch([FeaturedCommunityProject].self, url: apiURL("projects/featured", base: base, featured: true)) { [weak self] result in
             guard let self else { return }
             if let result { self.featured = result; self.rebuildFeaturedRow() }
+            self.communityResponsesCompleted += 1
+            self.updateCommunityStatus()
         }
         fetch([CommunityProjectCategory].self, url: apiURL("projects/categories", base: base, featured: false)) { [weak self] result in
             guard let self else { return }
             if let result { self.categories = result; self.rebuildCategories() }
+            self.communityResponsesCompleted += 1
+            self.updateCommunityStatus()
         }
     }
 
@@ -338,7 +352,8 @@ public final class MainMenuViewController: UIViewController {
         URLSession.shared.dataTask(with: request) { data, response, error in
             guard error == nil, let response = response as? HTTPURLResponse,
                   (200...299).contains(response.statusCode), let data,
-                  let value = try? JSONDecoder().decode(T.self, from: data) else {
+                  let decoder = JSONDecoder().withSnakeCaseConversion,
+                  let value = try? decoder.decode(T.self, from: data) else {
                 DispatchQueue.main.async { completion(nil) }
                 return
             }
@@ -352,7 +367,7 @@ public final class MainMenuViewController: UIViewController {
             featuredRow.addArrangedSubview(remoteCard(
                 title: project.name, subtitle: project.author, imageURL: project.featuredImage,
                 width: 268, imageHeight: 160
-            ) { [weak self] in self?.openWeb(project.projectURL) })
+            ) { [weak self] in self?.openWeb(project.projectUrl) })
         }
     }
 
@@ -457,6 +472,16 @@ public final class MainMenuViewController: UIViewController {
         }.resume()
     }
 
+    private func updateCommunityStatus() {
+        let hasContent = !featured.isEmpty || !categories.isEmpty
+        communityStatusLabel.isHidden = hasContent
+        if !hasContent {
+            communityStatusLabel.text = communityResponsesCompleted >= 2
+                ? "Не удалось загрузить сообщество. Проверь подключение к интернету."
+                : "Загружаем проекты сообщества…"
+        }
+    }
+
     private func clearStack(_ stack: UIStackView) {
         stack.arrangedSubviews.forEach {
             stack.removeArrangedSubview($0)
@@ -521,7 +546,7 @@ public final class MainMenuViewController: UIViewController {
 private struct FeaturedCommunityProject: Decodable {
     let name: String
     let author: String
-    let projectURL: String
+    let projectUrl: String
     let featuredImage: String
 }
 
@@ -535,5 +560,12 @@ private struct CommunityProject: Decodable {
     let name: String
     let author: String
     let screenshotSmall: String
-    let projectURL: String
+    let projectUrl: String
+}
+
+private extension JSONDecoder {
+    var withSnakeCaseConversion: JSONDecoder {
+        keyDecodingStrategy = .convertFromSnakeCase
+        return self
+    }
 }
