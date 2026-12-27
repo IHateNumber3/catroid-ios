@@ -276,12 +276,13 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
         case "NFC_NDEF_MESSAGE": return "сообщение"
         case "STORE_CSV_INTO_USERLIST_COLUMN": return "столбец"
         case "STORE_CSV_INTO_USERLIST_CSV": return "CSV-данные"
-        case "LEGO_NXT_SPEED", "LEGO_EV3_SPEED", "PHIRO_SPEED": return "скорость"
-        case "LEGO_NXT_DEGREES", "LEGO_EV3_DEGREES": return "градусов"
+        case "LEGO_NXT_SPEED", "LEGO_EV3_SPEED": return "%"
+        case "PHIRO_SPEED": return "скорость"
+        case "LEGO_NXT_DEGREES", "LEGO_EV3_DEGREES": return "°"
         case "PHIRO_DURATION_IN_SECONDS", "LEGO_NXT_DURATION_IN_SECONDS", "LEGO_EV3_DURATION_IN_SECONDS": return "секунд"
-        case "PHIRO_LIGHT_RED": return "красный"
-        case "PHIRO_LIGHT_GREEN": return "зелёный"
-        case "PHIRO_LIGHT_BLUE": return "синий"
+        case "PHIRO_LIGHT_RED": return "Красный"
+        case "PHIRO_LIGHT_GREEN": return "Зелёный"
+        case "PHIRO_LIGHT_BLUE": return "Синий"
         case "ARDUINO_ANALOG_PIN_NUMBER": return "контакт"
         case "ARDUINO_ANALOG_PIN_VALUE": return "значение"
         default:
@@ -504,12 +505,30 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
             fields.contains(where: { $0.0 == "до" })
         for field in fields {
             let (fieldTitle, fieldValue) = field
-            if isVariableRange {
+            let androidType = (brick as? AndroidCompatibleBrick)?.androidTypeName ?? ""
+            let labelBeforeValue = isVariableRange ||
+                androidType == "PhiroRGBLightBrick" ||
+                androidType == "PhiroPlayToneBrick"
+            if labelBeforeValue {
                 flow.addSubview(prototypeToken(fieldTitle))
                 flow.addSubview(prototypeToken(fieldValue, editable: true))
             } else {
                 flow.addSubview(prototypeToken(fieldValue, editable: true))
                 flow.addSubview(prototypeToken(fieldTitle))
+            }
+        }
+        if let compatibleBrick = brick as? AndroidCompatibleBrick {
+            switch compatibleBrick.androidTypeName {
+            case "LegoEv3MotorMoveBrick", "LegoNxtMotorMoveBrick":
+                label("скорость", in: &suffixElements)
+            case "LegoNxtMotorTurnAngleBrick":
+                label("повернуть на", in: &prefixElements)
+            case "PhiroMotorMoveBackwardBrick", "PhiroMotorMoveForwardBrick":
+                label("%", in: &suffixElements)
+            case "PhiroPlayToneBrick":
+                label("секунд", in: &suffixElements)
+            default:
+                break
             }
         }
 
