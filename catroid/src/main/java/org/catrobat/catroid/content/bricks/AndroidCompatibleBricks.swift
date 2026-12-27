@@ -547,6 +547,10 @@ public final class CloneBrick: AndroidCompatibleBrick {
         get { objectToClone }
         set { objectToClone = newValue }
     }
+    public var selectedTargetName: String? {
+        let archivedName = catrobatXMLArchive?[child: "iosCloneTargetName"]?.text ?? ""
+        return objectToClone?.name ?? (archivedName.isEmpty ? nil : archivedName)
+    }
 
     public func resetSpinner() {
         objectToClone = nil
