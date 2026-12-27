@@ -426,7 +426,7 @@ public enum CatrobatScriptArchiveCodec {
                 fallbackPrimary = "nestedBricks"
             }
             let primaryContainer = ["loopBricks", "ifBranchBricks", "nestedBricks"]
-                .first { node[$0] != nil } ?? fallbackPrimary
+                .first { node[child: $0] != nil } ?? fallbackPrimary
             node.setChild(CatrobatXMLNode(name: primaryContainer,
                                           children: composite.nestedBricks.map(encodeBrick)))
             if primaryContainer != "nestedBricks" {
@@ -435,7 +435,7 @@ public enum CatrobatScriptArchiveCodec {
             if composite.hasSecondaryList {
                 let fallbackSecondary = brick is IfLogicBeginBrick ? "elseBranchBricks" : "secondaryNestedBricks"
                 let secondaryContainer = ["elseBranchBricks", "secondaryNestedBricks"]
-                    .first { node[$0] != nil } ?? fallbackSecondary
+                    .first { node[child: $0] != nil } ?? fallbackSecondary
                 node.setChild(CatrobatXMLNode(name: secondaryContainer,
                                               children: composite.secondaryNestedBricks.map(encodeBrick)))
                 if secondaryContainer != "secondaryNestedBricks" {
