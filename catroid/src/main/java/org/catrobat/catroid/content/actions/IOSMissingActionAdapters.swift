@@ -695,14 +695,29 @@ public required init() { super.init() }
               let formula = configuration["setChangeVariable"] as? Formula,
               let scope = configuration["setScope"] as? Scope else { return true }
         let rhs = formula.interpretObject(scope)
-        if let a = variable.value as? Double {
-            let b = (rhs as? Double) ?? Double((rhs as? String) ?? "") ?? 0
-            variable.value = (a.isFinite ? a : 0) + (b.isFinite ? b : 0)
-        } else if let a = variable.value as? String {
-            variable.value = a + String(describing: rhs)
+        // Change Variable is arithmetic, never string concatenation. Imported
+        // projects can contain numeric values serialized as strings ("0"), so
+        // normalize both operands before adding them.
+        let currentNumber: Double?
+        if let number = variable.value as? Double {
+            currentNumber = number
+        } else if let text = variable.value as? String {
+            currentNumber = Double(text.trimmingCharacters(in: .whitespacesAndNewlines))
         } else {
-            variable.value = rhs
+            currentNumber = nil
         }
+        let increment: Double?
+        if let number = rhs as? Double {
+            increment = number
+        } else if let text = rhs as? String {
+            increment = Double(text.trimmingCharacters(in: .whitespacesAndNewlines))
+        } else {
+            increment = nil
+        }
+        guard let currentNumber, let increment else { return true }
+        let current = currentNumber.isFinite ? currentNumber : 0
+        let delta = increment.isFinite ? increment : 0
+        variable.value = current + delta
         return true
     }
     public override func restart() { applied = false; super.restart() }
