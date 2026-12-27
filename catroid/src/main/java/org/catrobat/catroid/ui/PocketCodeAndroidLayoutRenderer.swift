@@ -34,7 +34,8 @@ enum PocketCodeAndroidLayoutRenderer {
     }
 
     static func makeView(layoutName: String, title: String, detail: String,
-                         fieldValues: [String], category: String) -> UIView? {
+                         fieldValues: [String], category: String,
+                         onFieldChanged: ((Int, String) -> Void)? = nil) -> UIView? {
         guard let xml = PocketCodeAndroidAssets.androidLayoutXML(named: layoutName),
               let data = xml.data(using: .utf8) else { return nil }
         let parserDelegate = Parser()
@@ -86,8 +87,31 @@ enum PocketCodeAndroidLayoutRenderer {
                 : .systemFont(ofSize: 15, weight: .medium)
             if isValueField {
                 let value = fieldValues.indices.contains(fieldIndex) ? fieldValues[fieldIndex] : detail
-                label.text = value.isEmpty ? "…" : value
+                let currentIndex = fieldIndex
                 fieldIndex += 1
+                if let onFieldChanged {
+                    let input = UITextField()
+                    input.text = value.isEmpty ? "…" : value
+                    input.textColor = UIColor(red: 0.16, green: 0.18, blue: 0.20, alpha: 1)
+                    input.backgroundColor = UIColor.white.withAlphaComponent(0.94)
+                    input.layer.cornerRadius = 5
+                    input.clipsToBounds = true
+                    input.textAlignment = .center
+                    input.font = .systemFont(ofSize: 15, weight: .semibold)
+                    input.borderStyle = .none
+                    input.autocorrectionType = .no
+                    input.spellCheckingType = .no
+                    input.keyboardType = .numbersAndPunctuation
+                    input.setContentHuggingPriority(.required, for: .horizontal)
+                    input.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+                    input.widthAnchor.constraint(greaterThanOrEqualToConstant: 38).isActive = true
+                    input.addAction(UIAction { [weak input] _ in
+                        onFieldChanged(currentIndex, input?.text ?? "")
+                    }, for: .editingDidEnd)
+                    row.addArrangedSubview(input)
+                    continue
+                }
+                label.text = value.isEmpty ? "…" : value
                 label.textColor = UIColor(red: 0.16, green: 0.18, blue: 0.20, alpha: 1)
                 label.backgroundColor = UIColor.white.withAlphaComponent(0.94)
                 label.layer.cornerRadius = 5
