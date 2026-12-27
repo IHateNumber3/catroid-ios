@@ -458,6 +458,36 @@ private struct AndroidVectorPathParser {
                 path.addLine(to: current)
                 lastControl = current
                 previousCommand = "V"
+            case "Q":
+                guard let values = readNumbers(4) else { command = nil; continue }
+                let control = resolved(values[0], values[1], relative: relative)
+                let end = resolved(values[2], values[3], relative: relative)
+                path.addQuadCurve(to: end, controlPoint: control)
+                current = end
+                lastControl = control
+                previousCommand = "Q"
+            case "T":
+                guard let values = readNumbers(2) else { command = nil; continue }
+                let control: CGPoint
+                if previousCommand == "Q" || previousCommand == "T" {
+                    control = CGPoint(x: 2 * current.x - lastControl.x, y: 2 * current.y - lastControl.y)
+                } else {
+                    control = current
+                }
+                let end = resolved(values[0], values[1], relative: relative)
+                path.addQuadCurve(to: end, controlPoint: control)
+                current = end
+                lastControl = control
+                previousCommand = "T"
+            case "A":
+                guard let values = readNumbers(7) else { command = nil; continue }
+                let end = resolved(values[5], values[6], relative: relative)
+                appendEllipticalArc(to: end, radiusX: values[0], radiusY: values[1],
+                                    rotationDegrees: values[2], largeArc: values[3] != 0,
+                                    sweep: values[4] != 0, path: path)
+                current = end
+                lastControl = end
+                previousCommand = "A"
             case "C":
                 guard let values = readNumbers(6) else { command = nil; continue }
                 let p1 = resolved(values[0], values[1], relative: relative)
@@ -492,6 +522,80 @@ private struct AndroidVectorPathParser {
             }
         }
         return path
+    }
+
+    private mutating func appendEllipticalArc(to end: CGPoint, radiusX: CGFloat, radiusY: CGFloat,
+                                               rotationDegrees: CGFloat, largeArc: Bool, sweep: Bool,
+                                               path: UIBezierPath) {
+        var rx = abs(radiusX)
+        var ry = abs(radiusY)
+        let start = current
+        guard rx > 0, ry > 0, start != end else {
+            path.addLine(to: end)
+            return
+        }
+        let phi = rotationDegrees * .pi / 180
+        let cosPhi = cos(phi)
+        let sinPhi = sin(phi)
+        let dx = (start.x - end.x) / 2
+        let dy = (start.y - end.y) / 2
+        let xPrime = cosPhi * dx + sinPhi * dy
+        let yPrime = -sinPhi * dx + cosPhi * dy
+        let radiiScale = (xPrime * xPrime) / (rx * rx) + (yPrime * yPrime) / (ry * ry)
+        if radiiScale > 1 {
+            let scale = sqrt(radiiScale)
+            rx *= scale
+            ry *= scale
+        }
+        let rx2 = rx * rx
+        let ry2 = ry * ry
+        let numerator = max(0, rx2 * ry2 - rx2 * yPrime * yPrime - ry2 * xPrime * xPrime)
+        let denominator = max(0.000001, rx2 * yPrime * yPrime + ry2 * xPrime * xPrime)
+        let sign: CGFloat = largeArc == sweep ? -1 : 1
+        let factor = sign * sqrt(numerator / denominator)
+        let centerPrimeX = factor * (rx * yPrime / ry)
+        let centerPrimeY = factor * (-ry * xPrime / rx)
+        let center = CGPoint(
+            x: cosPhi * centerPrimeX - sinPhi * centerPrimeY + (start.x + end.x) / 2,
+            y: sinPhi * centerPrimeX + cosPhi * centerPrimeY + (start.y + end.y) / 2
+        )
+        func angle(_ ux: CGFloat, _ uy: CGFloat, _ vx: CGFloat, _ vy: CGFloat) -> CGFloat {
+            let dot = ux * vx + uy * vy
+            let length = max(0.000001, sqrt((ux * ux + uy * uy) * (vx * vx + vy * vy)))
+            let cross = ux * vy - uy * vx
+            return (cross < 0 ? -1 : 1) * acos(max(-1, min(1, dot / length)))
+        }
+        let ux = (xPrime - centerPrimeX) / rx
+        let uy = (yPrime - centerPrimeY) / ry
+        let vx = (-xPrime - centerPrimeX) / rx
+        let vy = (-yPrime - centerPrimeY) / ry
+        let startAngle = atan2(uy, ux)
+        var delta = angle(ux, uy, vx, vy)
+        if !sweep && delta > 0 { delta -= 2 * .pi }
+        if sweep && delta < 0 { delta += 2 * .pi }
+        let segments = max(1, Int(ceil(abs(delta) / (.pi / 2))))
+        let step = delta / CGFloat(segments)
+        func point(_ theta: CGFloat) -> CGPoint {
+            CGPoint(x: center.x + rx * cosPhi * cos(theta) - ry * sinPhi * sin(theta),
+                    y: center.y + rx * sinPhi * cos(theta) + ry * cosPhi * sin(theta))
+        }
+        func derivative(_ theta: CGFloat) -> CGPoint {
+            CGPoint(x: -rx * cosPhi * sin(theta) - ry * sinPhi * cos(theta),
+                    y: -rx * sinPhi * sin(theta) + ry * cosPhi * cos(theta))
+        }
+        for segment in 0..<segments {
+            let a0 = startAngle + CGFloat(segment) * step
+            let a1 = a0 + step
+            let p0 = point(a0)
+            let p1 = point(a1)
+            let d0 = derivative(a0)
+            let d1 = derivative(a1)
+            let controlFactor = 4.0 / 3.0 * tan((a1 - a0) / 4)
+            let c1 = CGPoint(x: p0.x + controlFactor * d0.x, y: p0.y + controlFactor * d0.y)
+            let c2 = CGPoint(x: p1.x - controlFactor * d1.x, y: p1.y - controlFactor * d1.y)
+            path.addCurve(to: segment == segments - 1 ? end : p1,
+                          controlPoint1: c1, controlPoint2: c2)
+        }
     }
 
     private mutating func resolved(_ x: CGFloat, _ y: CGFloat, relative: Bool) -> CGPoint {
