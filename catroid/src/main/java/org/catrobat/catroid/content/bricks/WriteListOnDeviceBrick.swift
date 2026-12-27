@@ -1,8 +1,13 @@
 import Foundation
 
-open class WriteListOnDeviceBrick: BrickBaseType {
+open class WriteListOnDeviceBrick: BrickBaseType, UserListSelectableBrick {
+    public var selectedUserList: UserList?
     public required init() { super.init() }
+    open override func copyState(from other: BrickBaseType) {
+        super.copyState(from: other)
+        if let other = other as? WriteListOnDeviceBrick { selectedUserList = other.selectedUserList }
+    }
     open override func addActionToSequence(sprite: Sprite, sequence: ScriptSequenceAction) {
-        sequence.addAction(sprite.actionFactory.createWriteListOnDeviceAction(AddItemToUserListBrick.firstList(for: sprite)))
+        sequence.addAction(sprite.actionFactory.createWriteListOnDeviceAction(selectedUserList ?? AddItemToUserListBrick.firstList(for: sprite)))
     }
 }
