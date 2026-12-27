@@ -467,8 +467,6 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
                 selector("Выбрать список", in: &prefixElements)
                 label("Ожидается:", in: &prefixElements)
                 selector("Выбрать список", in: &prefixElements)
-            case "StoreCSVIntoUserListBrick":
-                selector("Выбрать список", in: &suffixElements)
             case "PlaySoundAtBrick":
                 selector("Выбрать звук", in: &prefixElements)
                 label("с", in: &prefixElements)
@@ -595,6 +593,7 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
                 label("шагов в секунду", in: &suffixElements)
             case "StoreCSVIntoUserListBrick":
                 label("в", in: &suffixElements, forceNewLine: true)
+                selector("Выбрать список", in: &suffixElements)
             default:
                 break
             }
