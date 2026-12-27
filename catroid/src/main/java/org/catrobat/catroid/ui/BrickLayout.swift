@@ -81,12 +81,17 @@ public class BrickLayout: UIView {
         var previousWasSpinner = false
 
         for child in subviews where !child.isHidden && child.alpha > 0.001 {
-            let mustStartLine = (forcesNewLine?(child) ?? false) || previousWasSpinner
+            let spinner = isSpinnerEquivalent?(child) == true
+            let mustStartLine = (forcesNewLine?(child) ?? false) || previousWasSpinner || spinner
             var itemSize = measuredSize(of: child, constrainedTo: width)
             let editableField = isEditableField?(child) == true
             if editableField {
                 // Android pre-measures EditText at 100dp to decide line breaks.
                 itemSize.width = min(minTextFieldWidthDp, width)
+            }
+            // Android Spinner uses match_parent and occupies a complete row.
+            if spinner {
+                itemSize.width = width
             }
 
             if mustStartLine && !current.items.isEmpty {
@@ -104,7 +109,7 @@ public class BrickLayout: UIView {
             current.items.append(Item(view: child, size: itemSize))
             current.width += itemSpacing + itemSize.width
             current.height = max(current.height, itemSize.height)
-            previousWasSpinner = isSpinnerEquivalent?(child) ?? false
+            previousWasSpinner = spinner
         }
 
         if !current.items.isEmpty {
