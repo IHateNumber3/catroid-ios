@@ -169,6 +169,7 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
         root.setChild(mergeVariables(project.multiplayerVariables,
                                      into: root[child: "programMultiplayerVariableList"],
                                      element: "programMultiplayerVariableList", referenceRoot: root))
+        CatrobatScriptArchiveCodec.rebindSelectedVariableReferences(in: root)
 
         let xml = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\" ?>\n" + root.xmlString()
         let xmlData = Data(xml.utf8)
