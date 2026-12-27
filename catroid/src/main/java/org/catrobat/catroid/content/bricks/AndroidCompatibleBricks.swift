@@ -8,7 +8,9 @@ public struct AndroidBrickFormulaField: Hashable {
 
 /// Shared model for Android brick types whose action implementation is provided by
 /// ActionFactory. It retains the exact Android type and every formula category.
-open class AndroidCompatibleBrick: UserVariableBrickWithFormula {
+open class AndroidCompatibleBrick: UserVariableBrickWithFormula, UserListSelectableBrick {
+    public var selectedUserList: UserList?
+    public var selectedUserDataLists: [BrickData: UserList] = [:]
     /// External hardware and laser operations remain visible as Android-compatible UI
     /// prototypes, but are deliberately non-executable in this teen build.
     public static func isRestrictedHardwareType(_ type: String) -> Bool {
@@ -131,6 +133,8 @@ open class AndroidCompatibleBrick: UserVariableBrickWithFormula {
         if let other = other as? AndroidCompatibleBrick {
             androidTypeName = other.androidTypeName
             selectedUserVariable = other.selectedUserVariable
+            selectedUserList = other.selectedUserList
+            selectedUserDataLists = other.selectedUserDataLists
         }
     }
 
@@ -217,8 +221,11 @@ open class AndroidCompatibleBrick: UserVariableBrickWithFormula {
             let list = AddItemToUserListBrick.firstList(for: sprite)
             sequence.addAction(factory.createStoreCSVIntoUserListAction(sprite, sequence, formula(.storeCsvIntoUserlistColumn), formula(.storeCsvIntoUserlistCsv), list))
         case "AssertUserListsBrick":
-            if sprite.userLists.count >= 2 {
-                sequence.addAction(factory.createAssertUserListsAction(sprite, sequence, sprite.userLists[0], sprite.userLists[1], "0"))
+            let actual = selectedUserDataLists[.assertListsActual] ?? sprite.userLists.first
+            let expected = selectedUserDataLists[.assertListsExpected]
+                ?? sprite.userLists.dropFirst().first
+            if let actual, let expected {
+                sequence.addAction(factory.createAssertUserListsAction(sprite, sequence, actual, expected, "0"))
             }
         case "WriteVariableOnDeviceBrick":
             sequence.addAction(factory.createWriteVariableOnDeviceAction(selectedOrCreateVariable(in: sprite)))
@@ -642,12 +649,14 @@ public final class FlashBrick: AndroidCompatibleBrick {
     public required init() { super.init(androidTypeName: "FlashBrick") }
 }
 
-public final class ForItemInUserListBrick: RepeatBrick, UserVariableSelectableBrick {
+public final class ForItemInUserListBrick: RepeatBrick, UserVariableSelectableBrick, UserListSelectableBrick {
     public var userVariable: UserVariable?
+    public var selectedUserList: UserList?
     public required init() { super.init(); formulaMap.remove(AnyHashable(BrickField.timesToRepeat)) }
     public override func copyState(from other: BrickBaseType) {
         super.copyState(from: other)
         userVariable = (other as? ForItemInUserListBrick)?.userVariable
+        selectedUserList = (other as? ForItemInUserListBrick)?.selectedUserList
     }
 
     public override func addActionToSequence(sprite: Sprite, sequence: ScriptSequenceAction) {
@@ -659,8 +668,7 @@ public final class ForItemInUserListBrick: RepeatBrick, UserVariableSelectableBr
         let variable = userVariable ?? sprite.userVariables.first ?? UserVariable(name: "Элемент")
         if !sprite.userVariables.contains(where: { $0 === variable }) { sprite.addUserVariable(variable) }
         userVariable = variable
-        let list = sprite.userLists.first ?? UserList(name: "Список")
-        if sprite.userLists.isEmpty { sprite.addUserList(list) }
+        let list = selectedUserList ?? AddItemToUserListBrick.firstList(for: sprite)
         sequence.addAction(sprite.actionFactory.createForItemInUserListAction(list, variable, loopSequence, isLoopDelay))
     }
 }
