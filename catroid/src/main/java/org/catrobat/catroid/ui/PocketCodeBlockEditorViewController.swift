@@ -1343,7 +1343,7 @@ private final class AndroidFormulaFieldsViewController: UITableViewController {
             titleLabel.trailingAnchor.constraint(equalTo: cell.contentView.trailingAnchor, constant: -16),
             valueButton.topAnchor.constraint(equalTo: titleLabel.bottomAnchor, constant: 5),
             valueButton.leadingAnchor.constraint(equalTo: cell.contentView.leadingAnchor, constant: 16),
-            valueButton.trailingAnchor.constraint(lessThanOrEqualTo: cell.contentView.trailingAnchor, constant: -16),
+            valueButton.trailingAnchor.constraint(equalTo: cell.contentView.trailingAnchor, constant: -16),
             valueButton.bottomAnchor.constraint(equalTo: cell.contentView.bottomAnchor, constant: -8),
             valueButton.heightAnchor.constraint(equalToConstant: 36)
         ])
@@ -1432,7 +1432,7 @@ private final class AndroidBrickSettingsViewController: UITableViewController {
             titleLabel.trailingAnchor.constraint(equalTo: cell.contentView.trailingAnchor, constant: -16),
             valueButton.topAnchor.constraint(equalTo: titleLabel.bottomAnchor, constant: 5),
             valueButton.leadingAnchor.constraint(equalTo: cell.contentView.leadingAnchor, constant: 16),
-            valueButton.trailingAnchor.constraint(lessThanOrEqualTo: cell.contentView.trailingAnchor, constant: -16),
+            valueButton.trailingAnchor.constraint(equalTo: cell.contentView.trailingAnchor, constant: -16),
             valueButton.bottomAnchor.constraint(equalTo: cell.contentView.bottomAnchor, constant: -8),
             valueButton.heightAnchor.constraint(equalToConstant: 36)
         ])
