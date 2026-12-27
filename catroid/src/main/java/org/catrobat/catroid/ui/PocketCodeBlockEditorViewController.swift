@@ -537,7 +537,7 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         } else if let broadcast = brick as? BroadcastBrick {
             editBroadcastMessage(broadcast)
         } else if let soundBrick = brick as? PlaySoundBrick {
-            presentSoundPicker(from: self, brick: soundBrick) { [weak self] in
+            presentSoundPicker(from: self, sprite: sprite, brick: soundBrick) { [weak self] in
                 guard let self else { return }
                 self.script.setParents()
                 self.saveProject()
@@ -564,7 +564,7 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         if let broadcast = child as? BroadcastBrick {
             editBroadcastMessage(broadcast)
         } else if let soundBrick = child as? PlaySoundBrick {
-            presentSoundPicker(from: self, brick: soundBrick) { [weak self] in
+            presentSoundPicker(from: self, sprite: sprite, brick: soundBrick) { [weak self] in
                 guard let self else { return }
                 self.script.setParents()
                 self.saveProject()
