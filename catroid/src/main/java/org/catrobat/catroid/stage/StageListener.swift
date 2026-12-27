@@ -53,6 +53,9 @@ public final class StageListener {
     public func transitionToScene(_ name: String) {
         guard let project = ProjectManager.shared.currentProject,
               let target = project.getSceneByName(name) else { return }
+        // Audio belongs to the outgoing scene; never let it leak into the next one.
+        SoundManager.shared.stopAllSounds()
+        MidiSoundManager.shared.stopAllSounds()
         ProjectManager.shared.currentlyPlayingScene = target
         stage.loadScene(target)
         stage.resumeScene()
