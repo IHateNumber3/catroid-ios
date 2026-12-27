@@ -13,11 +13,11 @@ public final class FormulaExpressionEditorViewController: UIViewController {
     private let keys = UIStackView()
 
     private let groups: [[String]] = [
-        ["7", "8", "9", "÷", "(", ")", "4", "5", "6", "×", "^", "%", "1", "2", "3", "−", "π", "√(", "0", ".", "+", "⌫", "RAND(", "ABS(", "SIN(", "COS(", "TAN(", "LOG(", "LN(", "ROUND(", "SQRT(", "MIN(", "MAX("],
+        ["7", "8", "9", "÷", "(", ")", "4", "5", "6", "×", "^", "%", "1", "2", "3", "−", "π", "√(", "0", ".", "+", "⌫", "RAND(", "ABS(", "SIN(", "COS(", "TAN(", "LOG(", "LN(", "ROUND(", "SQRT(", "MIN(", "MAX(", "MOD(", "ARCSIN(", "ARCCOS(", "ARCTAN(", "ARCTAN2(", "EXP(", "POWER(", "FLOOR(", "CEIL(", "IF("],
         ["AND", "OR", "NOT", "=", "≠", "<", ">", "≤", "≥", "TRUE", "FALSE", "IF("],
         ["JOIN(", "JOIN3(", "LENGTH(", "LETTER(", "SUBTEXT(", "REGEX("],
         ["NUMBER_OF_ITEMS(", "LIST_ITEM(", "CONTAINS(", "INDEX_OF_ITEM(", "FLATTEN("],
-        ["TIMER", "OBJECT_X", "OBJECT_Y", "OBJECT_SIZE", "OBJECT_COLOR", "MOTION_DIRECTION", "LOUDNESS", "X_ACCELERATION", "Y_ACCELERATION", "Z_ACCELERATION", "COMPASS_DIRECTION", "LATITUDE", "LONGITUDE", "FINGER_TOUCHED", "FINGER_X", "FINGER_Y", "STAGE_WIDTH", "STAGE_HEIGHT"],
+        Sensors.allCases.map(\\.rawValue),
         []
     ]
 
