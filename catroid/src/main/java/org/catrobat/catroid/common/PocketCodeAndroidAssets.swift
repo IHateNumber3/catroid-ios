@@ -158,9 +158,8 @@ public enum PocketCodeAndroidAssets {
         guard (1...3).contains(height) else { return nil }
         // The Android XML layer-list is the source of truth for block geometry.
         // It draws the real top/bottom lips, left connector marks and category fill.
-        if category == "Управление" {
-            return controlBrickBackground(height: min(height, 2))
-        }
+        // Ordinary Control-category bricks use the regular Android light-orange
+        // brick XML. Only CompositeBrick containers use the special control shape.
         guard let color = androidBrickColor(for: category) else { return nil }
         if let xmlDrawable = androidBrickDrawable(for: category, height: height) {
             return xmlDrawable
