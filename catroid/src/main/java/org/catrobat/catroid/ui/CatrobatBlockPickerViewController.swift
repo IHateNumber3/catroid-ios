@@ -224,6 +224,12 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
     public func numberOfSections(in tableView: UITableView) -> Int { 1 }
     public func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int { visibleItems.count }
 
+    private func isUnavailableInTeenBuild(_ brick: Brick) -> Bool {
+        let typeName = (brick as? AndroidCompatibleBrick)?.androidTypeName
+            ?? String(describing: type(of: brick))
+        return AndroidCompatibleBrick.isRestrictedHardwareType(typeName)
+    }
+
     private func prototypeHeight(for brick: Brick) -> CGFloat {
         if brick is CompositeBrick { return 96 }
         let parameterCount = (brick as? FormulaBrick)?.formulaMap.count ?? 0
@@ -504,6 +510,17 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
         titleLabel.accessibilityIdentifier = "android-brick-title"
         flow.addSubview(titleLabel)
 
+        if isUnavailableInTeenBuild(brick) {
+            let status = UILabel()
+            status.text = "Недоступно в этой сборке"
+            status.textColor = UIColor.white.withAlphaComponent(0.78)
+            status.font = .systemFont(ofSize: 13, weight: .medium)
+            status.numberOfLines = 1
+            status.accessibilityIdentifier = "android-brick-unavailable"
+            flow.addSubview(status)
+            return flow
+        }
+
         let fields = prototypeFormulaFields(for: brick)
         var prefixElements: [UIView] = []
         var suffixElements: [UIView] = []
@@ -751,13 +768,19 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
         let selected = UIView()
         selected.backgroundColor = UIColor.white.withAlphaComponent(0.18)
         cell.selectedBackgroundView = selected
+        let unavailable = isUnavailableInTeenBuild(prototype)
+        cell.isUserInteractionEnabled = !unavailable
+        cell.alpha = unavailable ? 0.62 : 1
         cell.accessibilityLabel = item.title
+        cell.accessibilityValue = unavailable ? "Недоступно в этой сборке" : nil
         return cell
     }
 
     public func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         tableView.deselectRow(at: indexPath, animated: true)
-        onSelect(visibleItems[indexPath.row].factory())
+        let brick = visibleItems[indexPath.row].factory()
+        guard !isUnavailableInTeenBuild(brick) else { return }
+        onSelect(brick)
         dismiss(animated: true)
     }
 
