@@ -352,7 +352,7 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
             )
             event.isAccessibilityElement = true
             event.accessibilityLabel = "Как только, событие: \(eventDescription(for: eventBrick))"
-            if eventBrick is BroadcastReceiverBrick {
+            if eventBrick is BroadcastReceiverBrick || eventBrick is WhenConditionBrick {
                 event.addTarget(self, action: #selector(eventBrickTapped), for: .touchUpInside)
             }
             stack.addArrangedSubview(event)
