@@ -356,6 +356,7 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
             pinSheet.addAction(UIAlertAction(title: String(pin), style: .default) { [weak self] _ in
                 guard let self else { return }
                 raspi.pin = String(pin)
+                self.saveProject()
                 self.editRaspberryPiEventValue(raspi)
             })
         }
