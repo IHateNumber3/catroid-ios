@@ -804,7 +804,7 @@ public final class ScriptEditorViewController: UIViewController {
                     guard let value = Double((textFields[index].text ?? "").replacingOccurrences(of: ",", with: ".")) else { return }
                     formulaBrick.setFormulaWithBrickField(field.0, Formula(value))
                 }
-                self.openColorFormulaEditor(brick)
+                DispatchQueue.main.async { [weak self] in self?.openColorFormulaEditor(brick) }
             })
         }
         alert.addAction(UIAlertAction(title: "Сохранить", style: .default) { [weak self, weak alert] _ in
