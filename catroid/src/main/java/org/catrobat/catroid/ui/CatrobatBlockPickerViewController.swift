@@ -466,6 +466,9 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
                 selector(compatibleBrick.archivedDisplayValue(for: "motor", fallback: "Выбрать мотор EV3"), in: &prefixElements)
             case "LegoNxtMotorMoveBrick", "LegoNxtMotorStopBrick", "LegoNxtMotorTurnAngleBrick":
                 selector(compatibleBrick.archivedDisplayValue(for: "motor", fallback: "Выбрать мотор NXT"), in: &prefixElements)
+                if compatibleBrick.androidTypeName == "LegoNxtMotorTurnAngleBrick" {
+                    label("повернуть на", in: &prefixElements)
+                }
             case "LegoEv3SetLedBrick":
                 selector(compatibleBrick.archivedDisplayValue(for: "led", fallback: "Выбрать состояние LED"), in: &prefixElements)
             case "PhiroMotorMoveBackwardBrick", "PhiroMotorMoveForwardBrick", "PhiroMotorStopBrick":
@@ -521,8 +524,6 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
             switch compatibleBrick.androidTypeName {
             case "LegoEv3MotorMoveBrick", "LegoNxtMotorMoveBrick":
                 label("скорость", in: &suffixElements)
-            case "LegoNxtMotorTurnAngleBrick":
-                label("повернуть на", in: &prefixElements)
             case "PhiroMotorMoveBackwardBrick", "PhiroMotorMoveForwardBrick":
                 label("%", in: &suffixElements)
             case "PhiroPlayToneBrick":
