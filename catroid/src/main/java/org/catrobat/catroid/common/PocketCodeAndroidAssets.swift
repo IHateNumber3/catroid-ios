@@ -429,6 +429,63 @@ public enum PocketCodeAndroidAssets {
         }
     }
 
+    /// Resolve Android plural resources using the current Russian quantity rules.
+    public static func androidPlural(named name: String, quantity: Int) -> String? {
+        final class PluralLookup: NSObject, XMLParserDelegate {
+            let target: String
+            var values: [String: String] = [:]
+            private var inside = false
+            private var quantityName: String?
+            private var buffer = ""
+            init(target: String) { self.target = target }
+            func parser(_ parser: XMLParser, didStartElement elementName: String,
+                        namespaceURI: String?, qualifiedName qName: String?,
+                        attributes attributesDict: [String: String] = [:]) {
+                if elementName == "plurals", attributesDict["name"] == target { inside = true }
+                if inside && elementName == "item" {
+                    quantityName = attributesDict["quantity"]
+                    buffer = ""
+                }
+            }
+            func parser(_ parser: XMLParser, foundCharacters string: String) {
+                if quantityName != nil { buffer += string }
+            }
+            func parser(_ parser: XMLParser, didEndElement elementName: String,
+                        namespaceURI: String?, qualifiedName qName: String?) {
+                if elementName == "item", let key = quantityName {
+                    values[key] = buffer.trimmingCharacters(in: .whitespacesAndNewlines)
+                    quantityName = nil
+                }
+                if elementName == "plurals", inside { inside = false }
+            }
+        }
+        let languageFolders = ["values-ru", "values"]
+        for folder in languageFolders {
+            guard let url = resourceURL(named: "strings.xml", in: folder),
+                  let data = try? Data(contentsOf: url) else { continue }
+            let lookup = PluralLookup(target: name)
+            let parser = XMLParser(data: data)
+            parser.delegate = lookup
+            _ = parser.parse()
+            guard !lookup.values.isEmpty else { continue }
+            let absolute = abs(quantity)
+            let mod100 = absolute % 100
+            let mod10 = absolute % 10
+            let category: String
+            if folder == "values-ru" {
+                if mod10 == 1 && mod100 != 11 { category = "one" }
+                else if (2...4).contains(mod10) && !(12...14).contains(mod100) { category = "few" }
+                else { category = "many" }
+            } else {
+                category = absolute == 1 ? "one" : "other"
+            }
+            if let value = lookup.values[category] ?? lookup.values["other"] ?? lookup.values.values.first {
+                return value
+            }
+        }
+        return nil
+    }
+
     /// Resolve Android @string references from the bundled Russian resources, then default resources.
     public static func androidString(named name: String) -> String? {
         lock.lock()
