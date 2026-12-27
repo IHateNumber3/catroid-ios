@@ -51,6 +51,7 @@ public class StageViewController: UIViewController {
     override public func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
         currentStageScene?.pauseScene()
+        stopAllSceneAudio()
         // Эквивалент StageLifeCycleController.stagePause(self)
     }
 
@@ -106,10 +107,16 @@ public class StageViewController: UIViewController {
     /// Очистка ресурсов при закрытии сцены (аналог manageLoadAndFinish)
     public func manageLoadAndFinish() {
         print("[\(StageViewController.tag)] Cleaning up stage resources...")
+        stopAllSceneAudio()
         
         // Остановка TextToSpeech, Bluetooth, RaspberryPi сервисов
         // TextToSpeechHolder.shared.shutDownTextToSpeech()
         // BluetoothDeviceService.shared.disconnectDevices()
+    }
+
+    private func stopAllSceneAudio() {
+        SoundManager.shared.stopAllSounds()
+        MidiSoundManager.shared.stopAllSounds()
     }
 
     // MARK: - Статические методы управления (аналоги из Android-версии)
