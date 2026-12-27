@@ -1,5 +1,7 @@
-BUILD ERRORS: 0 unique
+BUILD ERRORS: 1 unique
 
 == Missing symbols (count) ==
+   1  categoryColor
 
 == First errors ==
+catroid/src/main/java/org/catrobat/catroid/common/PocketCodeAndroidAssets.swift:389:16: error: cannot find 'categoryColor' in scope
