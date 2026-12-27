@@ -152,8 +152,9 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
             button.setImage(PocketCodeAndroidAssets.categoryIcon(for: category, tint: .white), for: .normal)
             button.imageView?.contentMode = .scaleAspectFit
             button.imageEdgeInsets = UIEdgeInsets(top: 25, left: 0, bottom: 25, right: 10)
-            button.backgroundColor = categoryBackgroundColor(for: category)
-            button.setBackgroundImage(PocketCodeAndroidAssets.categoryBackground(for: category), for: .normal)
+            // Category rows stay transparent; only the icon and title identify the category.
+            button.backgroundColor = .clear
+            button.setBackgroundImage(nil, for: .normal)
             button.layer.masksToBounds = true
             button.heightAnchor.constraint(equalToConstant: 90).isActive = true
             button.accessibilityLabel = category
@@ -788,7 +789,7 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
         // is absent or cannot be decoded. A nil UIImageView image otherwise
         // exposes UITableViewCell's default white background.
         let background = UIView()
-        background.backgroundColor = categoryBackgroundColor(for: item.category)
+        background.backgroundColor = .clear
         background.isOpaque = false
 
         // Use the original Android nine-patch brick skin as the actual row
