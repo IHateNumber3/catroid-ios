@@ -396,7 +396,12 @@ extension SpriteViewController: UITableViewDataSource, UITableViewDelegate {
         switch selectedTab {
         case 0:
             guard indexPath.section < sprite.scriptList.count else { return }
-            return
+            let script = sprite.scriptList[indexPath.section]
+            guard !script.brickList.isEmpty, indexPath.row < script.brickList.count else { return }
+            var bricks = script.brickList
+            bricks.remove(at: indexPath.row)
+            script.replaceBrickList(bricks)
+            script.setParents()
         case 1:
             let look = sprite.lookList[indexPath.row]
             var looks = sprite.lookList
