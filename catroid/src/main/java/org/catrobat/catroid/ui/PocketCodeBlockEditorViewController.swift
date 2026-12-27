@@ -215,13 +215,170 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
     }
 
     @objc private func eventBrickTapped() {
-        if let receiver = script.scriptBrick as? BroadcastReceiverBrick {
+        let eventBrick = script.scriptBrick
+        if let receiver = eventBrick as? BroadcastReceiverBrick {
             editBroadcastReceiverMessage(receiver)
             return
         }
-        if let condition = script.scriptBrick as? WhenConditionBrick {
+        if let condition = eventBrick as? WhenConditionBrick {
             editFormulaFields(condition)
+            return
         }
+        if let gamepad = eventBrick as? WhenGamepadButtonBrick {
+            editGamepadEvent(gamepad.typedScript)
+            return
+        }
+        if let nfc = eventBrick as? WhenNfcBrick {
+            editNfcEvent(nfc.typedScript)
+            return
+        }
+        if let raspi = eventBrick as? WhenRaspiPinChangedBrick {
+            editRaspberryPiEvent(raspi.typedScript)
+            return
+        }
+        if let bounce = eventBrick as? WhenBounceOffBrick {
+            editBounceEvent(bounce.typedScript)
+            return
+        }
+        if let background = eventBrick as? WhenBackgroundChangesBrick {
+            editBackgroundEvent(background)
+        }
+    }
+
+    private func saveEventSettings() {
+        script.setParents()
+        saveProject()
+        rebuild()
+    }
+
+    private func editGamepadEvent(_ gamepad: WhenGamepadButtonScript) {
+        let options = ["A", "B", "up", "down", "left", "right"]
+        let sheet = UIAlertController(title: "Кнопка геймпада", message: "Выбери кнопку, которая запускает скрипт.", preferredStyle: .actionSheet)
+        for option in options {
+            sheet.addAction(UIAlertAction(title: option, style: .default) { [weak self] _ in
+                guard let self else { return }
+                gamepad.action = option
+                self.saveEventSettings()
+            })
+        }
+        sheet.addAction(UIAlertAction(title: "Отмена", style: .cancel))
+        if let pop = sheet.popoverPresentationController {
+            pop.sourceView = view
+            pop.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.maxY - 24, width: 1, height: 1)
+        }
+        present(sheet, animated: true)
+    }
+
+    private func editNfcEvent(_ nfc: WhenNfcScript) {
+        let sheet = UIAlertController(title: "NFC-метка", message: "Выбери любую метку или конкретную метку объекта.", preferredStyle: .actionSheet)
+        sheet.addAction(UIAlertAction(title: "Любая NFC-метка", style: .default) { [weak self] _ in
+            guard let self else { return }
+            nfc.matchAll = true
+            nfc.nfcTag = nil
+            self.saveEventSettings()
+        })
+        for tag in sprite.nfcTagList {
+            sheet.addAction(UIAlertAction(title: tag.name.isEmpty ? tag.nfcTagUid : tag.name, style: .default) { [weak self] _ in
+                guard let self else { return }
+                nfc.nfcTag = tag
+                nfc.matchAll = false
+                self.saveEventSettings()
+            })
+        }
+        sheet.addAction(UIAlertAction(title: "Отмена", style: .cancel))
+        if let pop = sheet.popoverPresentationController {
+            pop.sourceView = view
+            pop.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.maxY - 24, width: 1, height: 1)
+        }
+        present(sheet, animated: true)
+    }
+
+    private func editBounceEvent(_ bounce: WhenBounceOffScript) {
+        let scene = ProjectManager.shared.currentProject?.sceneList.first {
+            $0.spriteList.contains { $0 === sprite }
+        }
+        let sheet = UIAlertController(title: "Столкновение", message: "Выбери объект или любое препятствие.", preferredStyle: .actionSheet)
+        sheet.addAction(UIAlertAction(title: "Любой объект или край", style: .default) { [weak self] _ in
+            guard let self else { return }
+            bounce.spriteToBounceOffName = nil
+            self.saveEventSettings()
+        })
+        for target in scene?.spriteList ?? [] {
+            sheet.addAction(UIAlertAction(title: target.name, style: .default) { [weak self] _ in
+                guard let self else { return }
+                bounce.restoreSpriteToBounceOffName(target.name)
+                if let scene { bounce.updateSpriteToCollideWith(scene: scene) }
+                self.saveEventSettings()
+            })
+        }
+        sheet.addAction(UIAlertAction(title: "Отмена", style: .cancel))
+        if let pop = sheet.popoverPresentationController {
+            pop.sourceView = view
+            pop.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.maxY - 24, width: 1, height: 1)
+        }
+        present(sheet, animated: true)
+    }
+
+    private func editBackgroundEvent(_ brick: WhenBackgroundChangesBrick) {
+        let scene = ProjectManager.shared.currentProject?.sceneList.first {
+            $0.spriteList.contains { $0 === sprite }
+        }
+        let looks = scene?.backgroundSprite.lookList ?? []
+        let sheet = UIAlertController(title: "Изменение фона", message: "Выбери фон, который запускает скрипт.", preferredStyle: .actionSheet)
+        sheet.addAction(UIAlertAction(title: "Любой фон", style: .default) { [weak self] _ in
+            guard let self else { return }
+            brick.look = nil
+            self.saveEventSettings()
+        })
+        for look in looks {
+            sheet.addAction(UIAlertAction(title: look.name, style: .default) { [weak self] _ in
+                guard let self else { return }
+                brick.look = look
+                self.saveEventSettings()
+            })
+        }
+        sheet.addAction(UIAlertAction(title: "Отмена", style: .cancel))
+        if let pop = sheet.popoverPresentationController {
+            pop.sourceView = view
+            pop.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.maxY - 24, width: 1, height: 1)
+        }
+        present(sheet, animated: true)
+    }
+
+    private func editRaspberryPiEvent(_ raspi: RaspiInterruptScript) {
+        let pins = [3, 5, 7, 8, 10, 11, 12, 13, 15, 16, 18, 19, 21, 22, 23, 24, 26,
+                    29, 31, 32, 33, 35, 36, 37, 38, 40]
+        let pinSheet = UIAlertController(title: "Raspberry Pi GPIO", message: "Выбери контакт.", preferredStyle: .actionSheet)
+        for pin in pins {
+            pinSheet.addAction(UIAlertAction(title: String(pin), style: .default) { [weak self] _ in
+                guard let self else { return }
+                raspi.pin = String(pin)
+                self.editRaspberryPiEventValue(raspi)
+            })
+        }
+        pinSheet.addAction(UIAlertAction(title: "Отмена", style: .cancel))
+        if let pop = pinSheet.popoverPresentationController {
+            pop.sourceView = view
+            pop.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.maxY - 24, width: 1, height: 1)
+        }
+        present(pinSheet, animated: true)
+    }
+
+    private func editRaspberryPiEventValue(_ raspi: RaspiInterruptScript) {
+        let sheet = UIAlertController(title: "Состояние GPIO", message: "Выбери состояние контакта.", preferredStyle: .actionSheet)
+        for (value, title) in [("pressed", "Высокий уровень"), ("released", "Низкий уровень")] {
+            sheet.addAction(UIAlertAction(title: title, style: .default) { [weak self] _ in
+                guard let self else { return }
+                raspi.eventValue = value
+                self.saveEventSettings()
+            })
+        }
+        sheet.addAction(UIAlertAction(title: "Отмена", style: .cancel))
+        if let pop = sheet.popoverPresentationController {
+            pop.sourceView = view
+            pop.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.maxY - 24, width: 1, height: 1)
+        }
+        present(sheet, animated: true)
     }
 
     private func editBroadcastReceiverMessage(_ receiver: BroadcastReceiverBrick) {
@@ -352,7 +509,10 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
             )
             event.isAccessibilityElement = true
             event.accessibilityLabel = "Как только, событие: \(eventDescription(for: eventBrick))"
-            if eventBrick is BroadcastReceiverBrick || eventBrick is WhenConditionBrick {
+            if eventBrick is BroadcastReceiverBrick || eventBrick is WhenConditionBrick ||
+                eventBrick is WhenGamepadButtonBrick || eventBrick is WhenNfcBrick ||
+                eventBrick is WhenRaspiPinChangedBrick || eventBrick is WhenBounceOffBrick ||
+                eventBrick is WhenBackgroundChangesBrick {
                 event.addTarget(self, action: #selector(eventBrickTapped), for: .touchUpInside)
             }
             stack.addArrangedSubview(event)
