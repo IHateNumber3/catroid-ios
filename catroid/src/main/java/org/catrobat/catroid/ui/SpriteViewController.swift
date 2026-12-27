@@ -701,6 +701,11 @@ public final class ScriptEditorViewController: UIViewController {
 
     private func editFormula(for brick: Brick) {
         guard let formulaBrick = brick as? FormulaBrick else { return }
+        if let androidBrick = brick as? AndroidCompatibleBrick,
+           androidBrick.requiresVariableSelection {
+            editVariableBrick(androidBrick, formulaBrick: formulaBrick)
+            return
+        }
         let isSpeech = brick is SpeakBrick || brick is SpeakAndWaitBrick
         var fields: [(BrickField, String)] = [(formulaBrick.defaultBrickField, isSpeech ? "Текст" : "Число")]
         if brick is GlideToBrick {
@@ -731,6 +736,89 @@ public final class ScriptEditorViewController: UIViewController {
             self.persist()
         })
         present(alert, animated: true)
+    }
+
+    private func editVariableBrick(_ brick: AndroidCompatibleBrick, formulaBrick: FormulaBrick) {
+        let title = brick.displayTitle
+        let showTextColor = brick.androidTypeName == "ShowTextColorSizeAlignmentBrick"
+        let showText = brick.androidTypeName == "ShowTextBrick"
+        let current = brick.selectedUserVariable
+        let alert = UIAlertController(title: "Переменная для текста", message: "Выбери переменную, значение которой будет показано.", preferredStyle: .actionSheet)
+        for variable in sprite.userVariables {
+            alert.addAction(UIAlertAction(title: variable.name, style: .default) { [weak self] _ in
+                brick.selectedUserVariable = variable
+                self?.editVariableBrickFields(brick, formulaBrick: formulaBrick, showTextColor: showTextColor)
+            })
+        }
+        alert.addAction(UIAlertAction(title: "＋ Создать переменную…", style: .default) { [weak self] _ in
+            self?.createVariableForShowText(brick, formulaBrick: formulaBrick, showTextColor: showTextColor)
+        })
+        if let current, !sprite.userVariables.contains(where: { $0 === current }) {
+            alert.addAction(UIAlertAction(title: "Использовать текущую: " + current.name, style: .default) { [weak self] _ in
+                brick.selectedUserVariable = current
+                self?.editVariableBrickFields(brick, formulaBrick: formulaBrick, showTextColor: showTextColor)
+            })
+        }
+        alert.addAction(UIAlertAction(title: "Отмена", style: .cancel))
+        if let pop = alert.popoverPresentationController {
+            pop.sourceView = view
+            pop.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.midY, width: 1, height: 1)
+        }
+        present(alert, animated: true)
+    }
+
+    private func createVariableForShowText(_ brick: AndroidCompatibleBrick, formulaBrick: FormulaBrick, showTextColor: Bool) {
+        let alert = UIAlertController(title: "Новая переменная", message: "Создай переменную для отображаемого текста.", preferredStyle: .alert)
+        alert.addTextField { $0.placeholder = "Имя переменной" }
+        alert.addAction(UIAlertAction(title: "Отмена", style: .cancel))
+        alert.addAction(UIAlertAction(title: "Создать", style: .default) { [weak self, weak alert] _ in
+            guard let self, let name = alert?.textFields?.first?.text?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty else { return }
+            let variable = UserVariable(name: name)
+            self.sprite.addUserVariable(variable)
+            brick.selectedUserVariable = variable
+            self.editVariableBrickFields(brick, formulaBrick: formulaBrick, showTextColor: showTextColor)
+        })
+        present(alert, animated: true)
+    }
+
+    private func editVariableBrickFields(_ brick: AndroidCompatibleBrick, formulaBrick: FormulaBrick, showTextColor: Bool) {
+        let fields: [(BrickField, String)] = showTextColor
+            ? [(.xPosition, "X"), (.yPosition, "Y"), (.size, "Размер")]
+            : [(.xPosition, "X"), (.yPosition, "Y")]
+        let alert = UIAlertController(title: brick.displayTitle, message: "Показывать значение выбранной переменной.", preferredStyle: .alert)
+        for (field, placeholder) in fields {
+            alert.addTextField { text in
+                text.keyboardType = .decimalPad
+                text.placeholder = placeholder
+                text.text = formulaBrick.formulaWithBrickField(field)?.root?.getValue() ?? "0"
+            }
+        }
+        alert.addAction(UIAlertAction(title: "Отмена", style: .cancel))
+        alert.addAction(UIAlertAction(title: "Настроить цвет", style: .default) { [weak self, weak alert] _ in
+            guard let self, let textFields = alert?.textFields else { return }
+            for (index, field) in fields.enumerated() {
+                guard let value = Double((textFields[index].text ?? "").replacingOccurrences(of: ",", with: ".")) else { return }
+                formulaBrick.setFormulaWithBrickField(field.0, Formula(value))
+            }
+            self.openColorFormulaEditor(brick)
+        })
+        alert.addAction(UIAlertAction(title: "Сохранить", style: .default) { [weak self, weak alert] _ in
+            guard let self, let textFields = alert?.textFields else { return }
+            for (index, field) in fields.enumerated() {
+                guard let value = Double((textFields[index].text ?? "").replacingOccurrences(of: ",", with: ".")) else { return }
+                formulaBrick.setFormulaWithBrickField(field.0, Formula(value))
+            }
+            self.persist()
+        })
+        present(alert, animated: true)
+    }
+
+    private func openColorFormulaEditor(_ brick: AndroidCompatibleBrick) {
+        let current = brick.formulaWithBrickField(.color)?.root?.getValue() ?? "#FFFFFF"
+        let editor = FormulaExpressionEditorViewController(value: current, variables: sprite.userVariables.map(\.name), showsColorPicker: true) { value in
+            brick.setFormulaWithBrickField(.color, Formula(value))
+        }
+        navigationController?.pushViewController(editor, animated: true)
     }
 
     private func blockTitle(_ brick: Brick) -> String {
