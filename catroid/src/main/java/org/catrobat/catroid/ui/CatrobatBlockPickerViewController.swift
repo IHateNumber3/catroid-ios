@@ -181,7 +181,12 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
     }
 
     public func tableView(_ tableView: UITableView, heightForRowAt indexPath: IndexPath) -> CGFloat {
-        prototypeHeight(for: visibleItems[indexPath.row].factory())
+        let item = visibleItems[indexPath.row]
+        let brick = item.factory()
+        let flow = makePrototypeLayout(for: item, brick: brick)
+        let availableWidth = max(1, tableView.bounds.width - 24)
+        let measured = flow.sizeThatFits(CGSize(width: availableWidth, height: CGFloat.greatestFiniteMagnitude))
+        return max(prototypeHeight(for: brick), ceil(measured.height) + 10)
     }
 
     private func formulaFieldTitle(_ field: BrickField) -> String {
@@ -293,13 +298,9 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
         }
     }
 
-    private func makePrototypeContent(for item: (category: String, title: String, factory: () -> Brick),
-                                       brick: Brick, cell: UITableViewCell) {
-        cell.contentConfiguration = nil
-        cell.contentView.subviews.forEach { $0.removeFromSuperview() }
-
+    private func makePrototypeLayout(for item: (category: String, title: String, factory: () -> Brick),
+                                     brick: Brick) -> BrickLayout {
         let flow = BrickLayout()
-        flow.translatesAutoresizingMaskIntoConstraints = false
         flow.horizontalSpacing = 5
         flow.verticalSpacing = 3
         flow.usePng = true
@@ -363,7 +364,15 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
             selectionToken.accessibilityIdentifier = "android-spinner"
             flow.addSubview(selectionToken)
         }
+        return flow
+    }
 
+    private func makePrototypeContent(for item: (category: String, title: String, factory: () -> Brick),
+                                      brick: Brick, cell: UITableViewCell) {
+        cell.contentConfiguration = nil
+        cell.contentView.subviews.forEach { $0.removeFromSuperview() }
+        let flow = makePrototypeLayout(for: item, brick: brick)
+        flow.translatesAutoresizingMaskIntoConstraints = false
         cell.contentView.addSubview(flow)
         NSLayoutConstraint.activate([
             flow.leadingAnchor.constraint(equalTo: cell.contentView.leadingAnchor, constant: 12),
@@ -379,7 +388,8 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
         let prototype = item.factory()
         makePrototypeContent(for: item, brick: prototype, cell: cell)
 
-        let height = Int(prototypeHeight(for: prototype) / 24) - 2
+        let rowHeight = tableView.rectForRow(at: indexPath).height
+        let height = Int(rowHeight / 24) - 2
         let androidBrick = UIImageView(image: PocketCodeAndroidAssets.brickBackground(for: item.category, height: max(1, min(3, height))))
         androidBrick.contentMode = .scaleToFill
         androidBrick.clipsToBounds = false
