@@ -372,6 +372,12 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
             selectionToken = prototypeToken(soundBrick.sound?.name ?? "Выбрать звук")
         } else if let variableBrick = brick as? UserVariableSelectableBrick {
             selectionToken = prototypeToken(variableBrick.userVariable?.name ?? "Выбрать переменную")
+        } else if let compatibleBrick = brick as? AndroidCompatibleBrick,
+                  compatibleBrick.requiresVariableSelection {
+            selectionToken = prototypeToken(compatibleBrick.selectedUserVariable?.name ?? "Выбрать переменную")
+        } else if let parameterizedBrick = brick as? ParameterizedBrick {
+            let selectedLists = parameterizedBrick.userLists.map(\.name).joined(separator: ", ")
+            selectionToken = prototypeToken(selectedLists.isEmpty ? "Выбрать список" : selectedLists)
         } else {
             selectionToken = nil
         }
