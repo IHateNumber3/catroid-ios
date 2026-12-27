@@ -323,8 +323,6 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
         case "LEGO_NXT_FREQUENCY", "LEGO_EV3_FREQUENCY": return "частота"
         case "LEGO_EV3_POWER": return "мощность"
         case "LEGO_EV3_PERIOD_IN_SECONDS": return "секунд"
-        case "ASSERT_EQUALS_EXPECTED": return "ожидается"
-        case "ASSERT_EQUALS_ACTUAL": return "фактически"
         default:
             return rawValue.lowercased().replacingOccurrences(of: "_", with: " ")
         }
