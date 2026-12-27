@@ -536,7 +536,12 @@ extension SpriteViewController: UITableViewDataSource, UITableViewDelegate {
                 "Когда обнаружена NFC-метка: " + (nfc.nfcTag?.name ?? "не выбрана")
         }
         if let raspi = script as? RaspiInterruptScript {
-            let value = raspi.eventValue == "released" ? "низкий уровень" : "высокий уровень"
+            let value: String
+            switch raspi.eventValue {
+            case "pressed": value = "высокий уровень"
+            case "released": value = "низкий уровень"
+            default: value = "состояние не выбрано"
+            }
             return "Когда Raspberry Pi: GPIO " + (raspi.pin ?? "не выбран") + " → " + value
         }
         return String(describing: type(of: script)).replacingOccurrences(of: "Script", with: "")
