@@ -106,6 +106,25 @@ enum PocketCodeAndroidLayoutRenderer {
             let isValueField = identifier.contains("edit_text") || child.name == "EditText" ||
                 child.name == "Spinner"
             if child.name == "ImageView" {
+                let source = child.attributes["android:src"] ?? child.attributes["app:srcCompat"] ?? ""
+                if source.hasPrefix("@drawable/") || source.hasPrefix("@mipmap/") {
+                    let resource = String(source.dropFirst(source.firstIndex(of: "/").map { source.distance(from: source.startIndex, to: $0) + 1 } ?? source.count))
+                    let image = PocketCodeAndroidAssets.drawable(named: resource + ".png")
+                        ?? PocketCodeAndroidAssets.drawable(named: resource + ".webp")
+                        ?? PocketCodeAndroidAssets.drawable(named: resource + ".jpg")
+                    if let image {
+                        let imageView = UIImageView(image: image)
+                        imageView.contentMode = .scaleAspectFit
+                        let width = CGFloat(Double((child.attributes["android:layout_width"] ?? "").replacingOccurrences(of: "dp", with: "")) ?? 24)
+                        let height = CGFloat(Double((child.attributes["android:layout_height"] ?? "").replacingOccurrences(of: "dp", with: "")) ?? 24)
+                        imageView.translatesAutoresizingMaskIntoConstraints = false
+                        NSLayoutConstraint.activate([
+                            imageView.widthAnchor.constraint(equalToConstant: max(12, width)),
+                            imageView.heightAnchor.constraint(equalToConstant: max(12, height))
+                        ])
+                        row.addArrangedSubview(imageView)
+                    }
+                }
                 continue
             }
             if child.name == "CheckBox" {
