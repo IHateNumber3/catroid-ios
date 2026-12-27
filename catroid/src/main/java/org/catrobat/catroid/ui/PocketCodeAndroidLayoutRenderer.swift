@@ -49,8 +49,6 @@ enum PocketCodeAndroidLayoutRenderer {
         content.alignment = .fill
         content.distribution = .fill
         content.spacing = 0
-        content.isLayoutMarginsRelativeArrangement = true
-        content.layoutMargins = UIEdgeInsets(top: 7, left: 13, bottom: 7, right: 12)
         func makeHorizontalRow() -> UIStackView {
             let stack = UIStackView()
             stack.axis = .horizontal
