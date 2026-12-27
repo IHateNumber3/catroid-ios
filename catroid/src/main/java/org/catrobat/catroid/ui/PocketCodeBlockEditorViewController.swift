@@ -913,10 +913,9 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
             sheet.addAction(UIAlertAction(title: sound.name, style: .default) { [weak self] _ in
                 guard let self else { return }
                 if brick.catrobatXMLArchive == nil { brick.catrobatXMLArchive = CatrobatXMLNode(name: "brick") }
-                let node = CatrobatXMLNode(name: "sound", attributes: [
-                    "name": sound.name,
-                    "fileName": sound.fileName ?? sound.file.lastPathComponent
-                ])
+                let node = brick.catrobatXMLArchive?[child: "sound"]?.deepCopy()
+                    ?? CatrobatXMLNode(name: "sound")
+                CatrobatScriptArchiveCodec.updateArchivedSoundReference(node, selectedSound: sound, in: self.sprite)
                 brick.catrobatXMLArchive?.setChild(node)
                 self.saveProject()
                 self.rebuild()
