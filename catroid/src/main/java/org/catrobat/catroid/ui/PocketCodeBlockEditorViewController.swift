@@ -353,7 +353,7 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         let brickCategory = androidCategory(for: brick) ?? "Движение"
         let brickFieldValues: [String] = {
             if let formula = brick as? FormulaBrick {
-                return formulaFields(for: formula).map { formula.getFormulaWithBrickField($0).root?.getValue() ?? "0" }
+                return formulaFields(for: formula).map { formula.getFormulaWithBrickField($0).root.map { FormulaExpressionParser.string(from: $0) } ?? "0" }
             }
             if let broadcast = brick as? BroadcastBrick { return [broadcast.broadcastMessage] }
             return []
@@ -406,7 +406,7 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
                 let childDetail = detail(for: child)
                 let childCategory = androidCategory(for: child) ?? "Движение"
                 let childFieldValues = (child as? FormulaBrick).map { formula in
-                    formulaFields(for: formula).map { formula.getFormulaWithBrickField($0).root?.getValue() ?? "0" }
+                    formulaFields(for: formula).map { formula.getFormulaWithBrickField($0).root.map { FormulaExpressionParser.string(from: $0) } ?? "0" }
                 } ?? []
                 let childFieldChanged: ((Int, String) -> Void)?
                 if let formula = child as? FormulaBrick {
@@ -488,7 +488,7 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         let previewDetail = detail(for: brick)
         let previewCategory = androidCategory(for: brick) ?? "Движение"
         let previewFieldValues = (brick as? FormulaBrick).map { formula in
-            formulaFields(for: formula).map { formula.getFormulaWithBrickField($0).root?.getValue() ?? "0" }
+            formulaFields(for: formula).map { formula.getFormulaWithBrickField($0).root.map { FormulaExpressionParser.string(from: $0) } ?? "0" }
         } ?? []
         let previewFieldChanged: ((Int, String) -> Void)?
         if let formula = brick as? FormulaBrick {
@@ -947,7 +947,7 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
             for (index, field) in fields.enumerated() {
                 rows.append(AndroidBrickSettingRow(
                     title: formulaFieldTitle(field, index: index),
-                    value: { formulaBrick.getFormulaWithBrickField(field).root?.getValue() ?? "0" },
+                    value: { formulaBrick.getFormulaWithBrickField(field).root.map { FormulaExpressionParser.string(from: $0) } ?? "0" },
                     action: { [weak self] presenter in
                         self?.editFormula(formulaBrick, field: field, presentingFrom: presenter)
                     }
@@ -1218,7 +1218,7 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
             blockTitle: title(for: brick),
             fields: fields,
             fieldTitle: { [weak self] field, index in self?.formulaFieldTitle(field, index: index) ?? "Параметр \(index + 1)" },
-            fieldValue: { brick.getFormulaWithBrickField($0).root?.getValue() ?? "0" }
+            fieldValue: { brick.getFormulaWithBrickField($0).root.map { FormulaExpressionParser.string(from: $0) } ?? "0" }
         ) { [weak self] field, presenter in
             self?.editFormula(brick, field: field, presentingFrom: presenter)
         }
@@ -1231,7 +1231,7 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         let field: AnyHashable = selectedField
             ?? (brick as? AndroidCompatibleBrick)?.defaultAndroidFormulaField
             ?? AnyHashable(brick.defaultBrickField)
-        let current = brick.getFormulaWithBrickField(field).root?.getValue() ?? "0"
+        let current = brick.getFormulaWithBrickField(field).root.map { FormulaExpressionParser.string(from: $0) } ?? "0"
         let rawField = (field.base as? BrickField)?.rawValue
             ?? (field.base as? AndroidBrickFormulaField)?.rawValue
             ?? (field.base as? InputFormulaField)?.input
@@ -1414,7 +1414,7 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
     private func formulaSummary(_ brick: FormulaBrick) -> String {
         let fields = formulaFields(for: brick)
         let values = fields.enumerated().map { index, field -> String in
-            let value = brick.getFormulaWithBrickField(field).root?.getValue() ?? "0"
+            let value = brick.getFormulaWithBrickField(field).root.map { FormulaExpressionParser.string(from: $0) } ?? "0"
             if fields.count == 1 { return value }
             return "\(formulaFieldTitle(field, index: index)): \(value)"
         }
