@@ -314,15 +314,20 @@ public enum CatrobatScriptArchiveCodec {
         if let base = archived {
             node.setText(String(base.isCommentedOut), forChild: "commentedOut")
         }
-        if let variableBrick = brick as? UserVariableSelectableBrick,
-           let variable = variableBrick.userVariable {
-            node.setChild(CatrobatXMLNode(name: "userVariable", children: [
-                CatrobatXMLNode(name: "name", text: variable.name),
-                CatrobatXMLNode(name: "initialIndex", text: String(variable.initialIndex)),
-                CatrobatXMLNode(name: "deviceValueKey", text: variable.deviceValueKey.uuidString)
-            ]))
+        if let variableBrick = brick as? UserVariableSelectableBrick {
+            if let variable = variableBrick.userVariable {
+                node.setChild(CatrobatXMLNode(name: "userVariable", children: [
+                    CatrobatXMLNode(name: "name", text: variable.name),
+                    CatrobatXMLNode(name: "initialIndex", text: String(variable.initialIndex)),
+                    CatrobatXMLNode(name: "deviceValueKey", text: variable.deviceValueKey.uuidString)
+                ]))
+            } else {
+                node.removeChildren(named: "userVariable")
+                node.removeChildren(named: "userVariableName")
+                node.removeChildren(named: "variableName")
+            }
         }
-        if let parameterized = brick as? ParameterizedBrick, !parameterized.userLists.isEmpty {
+        if let parameterized = brick as? ParameterizedBrick {
             node.setChild(CatrobatXMLNode(name: "userLists", children: parameterized.userLists.map { list in
                 CatrobatXMLNode(name: "userList", children: [
                     CatrobatXMLNode(name: "name", text: list.name),
@@ -331,12 +336,16 @@ public enum CatrobatScriptArchiveCodec {
                 ])
             }))
         }
-        if let parameterizedEnd = brick as? ParameterizedEndBrick, let list = parameterizedEnd.userList {
-            node.setChild(CatrobatXMLNode(name: "userList", children: [
-                CatrobatXMLNode(name: "name", text: list.name),
-                CatrobatXMLNode(name: "initialIndex", text: String(list.initialIndex)),
-                CatrobatXMLNode(name: "deviceListKey", text: list.deviceListKey.uuidString)
-            ]))
+        if let parameterizedEnd = brick as? ParameterizedEndBrick {
+            if let list = parameterizedEnd.userList {
+                node.setChild(CatrobatXMLNode(name: "userList", children: [
+                    CatrobatXMLNode(name: "name", text: list.name),
+                    CatrobatXMLNode(name: "initialIndex", text: String(list.initialIndex)),
+                    CatrobatXMLNode(name: "deviceListKey", text: list.deviceListKey.uuidString)
+                ]))
+            } else {
+                node.removeChildren(named: "userList")
+            }
         }
         if let userBrick = brick as? UserDefinedBrick {
             let oldData = node[child: "userDefinedBrickDataList"]
