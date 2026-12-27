@@ -238,7 +238,7 @@ extension SpriteViewController: UITableViewDataSource, UITableViewDelegate {
         switch selectedTab {
         case 0:
             guard section < sprite.scriptList.count else { return 1 }
-            return max(1, sprite.scriptList[section].brickList.count + 1)
+            return max(1, sprite.scriptList[section].brickList.count)
         case 1: return sprite.lookList.count
         default: return sprite.soundList.count
         }
@@ -248,8 +248,64 @@ extension SpriteViewController: UITableViewDataSource, UITableViewDelegate {
         selectedTab == 0 ? nil : ["", "Образы объекта", "Звуки объекта"][selectedTab]
     }
 
+    public func tableView(_ tableView: UITableView, viewForHeaderInSection section: Int) -> UIView? {
+        guard selectedTab == 0, section < sprite.scriptList.count else { return nil }
+        let header = UILabel()
+        header.text = "  ⏱  " + eventName(sprite.scriptList[section])
+        header.textColor = .white
+        header.font = .systemFont(ofSize: 16, weight: .bold)
+        header.backgroundColor = CatroidMaterial3.secondary
+        header.layer.cornerRadius = 12
+        header.clipsToBounds = true
+        return header
+    }
+
     public func tableView(_ tableView: UITableView, heightForHeaderInSection section: Int) -> CGFloat {
-        selectedTab == 0 ? 8 : UITableView.automaticDimension
+        selectedTab == 0 ? 52 : UITableView.automaticDimension
+    }
+
+    public func tableView(_ tableView: UITableView, viewForFooterInSection section: Int) -> UIView? {
+        guard selectedTab == 0, section < sprite.scriptList.count else { return nil }
+        let footer = UIView()
+        let button = UIButton(type: .system)
+        button.setTitle("＋  Добавить блок в этот стек", for: .normal)
+        button.titleLabel?.font = .systemFont(ofSize: 14, weight: .semibold)
+        button.setTitleColor(CatroidMaterial3.primary, for: .normal)
+        button.backgroundColor = CatroidMaterial3.surfaceContainer
+        button.layer.cornerRadius = 10
+        button.tag = section
+        button.addTarget(self, action: #selector(addBlockToEvent(_:)), for: .touchUpInside)
+        button.translatesAutoresizingMaskIntoConstraints = false
+        footer.addSubview(button)
+        NSLayoutConstraint.activate([
+            button.leadingAnchor.constraint(equalTo: footer.leadingAnchor, constant: 8),
+            button.trailingAnchor.constraint(equalTo: footer.trailingAnchor, constant: -8),
+            button.topAnchor.constraint(equalTo: footer.topAnchor, constant: 5),
+            button.bottomAnchor.constraint(equalTo: footer.bottomAnchor, constant: -5),
+            button.heightAnchor.constraint(equalToConstant: 42)
+        ])
+        return footer
+    }
+
+    public func tableView(_ tableView: UITableView, heightForFooterInSection section: Int) -> CGFloat {
+        selectedTab == 0 && section < sprite.scriptList.count ? 52 : 0
+    }
+
+    @objc private func addBlockToEvent(_ sender: UIButton) {
+        let index = sender.tag
+        guard index >= 0, index < sprite.scriptList.count else { return }
+        let targetScript = sprite.scriptList[index]
+        let picker = CatrobatBlockPickerViewController { [weak self, weak targetScript] brick in
+            guard let self, let targetScript else { return }
+            var bricks = targetScript.brickList
+            bricks.append(brick)
+            targetScript.replaceBrickList(bricks)
+            targetScript.setParents()
+            self.save()
+        }
+        let navigation = UINavigationController(rootViewController: picker)
+        navigation.modalPresentationStyle = .pageSheet
+        present(navigation, animated: true)
     }
 
     public func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
@@ -265,23 +321,22 @@ extension SpriteViewController: UITableViewDataSource, UITableViewDelegate {
                 return cell
             }
             let script = sprite.scriptList[indexPath.section]
-            if indexPath.row == 0 {
-                c.text = "⏱  " + eventName(script)
-                c.secondaryText = script.brickList.isEmpty ? "Пустой стек · добавь блоки кнопкой ＋" : "\(script.brickList.count) блок(ов)"
-                c.image = PocketCodeAndroidAssets.spriteTabIcon(named: "scripts", tint: CatroidMaterial3.primary)
-                c.textProperties.font = .systemFont(ofSize: 16, weight: .bold)
-                c.textProperties.color = .white
-                cell.backgroundColor = CatroidMaterial3.secondary
-                cell.accessoryType = .none
+            if script.brickList.isEmpty {
+                c.text = "    Пока нет блоков"
+                c.secondaryText = "Добавь первый блок кнопкой под событием"
+                c.image = nil
+                c.textProperties.color = CatroidMaterial3.onSurfaceVariant
+                cell.backgroundColor = CatroidMaterial3.surfaceContainer
+                cell.selectionStyle = .none
             } else {
-                let brick = script.brickList[indexPath.row - 1]
+                let brick = script.brickList[indexPath.row]
                 c.text = "    " + blockName(brick)
                 c.secondaryText = brick is CompositeBrick ? "Управляющий блок · вложенные блоки" : "Блок скрипта"
                 c.image = nil
                 c.textProperties.font = .systemFont(ofSize: 15, weight: .medium)
                 c.textProperties.color = CatroidMaterial3.onSurface
                 cell.backgroundColor = CatroidMaterial3.surfaceContainer
-                cell.accessoryType = .disclosureIndicator
+                cell.accessoryType = .none
             }
         case 1:
             let look = sprite.lookList[indexPath.row]
@@ -299,9 +354,8 @@ extension SpriteViewController: UITableViewDataSource, UITableViewDelegate {
         }
         cell.contentConfiguration = c
         if selectedTab == 0 {
-            cell.layer.cornerRadius = indexPath.row == 0 ? 12 : 8
+            cell.layer.cornerRadius = 8
             cell.clipsToBounds = true
-            cell.selectionStyle = indexPath.row == 0 ? .none : .default
         }
         return cell
     }
@@ -311,9 +365,8 @@ extension SpriteViewController: UITableViewDataSource, UITableViewDelegate {
         switch selectedTab {
         case 0:
             guard indexPath.section < sprite.scriptList.count else { return }
-            // The event header and every brick belong to the same visible stack.
-            // Opening any part edits that stack; it never opens a script chooser.
-            open(sprite.scriptList[indexPath.section])
+            // Event stacks are permanently expanded in this workspace.
+            // No navigation to a per-script editor.
         case 1:
             let look = sprite.lookList[indexPath.row]
             guard let image = UIImage(contentsOfFile: look.file.path) else {
@@ -335,15 +388,15 @@ extension SpriteViewController: UITableViewDataSource, UITableViewDelegate {
     }
 
     public func tableView(_ tableView: UITableView, canEditRowAt indexPath: IndexPath) -> Bool {
-        selectedTab != 0 || indexPath.row == 0
+        selectedTab != 0
     }
 
     public func tableView(_ tableView: UITableView, commit editingStyle: UITableViewCell.EditingStyle, forRowAt indexPath: IndexPath) {
         guard editingStyle == .delete else { return }
         switch selectedTab {
         case 0:
-            guard indexPath.section < sprite.scriptList.count, indexPath.row == 0 else { return }
-            _ = sprite.removeScript(sprite.scriptList[indexPath.section])
+            guard indexPath.section < sprite.scriptList.count else { return }
+            return
         case 1:
             let look = sprite.lookList[indexPath.row]
             var looks = sprite.lookList
