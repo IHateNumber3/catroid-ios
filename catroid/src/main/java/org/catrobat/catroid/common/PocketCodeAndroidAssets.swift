@@ -175,6 +175,12 @@ public enum PocketCodeAndroidAssets {
         return nil
     }
 
+    /// Original brown Android event-script header backgrounds (one- or two-row).
+    public static func eventHeaderBackground(height: Int = 1) -> UIImage? {
+        guard (1...2).contains(height) else { return nil }
+        return ninePatch(named: "brick_brown_\(height)h_when_9.9.png")
+    }
+
     public static func controlBrickBackground(height: Int) -> UIImage? {
         guard (1...2).contains(height) else { return nil }
         if let image = androidBrickDrawable(for: "Управление", height: height, control: true) { return image }
