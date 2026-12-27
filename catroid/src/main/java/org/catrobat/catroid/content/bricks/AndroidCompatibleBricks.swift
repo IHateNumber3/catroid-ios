@@ -540,43 +540,6 @@ public final class ArcBrick: AndroidCompatibleBrick {
     public required init() { super.init(androidTypeName: "ArcBrick") }
 }
 
-/// Clone the selected sprite, or the current sprite when no target is selected.
-public final class CloneBrick: AndroidCompatibleBrick {
-    public var objectToClone: Sprite?
-    public var selectedItem: Sprite? {
-        get { objectToClone }
-        set { objectToClone = newValue }
-    }
-    public var selectedTargetName: String? {
-        let archivedName = catrobatXMLArchive?[child: "iosCloneTargetName"]?.text ?? ""
-        return objectToClone?.name ?? (archivedName.isEmpty ? nil : archivedName)
-    }
-
-    public func resetSpinner() {
-        objectToClone = nil
-        catrobatXMLArchive?.removeChildren(named: "objectToClone")
-        catrobatXMLArchive?.setText("", forChild: "iosCloneTargetName")
-    }
-
-    public required init() {
-        super.init(androidTypeName: "CloneBrick")
-    }
-
-    public override func copyState(from other: BrickBaseType) {
-        super.copyState(from: other)
-        objectToClone = (other as? CloneBrick)?.objectToClone
-    }
-
-    public override func addActionToSequence(sprite: Sprite, sequence: ScriptSequenceAction) {
-        let storedName = catrobatXMLArchive?[child: "iosCloneTargetName"]?.text ?? ""
-        let scene = ProjectManager.shared.currentProject?.sceneList.first {
-            $0.spriteList.contains { $0 === sprite }
-        }
-        let archivedTarget = scene?.spriteList.first { $0.name == storedName }
-        sequence.addAction(sprite.actionFactory.createCloneAction(objectToClone ?? archivedTarget ?? sprite))
-    }
-}
-
 public final class LegoNxtMotorMoveBrick: AndroidCompatibleBrick {
     public enum Motor: String { case MOTOR_A, MOTOR_B, MOTOR_C, MOTOR_B_C }
     public required init() { super.init(androidTypeName: "LegoNxtMotorMoveBrick") }
