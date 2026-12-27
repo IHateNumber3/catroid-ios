@@ -568,6 +568,12 @@ private final class AndroidDrawableXMLTree: NSObject, XMLParserDelegate {
 }
 
 private enum AndroidLayerListXMLRenderer {
+    private static let androidNamespace = "{http://schemas.android.com/apk/res/android}"
+
+    private static func attribute(_ name: String, in node: AndroidDrawableXMLNode) -> String? {
+        node.attributes[androidNamespace + name] ?? node.attributes["android:" + name] ?? node.attributes[name]
+    }
+
     static func render(xml: String, height: Int, fallbackColor: String) -> UIImage? {
         let delegate = AndroidDrawableXMLTree()
         let parser = XMLParser(data: Data(xml.utf8))
@@ -577,28 +583,32 @@ private enum AndroidLayerListXMLRenderer {
         let renderer = UIGraphicsImageRenderer(size: canvasSize)
         return renderer.image { output in
             let context = output.cgContext
-            context.setFillColor(UIColor.clear.cgColor)
             context.clear(CGRect(origin: .zero, size: canvasSize))
             let items = root.name == "layer-list" ? root.children.filter { $0.name == "item" } : [root]
             for item in items {
                 guard let vector = item.children.first(where: { $0.name == "vector" }) else { continue }
-                let attrs = item.attributes
-                let top = CGFloat(Double(attrs["{http://schemas.android.com/apk/res/android}top"] ?? attrs["android:top"] ?? "0") ?? 0)
-                let bottom = CGFloat(Double(attrs["{http://schemas.android.com/apk/res/android}bottom"] ?? attrs["android:bottom"] ?? "0") ?? 0)
-                let gravity = attrs["{http://schemas.android.com/apk/res/android}gravity"] ?? attrs["android:gravity"] ?? ""
-                let vectorHeight = dimension(vector.attributes["{http://schemas.android.com/apk/res/android}height"] ?? vector.attributes["android:height"]) ?? canvasSize.height
-                let rectHeight: CGFloat
-                let y: CGFloat
-                if top > 0 || bottom > 0 {
-                    rectHeight = max(1, canvasSize.height - top - bottom)
-                    y = top
-                } else {
-                    rectHeight = min(canvasSize.height, vectorHeight)
-                    if gravity.contains("bottom") { y = canvasSize.height - rectHeight }
-                    else if gravity.contains("center") { y = (canvasSize.height - rectHeight) / 2 }
-                    else { y = 0 }
-                }
-                drawVector(vector, in: CGRect(x: 0, y: y, width: canvasSize.width, height: rectHeight),
+                let left = dimension(attribute("left", in: item)) ?? 0
+                let right = dimension(attribute("right", in: item)) ?? 0
+                let top = dimension(attribute("top", in: item)) ?? 0
+                let bottom = dimension(attribute("bottom", in: item)) ?? 0
+                let available = CGRect(x: left, y: top,
+                                       width: max(1, canvasSize.width - left - right),
+                                       height: max(1, canvasSize.height - top - bottom))
+                let gravity = attribute("gravity", in: item) ?? ""
+                let intrinsicWidth = dimension(attribute("width", in: vector)) ?? available.width
+                let intrinsicHeight = dimension(attribute("height", in: vector)) ?? available.height
+                let fillsWidth = gravity.contains("left") && gravity.contains("right")
+                let fillsHeight = gravity.contains("top") && gravity.contains("bottom")
+                let width = min(available.width, fillsWidth ? available.width : intrinsicWidth)
+                let itemHeight = min(available.height, fillsHeight ? available.height : intrinsicHeight)
+                let x: CGFloat = gravity.contains("right") && !gravity.contains("left")
+                    ? available.maxX - width
+                    : (gravity.contains("center_horizontal") ? available.midX - width / 2 : available.minX)
+                let y: CGFloat = gravity.contains("bottom") && !gravity.contains("top")
+                    ? available.maxY - itemHeight
+                    : ((gravity.contains("center_vertical") || (gravity.contains("center") && !gravity.contains("top") && !gravity.contains("bottom")))
+                        ? available.midY - itemHeight / 2 : available.minY)
+                drawVector(vector, in: CGRect(x: x, y: y, width: width, height: itemHeight),
                            fallbackColor: fallbackColor, context: context)
             }
         }
@@ -612,12 +622,14 @@ private enum AndroidLayerListXMLRenderer {
 
     private static func drawVector(_ vector: AndroidDrawableXMLNode, in rect: CGRect,
                                    fallbackColor: String, context: CGContext) {
-        let viewportWidth = Double(vector.attributes["{http://schemas.android.com/apk/res/android}viewportWidth"] ?? vector.attributes["android:viewportWidth"] ?? "") ?? 0
-        let viewportHeight = Double(vector.attributes["{http://schemas.android.com/apk/res/android}viewportHeight"] ?? vector.attributes["android:viewportHeight"] ?? "") ?? 0
+        let viewportWidth = Double(attribute("viewportWidth", in: vector) ?? "") ?? 0
+        let viewportHeight = Double(attribute("viewportHeight", in: vector) ?? "") ?? 0
         guard viewportWidth > 0, viewportHeight > 0 else { return }
         context.saveGState()
         context.translateBy(x: rect.minX, y: rect.minY)
         context.scaleBy(x: rect.width / CGFloat(viewportWidth), y: rect.height / CGFloat(viewportHeight))
+        let alpha = CGFloat(Double(attribute("alpha", in: vector) ?? "1") ?? 1)
+        context.setAlpha(max(0, min(1, alpha)))
         drawNodes(vector.children, fallbackColor: fallbackColor, context: context)
         context.restoreGState()
     }
@@ -625,20 +637,50 @@ private enum AndroidLayerListXMLRenderer {
     private static func drawNodes(_ nodes: [AndroidDrawableXMLNode], fallbackColor: String, context: CGContext) {
         for node in nodes {
             if node.name == "path" {
-                guard let data = node.attributes["{http://schemas.android.com/apk/res/android}pathData"] ?? node.attributes["android:pathData"] else { continue }
+                guard let data = attribute("pathData", in: node) else { continue }
                 var parser = AndroidVectorPathParser(data: data)
                 let path = parser.parse()
-                let colorValue = node.attributes["{http://schemas.android.com/apk/res/android}fillColor"] ?? node.attributes["android:fillColor"]
-                let alphaValue = node.attributes["{http://schemas.android.com/apk/res/android}fillAlpha"] ?? node.attributes["android:fillAlpha"]
-                let alpha = CGFloat(Double(alphaValue ?? "1") ?? 1)
-                let color = colorFromAndroid(colorValue, fallback: fallbackColor).withAlphaComponent(alpha)
+                let fillAlpha = CGFloat(Double(attribute("fillAlpha", in: node) ?? "1") ?? 1)
+                let strokeAlpha = CGFloat(Double(attribute("strokeAlpha", in: node) ?? "1") ?? 1)
+                let fillColor = colorFromAndroid(attribute("fillColor", in: node), fallback: fallbackColor)
+                    .withAlphaComponent(max(0, min(1, fillAlpha)))
+                let strokeValue = attribute("strokeColor", in: node)
+                let strokeWidth = CGFloat(Double(attribute("strokeWidth", in: node) ?? "0") ?? 0)
                 context.addPath(path.cgPath)
-                context.setFillColor(color.cgColor)
-                context.drawPath(using: .fill)
+                context.setFillColor(fillColor.cgColor)
+                if let strokeValue, strokeWidth > 0 {
+                    context.setStrokeColor(colorFromAndroid(strokeValue, fallback: fallbackColor)
+                        .withAlphaComponent(max(0, min(1, strokeAlpha))).cgColor)
+                    context.setLineWidth(strokeWidth)
+                    switch attribute("strokeLineCap", in: node) {
+                    case "round": context.setLineCap(.round)
+                    case "square": context.setLineCap(.square)
+                    default: context.setLineCap(.butt)
+                    }
+                    switch attribute("strokeLineJoin", in: node) {
+                    case "round": context.setLineJoin(.round)
+                    case "bevel": context.setLineJoin(.bevel)
+                    default: context.setLineJoin(.miter)
+                    }
+                    context.drawPath(using: .fillStroke)
+                } else {
+                    context.drawPath(using: .fill)
+                }
             } else if node.name == "group" {
                 context.saveGState()
+                let pivotX = CGFloat(Double(attribute("pivotX", in: node) ?? "0") ?? 0)
+                let pivotY = CGFloat(Double(attribute("pivotY", in: node) ?? "0") ?? 0)
+                let rotation = CGFloat(Double(attribute("rotation", in: node) ?? "0") ?? 0) * .pi / 180
+                let scaleX = CGFloat(Double(attribute("scaleX", in: node) ?? "1") ?? 1)
+                let scaleY = CGFloat(Double(attribute("scaleY", in: node) ?? "1") ?? 1)
+                let translateX = CGFloat(Double(attribute("translateX", in: node) ?? "0") ?? 0)
+                let translateY = CGFloat(Double(attribute("translateY", in: node) ?? "0") ?? 0)
+                context.translateBy(x: pivotX + translateX, y: pivotY + translateY)
+                context.rotate(by: rotation)
+                context.scaleBy(x: scaleX, y: scaleY)
+                context.translateBy(x: -pivotX, y: -pivotY)
                 if let clip = node.children.first(where: { $0.name == "clip-path" }),
-                   let data = clip.attributes["{http://schemas.android.com/apk/res/android}pathData"] ?? clip.attributes["android:pathData"] {
+                   let data = attribute("pathData", in: clip) {
                     var parser = AndroidVectorPathParser(data: data)
                     context.addPath(parser.parse().cgPath)
                     context.clip()
@@ -651,7 +693,9 @@ private enum AndroidLayerListXMLRenderer {
 
     private static func colorFromAndroid(_ value: String?, fallback: String) -> UIColor {
         guard let value else { return categoryColor(fallback) }
-        if value.hasPrefix("@color/") { return categoryColor(String(value.dropFirst(7)).replacingOccurrences(of: "brick_color_", with: "")) }
+        if value.hasPrefix("@color/") {
+            return categoryColor(String(value.dropFirst(7)).replacingOccurrences(of: "brick_color_", with: ""))
+        }
         let hex = value.replacingOccurrences(of: "#", with: "")
         guard let number = UInt64(hex, radix: 16) else { return categoryColor(fallback) }
         if hex.count == 8 {
