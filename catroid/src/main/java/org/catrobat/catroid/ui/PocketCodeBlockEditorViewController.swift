@@ -1431,7 +1431,10 @@ private final class PocketCodeBrickCard: UIControl {
         self.blockColor = color
         self.controlShape = isControl
         super.init(frame: .zero)
-        backgroundColor = androidBackground == nil ? color : .clear
+        // Never expose a plain rectangular card when an Android drawable is
+        // unavailable. The custom fallback below keeps the interlocking brick
+        // silhouette until the original nine-patch/XML skin is available. 
+        backgroundColor = .clear
         layer.cornerRadius = 0
         layer.borderWidth = 0
         androidBackgroundView.image = androidBackground
@@ -1480,14 +1483,50 @@ private final class PocketCodeBrickCard: UIControl {
 
     override func draw(_ rect: CGRect) {
         super.draw(rect)
-        guard androidBackgroundView.image == nil, controlShape, let context = UIGraphicsGetCurrentContext() else { return }
+        guard androidBackgroundView.image == nil,
+              let context = UIGraphicsGetCurrentContext(),
+              bounds.width > 32, bounds.height > 20 else { return }
+
+        let w = bounds.width
+        let h = bounds.height
+        let tabLeft: CGFloat = controlShape ? 22 : 26
+        let tabRight: CGFloat = controlShape ? 66 : 62
+        let tabHeight: CGFloat = controlShape ? 9 : 7
+        let radius: CGFloat = 5
+
+        // A connected puzzle-brick outline: a raised upper connector and a
+        // matching lower socket. This is deliberately not a rounded rectangle.
+        let path = UIBezierPath()
+        path.move(to: CGPoint(x: radius, y: tabHeight))
+        path.addLine(to: CGPoint(x: tabLeft, y: tabHeight))
+        path.addLine(to: CGPoint(x: tabLeft, y: 0))
+        path.addLine(to: CGPoint(x: tabRight, y: 0))
+        path.addLine(to: CGPoint(x: tabRight, y: tabHeight))
+        path.addLine(to: CGPoint(x: w - radius, y: tabHeight))
+        path.addQuadCurve(to: CGPoint(x: w, y: tabHeight + radius),
+                          controlPoint: CGPoint(x: w, y: tabHeight))
+        path.addLine(to: CGPoint(x: w, y: h - radius))
+        path.addQuadCurve(to: CGPoint(x: w - radius, y: h),
+                          controlPoint: CGPoint(x: w, y: h))
+        path.addLine(to: CGPoint(x: tabRight, y: h))
+        path.addLine(to: CGPoint(x: tabRight, y: h - tabHeight))
+        path.addLine(to: CGPoint(x: tabLeft, y: h - tabHeight))
+        path.addLine(to: CGPoint(x: tabLeft, y: h))
+        path.addLine(to: CGPoint(x: radius, y: h))
+        path.addQuadCurve(to: CGPoint(x: 0, y: h - radius),
+                          controlPoint: CGPoint(x: 0, y: h))
+        path.addLine(to: CGPoint(x: 0, y: tabHeight + radius))
+        path.addQuadCurve(to: CGPoint(x: radius, y: tabHeight),
+                          controlPoint: CGPoint(x: 0, y: tabHeight))
+        path.close()
+
         context.setFillColor(blockColor.cgColor)
-        let tab = CGRect(x: 24, y: 0, width: 42, height: 7)
-        context.addPath(UIBezierPath(roundedRect: tab, cornerRadius: 3).cgPath)
+        context.addPath(path.cgPath)
         context.fillPath()
-        context.setStrokeColor(UIColor.white.withAlphaComponent(0.20).cgColor)
+        context.setStrokeColor(UIColor.white.withAlphaComponent(0.22).cgColor)
         context.setLineWidth(1)
-        context.stroke(bounds.insetBy(dx: 1, dy: 1))
+        context.addPath(path.cgPath)
+        context.strokePath()
     }
 }
 
