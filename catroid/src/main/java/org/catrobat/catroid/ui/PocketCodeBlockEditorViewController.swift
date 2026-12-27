@@ -83,15 +83,37 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         navigationController?.popViewController(animated: true)
     }
 
+    private enum VariableScope {
+        case project
+        case sprite
+        case multiplayer
+
+        var title: String {
+            switch self {
+            case .project: return "Для всех акторов, объектов и клонов во всех сценах"
+            case .sprite: return "Только для этого актора, объекта или его клонов"
+            case .multiplayer: return "Для всех акторов, объектов и клонов на подключённых устройствах (Bluetooth)"
+            }
+        }
+    }
+
     @objc private func manageVariables() {
-        let names = sprite.userVariables.map { $0.name }.joined(separator: ", ")
-        let alert = UIAlertController(title: "Переменные объекта", message: names.isEmpty ? "Переменных пока нет." : names, preferredStyle: .actionSheet)
-        alert.addAction(UIAlertAction(title: "＋ Создать переменную", style: .default) { [weak self] _ in self?.createVariable() })
-        for variable in sprite.userVariables {
-            alert.addAction(UIAlertAction(title: "Удалить: " + variable.name, style: .destructive) { [weak self] _ in
+        let project = ProjectManager.shared.currentProject
+        var variables: [(UserVariable, VariableScope)] = []
+        variables.append(contentsOf: (project?.userVariables ?? []).map { ($0, .project) })
+        variables.append(contentsOf: sprite.userVariables.map { ($0, .sprite) })
+        variables.append(contentsOf: (project?.multiplayerVariables ?? []).map { ($0, .multiplayer) })
+
+        let alert = UIAlertController(title: "Переменные", message: "Выбери область видимости или создай новую переменную.", preferredStyle: .actionSheet)
+        alert.addAction(UIAlertAction(title: "＋ Создать переменную", style: .default) { [weak self] _ in
+            self?.createVariable()
+        })
+        for (variable, scope) in variables {
+            alert.addAction(UIAlertAction(title: "\(scope.title): \(variable.name)", style: .destructive) { [weak self] _ in
                 guard let self else { return }
-                self.sprite.userVariables.removeAll { $0 === variable }
+                self.removeVariable(variable, scope: scope)
                 self.saveProject()
+                self.manageVariables()
             })
         }
         alert.addAction(UIAlertAction(title: "Закрыть", style: .cancel))
@@ -99,17 +121,66 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         present(alert, animated: true)
     }
 
+    private func removeVariable(_ variable: UserVariable, scope: VariableScope) {
+        switch scope {
+        case .project:
+            _ = ProjectManager.shared.currentProject?.removeUserVariable(variable.name)
+        case .sprite:
+            sprite.removeUserVariable(variable.name)
+        case .multiplayer:
+            _ = ProjectManager.shared.currentProject?.removeMultiplayerVariable(variable.name)
+        }
+    }
+
     private func createVariable() {
-        let alert = UIAlertController(title: "Новая переменная", message: "Имя будет доступно в формулах этого объекта.", preferredStyle: .alert)
-        alert.addTextField { $0.placeholder = "например, Счёт" }
+        let alert = UIAlertController(title: "Новая переменная", message: "Введи имя, затем выбери область видимости.", preferredStyle: .alert)
+        alert.addTextField { $0.placeholder = "Например, Счёт" }
         alert.addAction(UIAlertAction(title: "Отмена", style: .cancel))
-        alert.addAction(UIAlertAction(title: "Создать", style: .default) { [weak self, weak alert] _ in
-            guard let self, let name = alert?.textFields?.first?.text?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty else { return }
-            guard !self.sprite.userVariables.contains(where: { $0.name == name }) else { return }
-            self.sprite.addUserVariable(UserVariable(name: name))
-            self.saveProject()
+        alert.addAction(UIAlertAction(title: "Далее", style: .default) { [weak self, weak alert] _ in
+            guard let self,
+                  let name = alert?.textFields?.first?.text?.trimmingCharacters(in: .whitespacesAndNewlines),
+                  !name.isEmpty else { return }
+            self.presentVariableScopePicker(name: name) { variable in
+                self.saveProject()
+                self.manageVariables()
+            }
         })
         present(alert, animated: true)
+    }
+
+    private func presentVariableScopePicker(name: String,
+                                            onCreated: ((UserVariable) -> Void)? = nil) {
+        guard let project = ProjectManager.shared.currentProject else { return }
+        let allNames = project.userVariables + project.multiplayerVariables + sprite.userVariables
+        guard !allNames.contains(where: { $0.name == name }) else {
+            showFormulaError("Переменная с таким именем уже существует.")
+            return
+        }
+
+        let sheet = UIAlertController(title: "Где использовать переменную?", message: name, preferredStyle: .actionSheet)
+        let choices: [(VariableScope, String)] = [
+            (.project, VariableScope.project.title),
+            (.sprite, VariableScope.sprite.title),
+            (.multiplayer, VariableScope.multiplayer.title)
+        ]
+        for (scope, title) in choices {
+            sheet.addAction(UIAlertAction(title: title, style: .default) { [weak self] _ in
+                guard let self else { return }
+                let variable = UserVariable(name: name)
+                switch scope {
+                case .project: _ = project.addUserVariable(variable)
+                case .sprite: _ = self.sprite.addUserVariable(variable)
+                case .multiplayer: _ = project.addMultiplayerVariable(variable)
+                }
+                onCreated?(variable)
+            })
+        }
+        sheet.addAction(UIAlertAction(title: "Отмена", style: .cancel))
+        if let pop = sheet.popoverPresentationController {
+            pop.sourceView = view
+            pop.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.maxY - 24, width: 1, height: 1)
+        }
+        present(sheet, animated: true)
     }
 
     private func saveProject() {
@@ -454,17 +525,13 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
             guard let self,
                   let name = alert?.textFields?.first?.text?.trimmingCharacters(in: .whitespacesAndNewlines),
                   !name.isEmpty else { return }
-            guard !self.sprite.userVariables.contains(where: { $0.name == name }) else {
-                self.showFormulaError("Переменная с таким именем уже существует.")
-                return
-            }
-            let variable = UserVariable(name: name)
-            self.sprite.addUserVariable(variable)
-            brick.userVariable = variable
-            self.saveProject()
-            self.rebuild()
-            if !(brick is CompositeBrick), let formulaBrick = brick as? FormulaBrick, formulaBrick.hasEditableFormulaField {
-                self.editFormula(formulaBrick)
+            self.presentVariableScopePicker(name: name) { variable in
+                brick.userVariable = variable
+                self.saveProject()
+                self.rebuild()
+                if !(brick is CompositeBrick), let formulaBrick = brick as? FormulaBrick, formulaBrick.hasEditableFormulaField {
+                    self.editFormula(formulaBrick)
+                }
             }
         })
         present(alert, animated: true)
@@ -502,16 +569,12 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
             guard let self,
                   let name = alert?.textFields?.first?.text?.trimmingCharacters(in: .whitespacesAndNewlines),
                   !name.isEmpty else { return }
-            guard !self.sprite.userVariables.contains(where: { $0.name == name }) else {
-                self.showFormulaError("Переменная с таким именем уже существует.")
-                return
+            self.presentVariableScopePicker(name: name) { variable in
+                brick.selectedUserVariable = variable
+                self.saveProject()
+                self.rebuild()
+                self.editFormula(brick)
             }
-            let variable = UserVariable(name: name)
-            self.sprite.addUserVariable(variable)
-            brick.selectedUserVariable = variable
-            self.saveProject()
-            self.rebuild()
-            self.editFormula(brick)
         })
         present(alert, animated: true)
     }
