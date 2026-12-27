@@ -66,6 +66,13 @@ open class AndroidCompatibleBrick: UserVariableBrickWithFormula {
             ?? ""
     }
 
+    /// Human-readable value retained from an Android Spinner selection.
+    /// The fallback is used when an archive stores only an index or no selection.
+    public func archivedDisplayValue(for key: String, fallback: String) -> String {
+        let value = archivedText(key)
+        return value.isEmpty ? fallback : value
+    }
+
     private func archivedInt(_ key: String, _ fallback: Int) -> Int {
         return Int(archivedText(key)) ?? fallback
     }
