@@ -75,7 +75,7 @@ public enum FormulaExpressionParser {
                 if let sensor = Sensors(rawValue: upperName) {
                     return FormulaElement(.sensor, sensor.rawValue, nil)
                 }
-                if let function = Functions(rawValue: upperName) {
+                if let function = Functions(rawValue: upperName) ?? (upperName == "IF" ? Functions.ifThenElse : nil) {
                     var arguments: [FormulaElement] = []
                     if current == .left {
                         advance()
