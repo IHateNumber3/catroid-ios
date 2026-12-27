@@ -1780,6 +1780,10 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
     }
 
     private func color(for brick: Brick) -> UIColor {
+        if brick is UserVariableSelectableBrick {
+            return PocketCodeAndroidAssets.brickTint(for: "Данные")
+                ?? UIColor(red: 0.22, green: 0.56, blue: 0.43, alpha: 1)
+        }
         if brick is ForeverBrick || brick is RepeatBrick || brick is RepeatUntilBrick { return UIColor(red: 0.94, green: 0.52, blue: 0.13, alpha: 1) }
         if brick is IfLogicBeginBrick || brick is IfThenLogicBeginBrick { return UIColor(red: 0.20, green: 0.60, blue: 0.38, alpha: 1) }
         if brick is MoveNStepsBrick || brick is GoNStepsBackBrick || brick is PointInDirectionBrick || brick is IfOnEdgeBounceBrick || brick is TurnLeftBrick || brick is TurnRightBrick || brick is SetXBrick || brick is SetYBrick || brick is ChangeXByNBrick || brick is ChangeYByNBrick { return UIColor(red: 0.17, green: 0.48, blue: 0.82, alpha: 1) }
