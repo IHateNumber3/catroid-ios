@@ -543,6 +543,14 @@ public final class ArcBrick: AndroidCompatibleBrick {
 /// Clone the selected sprite, or the current sprite when no target is selected.
 public final class CloneBrick: AndroidCompatibleBrick {
     public var objectToClone: Sprite?
+    public var selectedItem: Sprite? {
+        get { objectToClone }
+        set { objectToClone = newValue }
+    }
+
+    public func resetSpinner() {
+        objectToClone = nil
+    }
 
     public required init() {
         super.init(androidTypeName: "CloneBrick")
