@@ -263,6 +263,7 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
         case "NOTE_TO_PLAY", "NOTE": return "нота"
         case "BEATS_TO_PLAY_NOTE", "BEATS_TO_PAUSE": return "долей"
         case "OPEN_URL": return "ссылка"
+        case "PLAY_SOUND_AT": return "секунд"
         case "WRITE_FILENAME", "READ_FILENAME": return "имя файла"
         default:
             return rawValue.lowercased().replacingOccurrences(of: "_", with: " ")
@@ -423,13 +424,13 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
             case "PlaySoundAtBrick":
                 selector("Выбрать звук", in: &prefixElements)
                 label("с", in: &prefixElements)
-                label("секунд", in: &suffixElements)
+                // The formula field title supplies the Android trailing "seconds" label.
             case "PlaySoundAndWaitBrick":
                 selector("Выбрать звук", in: &suffixElements)
             case "PlayDrumForBeatsBrick":
                 selector("Выбрать ударный инструмент", in: &prefixElements)
                 label("на", in: &prefixElements)
-                label("долей", in: &suffixElements)
+                // BEATS_TO_PLAY_NOTE already supplies the trailing "beats" label.
             case "SetInstrumentBrick":
                 selector("Выбрать инструмент", in: &suffixElements)
             case "SetListeningLanguageBrick":
@@ -440,7 +441,7 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
                 label("и сохранить введенный ответ в", in: &suffixElements)
                 selector(compatibleBrick.selectedUserVariable?.name ?? "Выбрать переменную", in: &suffixElements)
             case "AskSpeechBrick":
-                label("и сохранить распознанный текст в", in: &suffixElements)
+                label("и сохранить произнесенный ответ в", in: &suffixElements)
                 selector(compatibleBrick.selectedUserVariable?.name ?? "Выбрать переменную", in: &suffixElements)
             case "WebRequestBrick":
                 label("и сохранить ответ в", in: &suffixElements)
@@ -461,7 +462,7 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
 
         let isVariableRange = fields.contains(where: { $0.0 == "от" }) &&
             fields.contains(where: { $0.0 == "до" })
-        for (fieldIndex, field) in fields.enumerated() {
+        for field in fields {
             let (fieldTitle, fieldValue) = field
             if isVariableRange {
                 flow.addSubview(prototypeToken(fieldTitle))
