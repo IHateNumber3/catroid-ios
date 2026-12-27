@@ -22,9 +22,9 @@ open class DeviceUserDataAccessor {
 }
 
 public final class DeviceVariableAccessor: DeviceUserDataAccessor {
-    public init(_ projectDirectory: URL) { super.init(projectDirectory, fileName: "device-variables.json") }
+    public init(_ projectDirectory: URL) { super.init(projectDirectory, fileName: Constants.deviceVariableJsonFileName) }
 }
 
 public final class DeviceListAccessor: DeviceUserDataAccessor {
-    public init(_ projectDirectory: URL) { super.init(projectDirectory, fileName: "device-lists.json") }
+    public init(_ projectDirectory: URL) { super.init(projectDirectory, fileName: Constants.deviceListJsonFileName) }
 }
