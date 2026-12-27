@@ -9,6 +9,33 @@ public struct AndroidBrickFormulaField: Hashable {
 /// Shared model for Android brick types whose action implementation is provided by
 /// ActionFactory. It retains the exact Android type and every formula category.
 open class AndroidCompatibleBrick: UserVariableBrickWithFormula {
+    /// External hardware and laser operations remain visible as Android-compatible UI
+    /// prototypes, but are deliberately non-executable in this teen build.
+    public static func isRestrictedHardwareType(_ type: String) -> Bool {
+        let restricted: Set<String> = [
+            "ArduinoSendPWMValueBrick", "ArduinoSendDigitalValueBrick",
+            "LegoEv3MotorMoveBrick", "LegoEv3MotorStopBrick", "LegoEv3SetLedBrick",
+            "LegoEv3MotorTurnAngleBrick", "LegoEv3PlayToneBrick",
+            "LegoNxtMotorMoveBrick", "LegoNxtMotorStopBrick", "LegoNxtMotorTurnAngleBrick",
+            "LegoNxtPlayToneBrick",
+            "PhiroMotorMoveBackwardBrick", "PhiroMotorMoveForwardBrick", "PhiroMotorStopBrick",
+            "PhiroPlayToneBrick", "PhiroRGBLightBrick", "PhiroIfLogicBeginBrick",
+            "JumpingSumoAnimationsBrick", "JumpingSumoSoundBrick", "JumpingSumoJumpHighBrick",
+            "JumpingSumoJumpLongBrick", "JumpingSumoMoveBackwardBrick", "JumpingSumoMoveForwardBrick",
+            "JumpingSumoNoSoundBrick", "JumpingSumoRotateLeftBrick", "JumpingSumoRotateRightBrick",
+            "JumpingSumoTakingPictureBrick", "JumpingSumoTurnBrick",
+            "DroneEmergencyBrick", "DroneFlipBrick", "DroneMoveBackwardBrick", "DroneMoveDownBrick",
+            "DroneMoveForwardBrick", "DroneMoveLeftBrick", "DroneMoveRightBrick", "DroneMoveUpBrick",
+            "DronePlayLedAnimationBrick", "DroneSwitchCameraBrick", "DroneTakeOffLandBrick",
+            "DroneTurnLeftBrick", "DroneTurnRightBrick",
+            "RaspiPwmBrick", "RaspiSendDigitalValueBrick", "RaspiIfLogicBeginBrick",
+            "WhenRaspiPinChangedBrick",
+            "SaveLaserBrick", "ShareLaserBrick", "StartCutBrick", "StopCutBrick",
+            "StartEngraveBrick", "StopEngraveBrick", "SetNfcTagBrick"
+        ]
+        return restricted.contains(type)
+    }
+
     public private(set) var androidTypeName: String = ""
     public var selectedUserVariable: UserVariable? {
         get { userVariable }
@@ -103,6 +130,7 @@ open class AndroidCompatibleBrick: UserVariableBrickWithFormula {
     }
 
     open override func addRequiredResources(_ resourcesSet: ResourcesSet) {
+        guard !Self.isRestrictedHardwareType(androidTypeName) else { return }
         switch androidTypeName {
         case "CameraBrick", "ChooseCameraBrick":
             resourcesSet.add(.cameraBack)
@@ -133,6 +161,7 @@ open class AndroidCompatibleBrick: UserVariableBrickWithFormula {
     }
 
     public override func addActionToSequence(sprite: Sprite, sequence: ScriptSequenceAction) {
+        guard !Self.isRestrictedHardwareType(androidTypeName) else { return }
         let factory = sprite.actionFactory
         switch androidTypeName {
         case "CameraBrick":
