@@ -957,11 +957,46 @@ public enum CatrobatScriptArchiveCodec {
         }
     }
 
-    /// Rebind list-selecting bricks to the exact project/object list selected in Android.
+    /// Rebind every Android list selector after project- and sprite-level lists exist.
+    /// UserListBrick stores a singular <userList>; UserDataBrick stores selections as
+    /// <userData category="..."><userList reference="..."/></userData>.
     public static func resolveUserListReferences(in project: Project) {
         let root = project.catrobatXMLArchive
         for scene in project.sceneList {
             for sprite in scene.spriteList {
+                func resolveList(_ node: CatrobatXMLNode?) -> UserList? {
+                    guard let node else { return nil }
+                    let target = resolveArchivedReference(node, in: root) ?? node
+                    let name = archivedUserDataText(target, keys: ["name"]) ?? ""
+                    let key = UUID(uuidString: archivedUserDataText(target, keys: ["deviceListKey"]) ?? "")
+                    return sprite.userLists.first {
+                        (key != nil && $0.deviceListKey == key) || (!name.isEmpty && $0.name == name)
+                    } ?? project.userLists.first {
+                        (key != nil && $0.deviceListKey == key) || (!name.isEmpty && $0.name == name)
+                    }
+                }
+
+                func userDataValue(_ category: BrickData) -> CatrobatXMLNode? {
+                    guard let entry = archived.children.first(where: {
+                        $0.name == "userData" && $0.attributes["category"] == category.rawValue
+                    }) else { return nil }
+                    return entry.children.first ?? entry
+                }
+
+                func resolveVariable(_ node: CatrobatXMLNode?) -> UserVariable? {
+                    guard let node else { return nil }
+                    let target = resolveArchivedReference(node, in: root) ?? node
+                    let name = archivedUserDataText(target, keys: ["name"]) ?? ""
+                    let key = UUID(uuidString: archivedUserDataText(target, keys: ["deviceValueKey"]) ?? "")
+                    return sprite.userVariables.first {
+                        (key != nil && $0.deviceValueKey == key) || (!name.isEmpty && $0.name == name)
+                    } ?? project.userVariables.first {
+                        (key != nil && $0.deviceValueKey == key) || (!name.isEmpty && $0.name == name)
+                    } ?? project.multiplayerVariables.first {
+                        (key != nil && $0.deviceValueKey == key) || (!name.isEmpty && $0.name == name)
+                    }
+                }
+
                 func resolve(_ brick: Brick) {
                     guard let base = brick as? BrickBaseType,
                           let archived = base.catrobatXMLArchive else {
@@ -971,16 +1006,8 @@ public enum CatrobatScriptArchiveCodec {
                         }
                         return
                     }
-                    let listNode = archived[child: "userList"]
-                    let target = resolveArchivedReference(listNode, in: root) ?? listNode
-                    let name = archivedUserDataText(target, keys: ["name"]) ?? ""
-                    let keyText = archivedUserDataText(target, keys: ["deviceListKey"]) ?? ""
-                    let key = UUID(uuidString: keyText)
-                    let selected = sprite.userLists.first {
-                        (key != nil && $0.deviceListKey == key) || (!name.isEmpty && $0.name == name)
-                    } ?? project.userLists.first {
-                        (key != nil && $0.deviceListKey == key) || (!name.isEmpty && $0.name == name)
-                    }
+
+                    let selected = resolveList(archived[child: "userList"])
                     if let selectable = brick as? UserListSelectableBrick {
                         selectable.selectedUserList = selected
                     }
@@ -989,17 +1016,24 @@ public enum CatrobatScriptArchiveCodec {
                     }
                     if let parameterized = brick as? ParameterizedBrick,
                        let listNodes = archived[child: "userLists"] {
-                        parameterized.userLists = listNodes.children.compactMap { item in
-                            let itemTarget = resolveArchivedReference(item, in: root) ?? item
-                            let itemName = archivedUserDataText(itemTarget, keys: ["name"]) ?? ""
-                            let itemKey = UUID(uuidString: archivedUserDataText(itemTarget, keys: ["deviceListKey"]) ?? "")
-                            return sprite.userLists.first {
-                                (itemKey != nil && $0.deviceListKey == itemKey) || (!itemName.isEmpty && $0.name == itemName)
-                            } ?? project.userLists.first {
-                                (itemKey != nil && $0.deviceListKey == itemKey) || (!itemName.isEmpty && $0.name == itemName)
+                        parameterized.userLists = listNodes.children.compactMap(resolveList)
+                    }
+
+                    if let compatible = brick as? AndroidCompatibleBrick {
+                        var selectedLists: [BrickData: UserList] = [:]
+                        for field in [BrickData.assertListsActual, .assertListsExpected] {
+                            if let list = resolveList(userDataValue(field)) {
+                                selectedLists[field] = list
                             }
                         }
+                        compatible.selectedUserDataLists = selectedLists
                     }
+
+                    if let itemLoop = brick as? ForItemInUserListBrick {
+                        itemLoop.selectedUserList = resolveList(userDataValue(.forItemInUserlistList))
+                        itemLoop.userVariable = resolveVariable(userDataValue(.forItemInUserlistVariable))
+                    }
+
                     if let composite = brick as? CompositeBrick {
                         composite.nestedBricks.forEach(resolve)
                         composite.secondaryNestedBricks.forEach(resolve)
