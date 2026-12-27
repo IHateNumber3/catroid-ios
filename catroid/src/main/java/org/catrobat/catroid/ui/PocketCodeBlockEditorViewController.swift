@@ -1355,7 +1355,9 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
                     typeName.contains("ComeToFront") {
             category = "Образы"
         } else {
-            return nil
+            // Unknown/extension bricks still use a real Pocket Code category
+            // color instead of falling back to the old uniform gray card.
+            category = "Данные"
         }
 
         return category
