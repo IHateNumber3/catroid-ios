@@ -520,7 +520,7 @@ enum AndroidCompatibleBrickMetadata {
         case "ArcBrick": return [.arcRadius, .degrees]
         case "GoThroughBrick": return [.goThroughX1, .goThroughY1, .goThroughX2, .goThroughY2]
         case "ShowTextBrick": return [.xPosition, .yPosition]
-        case "ShowTextColorSizeAlignmentBrick": return [.xPosition, .yPosition, .showtext, .size, .color]
+        case "ShowTextColorSizeAlignmentBrick": return [.xPosition, .yPosition, .size, .color]
         case "PlaySoundAndWaitBrick": return [.playSoundAt]
         case "PlayDrumForBeatsBrick": return [.playDrum, .beatsToPlayNote]
         case "ArduinoSendPWMValueBrick": return [.arduinoAnalogPinNumber, .arduinoAnalogPinValue]
