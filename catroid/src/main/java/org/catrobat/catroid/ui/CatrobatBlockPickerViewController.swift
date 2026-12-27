@@ -560,6 +560,8 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
 
         if let soundBrick = brick as? PlaySoundBrick {
             selector(soundBrick.sound?.name ?? "Выбрать звук", in: &suffixElements)
+        } else if let receiver = brick as? BroadcastReceiverBrick {
+            selector(receiver.broadcastMessage ?? "Выбрать сообщение", in: &suffixElements)
         } else if let broadcastBrick = brick as? BroadcastBrick {
             selector(broadcastBrick.broadcastMessage.isEmpty ? "Выбрать сообщение" : broadcastBrick.broadcastMessage, in: &suffixElements)
         } else if let forEachBrick = brick as? ForItemInUserListBrick {
@@ -803,7 +805,11 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
         // installed while its bounds are still zero, so a frame/autoresizing
         // setup can leave the sprite invisible on the first layout pass.
         let androidBrickImage: UIImage?
-        if prototype is CompositeBrick {
+        if prototype is ScriptBrickBaseType {
+            // Event triggers use Pocket Code's separate brown "when" header,
+            // not the ordinary orange Events-category action-brick skin.
+            androidBrickImage = PocketCodeAndroidAssets.eventHeaderBackground(height: min(height, 2))
+        } else if prototype is CompositeBrick {
             androidBrickImage = PocketCodeAndroidAssets.controlBrickBackground(height: min(height, 2))
                 ?? PocketCodeAndroidAssets.androidBrickDrawable(for: item.category, height: min(height, 2), control: true)
         } else {
