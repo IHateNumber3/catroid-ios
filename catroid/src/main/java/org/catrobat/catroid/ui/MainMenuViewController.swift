@@ -350,9 +350,10 @@ public final class MainMenuViewController: UIViewController {
         request.timeoutInterval = 20
         request.setValue(Locale.current.languageCode ?? "en", forHTTPHeaderField: "Accept-Language")
         URLSession.shared.dataTask(with: request) { data, response, error in
+            let decoder = JSONDecoder()
+            decoder.keyDecodingStrategy = .convertFromSnakeCase
             guard error == nil, let response = response as? HTTPURLResponse,
                   (200...299).contains(response.statusCode), let data,
-                  let decoder = JSONDecoder().withSnakeCaseConversion,
                   let value = try? decoder.decode(T.self, from: data) else {
                 DispatchQueue.main.async { completion(nil) }
                 return
@@ -563,9 +564,3 @@ private struct CommunityProject: Decodable {
     let projectUrl: String
 }
 
-private extension JSONDecoder {
-    var withSnakeCaseConversion: JSONDecoder {
-        keyDecodingStrategy = .convertFromSnakeCase
-        return self
-    }
-}
