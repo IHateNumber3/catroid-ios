@@ -976,13 +976,6 @@ public enum CatrobatScriptArchiveCodec {
                     }
                 }
 
-                func userDataValue(_ category: BrickData) -> CatrobatXMLNode? {
-                    guard let entry = archived.children.first(where: {
-                        $0.name == "userData" && $0.attributes["category"] == category.rawValue
-                    }) else { return nil }
-                    return entry.children.first ?? entry
-                }
-
                 func resolveVariable(_ node: CatrobatXMLNode?) -> UserVariable? {
                     guard let node else { return nil }
                     let target = resolveArchivedReference(node, in: root) ?? node
@@ -1005,6 +998,13 @@ public enum CatrobatScriptArchiveCodec {
                             composite.secondaryNestedBricks.forEach(resolve)
                         }
                         return
+                    }
+
+                    func userDataValue(_ category: BrickData) -> CatrobatXMLNode? {
+                        guard let entry = archived.children.first(where: {
+                            $0.name == "userData" && $0.attributes["category"] == category.rawValue
+                        }) else { return nil }
+                        return entry.children.first ?? entry
                     }
 
                     let selected = resolveList(archived[child: "userList"])
