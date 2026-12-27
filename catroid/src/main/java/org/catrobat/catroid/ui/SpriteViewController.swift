@@ -768,7 +768,7 @@ extension ScriptEditorViewController: UITableViewDataSource, UITableViewDelegate
         cell.backgroundColor = .clear
         if indexPath.row == 0 {
             var c = cell.defaultContentConfiguration()
-            c.text = "⏱  \(script is StartScript ? "Когда программа запускается" : "Событие")"
+            c.text = script is StartScript ? "Когда программа запускается" : "Событие"
             c.textProperties.color = .white
             c.textProperties.font = .systemFont(ofSize: 16, weight: .semibold)
             cell.contentConfiguration = c
