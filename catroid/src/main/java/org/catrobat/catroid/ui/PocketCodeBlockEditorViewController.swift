@@ -1383,6 +1383,12 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
             ?? String(describing: Swift.type(of: brick))
         let typeName = rawType.hasSuffix("Brick") ? String(rawType.dropLast(5)) : rawType
         let aliases: [String: String] = [
+            "ArduinoSendDigitalValue": "arduino_send_digital",
+            "JumpingSumoNoSound": "jumping_sumo_nosound",
+            "RaspiSendDigitalValue": "raspi_send_digital",
+            "RunningStitch": "running_stitch_with_length",
+            "WhenRaspiPinChanged": "raspi_pin_changed",
+            "ZigZagStitch": "zigzag_stitch",
             "AddItemToUserList": "add_item_to_userlist",
             "AssertUserLists": "assert_userlists",
             "ClearUserList": "clear_userlist",
