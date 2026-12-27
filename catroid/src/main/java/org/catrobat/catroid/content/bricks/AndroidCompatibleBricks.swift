@@ -680,7 +680,7 @@ public final class ForItemInUserListBrick: RepeatBrick, UserVariableSelectableBr
         let loopSequence = ActionFactory.createScriptSequenceAction(sequence.script) as! ScriptSequenceAction
         let isLoopDelay = LoopUtil.checkLoopBrickForLoopDelay(self, sequence.script)
         for brick in nestedBricks where !brick.isCommentedOut {
-            brick.addActionToSequence(sprite: sprite, sequence: loopSequence)
+            brick.addActionToSequenceIfAllowed(sprite: sprite, sequence: loopSequence)
         }
         let variable = userVariable ?? sprite.userVariables.first ?? UserVariable(name: "Элемент")
         if !sprite.userVariables.contains(where: { $0 === variable }) { sprite.addUserVariable(variable) }
@@ -708,7 +708,7 @@ public final class ForVariableFromToBrick: RepeatBrick, UserVariableSelectableBr
         let loopSequence = ActionFactory.createScriptSequenceAction(sequence.script) as! ScriptSequenceAction
         let isLoopDelay = LoopUtil.checkLoopBrickForLoopDelay(self, sequence.script)
         for brick in nestedBricks where !brick.isCommentedOut {
-            brick.addActionToSequence(sprite: sprite, sequence: loopSequence)
+            brick.addActionToSequenceIfAllowed(sprite: sprite, sequence: loopSequence)
         }
         let variable = userVariable ?? sprite.userVariables.first ?? UserVariable(name: "Счётчик")
         if !sprite.userVariables.contains(where: { $0 === variable }) { sprite.addUserVariable(variable) }
@@ -864,9 +864,9 @@ public final class ParameterizedBrick: BrickBaseType, ListSelectorBrick, Composi
         let repeated = ActionFactory.createScriptSequenceAction(sequence.script) as! ScriptSequenceAction
         let isLoopDelay = LoopUtil.checkLoopBrickForLoopDelay(self, sequence.script)
         for child in nestedBricks where !child.isCommentedOut {
-            child.addActionToSequence(sprite: sprite, sequence: repeated)
+            child.addActionToSequenceIfAllowed(sprite: sprite, sequence: repeated)
         }
-        endBrick.addActionToSequence(sprite: sprite, sequence: repeated)
+        endBrick.addActionToSequenceIfAllowed(sprite: sprite, sequence: repeated)
         parameterizedData.reset()
         sequence.addAction(sprite.actionFactory.createRepeatParameterizedAction(
             sprite, parameterizedData, linkedPairs(sprite: sprite),
