@@ -1420,7 +1420,7 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
             "BroadcastReceiver": "broadcast_receive",
             "SetColor": "set_color_to",
             "SetVolume": "set_volume_to",
-            "SetBackgroundAndWait": "set_background_and_wait",
+            "SetBackgroundAndWait": "set_background",
             "SetBackgroundByIndex": "set_background_by_index",
             "SetBackgroundByIndexAndWait": "set_background_by_index_and_wait",
             "SetLookByIndex": "set_look_by_index",
