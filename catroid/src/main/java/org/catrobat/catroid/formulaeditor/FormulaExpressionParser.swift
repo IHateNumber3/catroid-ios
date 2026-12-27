@@ -6,7 +6,7 @@ public enum FormulaExpressionParser {
     public enum ParseError: Error { case invalidExpression }
 
     private enum Token: Equatable {
-        case number(String), identifier(String), op(String), left, right, comma, end
+        case number(String), string(String), identifier(String), op(String), left, right, comma, end
     }
 
     private struct Parser {
@@ -55,6 +55,9 @@ public enum FormulaExpressionParser {
             case let .number(value):
                 advance()
                 return FormulaElement(.number, value, nil)
+            case let .string(value):
+                advance()
+                return FormulaElement(.string, value, nil)
             case .op("NOT"), .op("LOGICAL_NOT"), .op("-"):
                 let op: String
                 if case let .op(value) = current { op = value } else { op = "-" }
@@ -64,10 +67,15 @@ public enum FormulaExpressionParser {
                 return FormulaElement(.operator, raw, nil, FormulaElement(.number, "0", nil), child)
             case let .identifier(name):
                 advance()
-                if let sensor = Sensors(rawValue: name) {
+                let upperName = name.uppercased()
+                if upperName == "TRUE" { return FormulaElement(.number, "1", nil) }
+                if upperName == "FALSE" { return FormulaElement(.number, "0", nil) }
+                if upperName == "PI" { return FormulaElement(.number, String(Double.pi), nil) }
+                if upperName == "E" { return FormulaElement(.number, String(M_E), nil) }
+                if let sensor = Sensors(rawValue: upperName) {
                     return FormulaElement(.sensor, sensor.rawValue, nil)
                 }
-                if let function = Functions(rawValue: name) {
+                if let function = Functions(rawValue: upperName) {
                     var arguments: [FormulaElement] = []
                     if current == .left {
                         advance()
@@ -100,7 +108,7 @@ public enum FormulaExpressionParser {
     }
 
     public static func parse(_ source: String) throws -> Formula {
-        let pattern = #"[0-9]+(?:[.,][0-9]+)?|[A-Za-zА-Яа-яЁё_][A-Za-zА-Яа-яЁё0-9_]*|<=|>=|!=|==|[+*/%^(),<>=-]"#
+        let pattern = #""(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[0-9]+(?:[.,][0-9]+)?|[A-Za-zА-Яа-яЁё_][A-Za-zА-Яа-яЁё0-9_]*|<=|>=|!=|==|[×÷−≤≥≠+*/%^(),<>=-]"#
         let regex = try NSRegularExpression(pattern: pattern)
         let ns = source as NSString
         let matches = regex.matches(in: source, range: NSRange(location: 0, length: ns.length))
@@ -110,13 +118,23 @@ public enum FormulaExpressionParser {
             let gap = ns.substring(with: NSRange(location: end, length: match.range.location - end))
             guard gap.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw ParseError.invalidExpression }
             let value = ns.substring(with: match.range)
-            if Double(value.replacingOccurrences(of: ",", with: ".")) != nil {
+            if value.hasPrefix("\"") || value.hasPrefix("'") {
+                let unquoted = String(value.dropFirst().dropLast())
+                let decoded = unquoted
+                    .replacingOccurrences(of: "\\n", with: "\n")
+                    .replacingOccurrences(of: "\\t", with: "\t")
+                    .replacingOccurrences(of: "\\\"", with: "\"")
+                    .replacingOccurrences(of: "\\'", with: "'")
+                    .replacingOccurrences(of: "\\\\", with: "\\")
+                tokens.append(.string(decoded))
+            } else if Double(value.replacingOccurrences(of: ",", with: ".")) != nil {
                 tokens.append(.number(value.replacingOccurrences(of: ",", with: ".")))
             } else if value == "(" { tokens.append(.left) }
             else if value == ")" { tokens.append(.right) }
             else if value == "," { tokens.append(.comma) }
-            else if ["+", "-", "*", "/", "%", "^", "<", ">", "<=", ">=", "=", "==", "!=", "AND", "OR", "NOT"].contains(value.uppercased()) {
-                tokens.append(.op(value.uppercased()))
+            else if ["+", "-", "*", "/", "%", "^", "<", ">", "<=", ">=", "=", "==", "!=", "AND", "OR", "NOT", "×", "÷", "−", "≤", "≥", "≠"].contains(value.uppercased()) {
+                let normalized: [String: String] = ["×": "*", "÷": "/", "−": "-", "≤": "<=", "≥": ">=", "≠": "!="]
+                tokens.append(.op(normalized[value.uppercased()] ?? value.uppercased()))
             } else { tokens.append(.identifier(value)) }
             end = match.range.location + match.range.length
         }
