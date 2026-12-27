@@ -81,7 +81,7 @@ open class Script {
     open func run(sprite: Sprite, sequence: ScriptSequenceAction) {
         if commentedOut { return }
         for brick in brickList where !brick.isCommentedOut {
-            brick.addActionToSequence(sprite: sprite, sequence: sequence)
+            brick.addActionToSequenceIfAllowed(sprite: sprite, sequence: sequence)
         }
     }
 
