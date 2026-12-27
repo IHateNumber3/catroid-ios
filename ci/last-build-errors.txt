@@ -1,9 +1,8 @@
-BUILD ERRORS: 3 unique
+BUILD ERRORS: 2 unique
 
 == Missing symbols (count) ==
-   1  BrickLayout
+   1  AndroidCompatibleBrickMetadata
 
 == First errors ==
-catroid/src/main/java/org/catrobat/catroid/content/bricks/AndroidCompatibleBricks.swift:544:20: error: invalid redeclaration of 'CloneBrick'
-catroid/src/main/java/org/catrobat/catroid/ui/CatrobatBlockPickerViewController.swift:477:55: error: cannot find type 'BrickLayout' in scope
-catroid/src/main/java/org/catrobat/catroid/ui/PocketCodeBlockEditorViewController.swift:687:52: error: 'CloneBrick' is ambiguous for type lookup in this context
+catroid/src/main/java/org/catrobat/catroid/common/PocketCodeAndroidAssets.swift:513:70: error: ambiguous use of 'init'
+catroid/src/main/java/org/catrobat/catroid/ui/PocketCodeBlockEditorViewController.swift:991:26: error: cannot find 'AndroidCompatibleBrickMetadata' in scope
