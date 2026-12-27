@@ -24,6 +24,38 @@ private final class AndroidFormulaFieldPreview: UITextField {
     }
 }
 
+private final class AndroidMultilineFormulaFieldPreview: UITextView {
+    private let underline = CALayer()
+
+    override init(frame: CGRect, textContainer: NSTextContainer?) {
+        super.init(frame: frame, textContainer: textContainer)
+        configure()
+    }
+
+    required init?(coder: NSCoder) {
+        super.init(coder: coder)
+        configure()
+    }
+
+    private func configure() {
+        backgroundColor = .clear
+        textColor = .white
+        font = .systemFont(ofSize: 16, weight: .regular)
+        textContainerInset = .zero
+        textContainer.lineFragmentPadding = 0
+        isScrollEnabled = false
+        isEditable = false
+        isSelectable = false
+        layer.addSublayer(underline)
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        underline.backgroundColor = UIColor.white.cgColor
+        underline.frame = CGRect(x: 0, y: bounds.height - 1, width: bounds.width, height: 1)
+    }
+}
+
 /// Android Pocket Code category list and brick picker.
 public final class CatrobatBlockPickerViewController: UIViewController, UITableViewDataSource, UITableViewDelegate, UISearchBarDelegate {
     private let onSelect: (Brick) -> Void
@@ -336,7 +368,16 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
         return previews.isEmpty ? nil : previews.joined(separator: "  ·  ")
     }
 
-    private func prototypeToken(_ text: String, editable: Bool = false, forceNewLine: Bool = false) -> UIView {
+    private func prototypeToken(_ text: String, editable: Bool = false, forceNewLine: Bool = false, multiline: Bool = false) -> UIView {
+        if editable && multiline {
+            let field = AndroidMultilineFormulaFieldPreview()
+            field.text = text
+            field.accessibilityIdentifier = "android-edit-text-force-new-line"
+            field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+            field.heightAnchor.constraint(greaterThanOrEqualToConstant: 54).isActive = true
+            field.widthAnchor.constraint(greaterThanOrEqualToConstant: 48).isActive = true
+            return field
+        }
         if editable {
             let field = AndroidFormulaFieldPreview()
             field.text = text
@@ -591,7 +632,7 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
                 let forceLine = androidType == "SetNfcTagBrick" ||
                     androidType == "SavePlotBrick" ||
                     androidType == "SharePlotBrick"
-                flow.addSubview(prototypeToken(fieldValue, editable: true, forceNewLine: forceLine))
+                flow.addSubview(prototypeToken(fieldValue, editable: true, forceNewLine: forceLine, multiline: androidType == "SetNfcTagBrick"))
             } else if androidType == "SetCameraFocusPointBrick" {
                 flow.addSubview(prototypeToken(fieldValue, editable: true, forceNewLine: true))
                 flow.addSubview(prototypeToken("%"))
