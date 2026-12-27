@@ -128,7 +128,7 @@ public enum FormulaExpressionParser {
             let left = element.leftChild
             let right = element.rightChild
             if op == .logicalNot { return "NOT \(string(from: right))" }
-            if op == .minus, left?.elementType == .number, left?.rawValue == "0" {
+            if op == .minus, left == nil || (left?.elementType == .number && left?.rawValue == "0") {
                 return "-\(string(from: right))"
             }
             let symbol: String
