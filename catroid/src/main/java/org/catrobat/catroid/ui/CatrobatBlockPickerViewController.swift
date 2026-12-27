@@ -276,6 +276,7 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
     private func formulaFieldRawValue(_ field: AnyHashable) -> String {
         if let field = field as? BrickField { return field.rawValue }
         if let field = field.base as? AndroidBrickFormulaField { return field.rawValue }
+        if let field = field.base as? InputFormulaField { return field.input }
         return String(describing: field)
     }
 
@@ -530,9 +531,23 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
             elements.append(token)
         }
         func selector(_ title: String, in elements: inout [UIView]) {
-            let token = prototypeToken(title)
-            token.accessibilityIdentifier = "android-spinner"
-            elements.append(token)
+            let button = UIButton(type: .system)
+            button.setTitle(title + "  ▾", for: .normal)
+            button.setTitleColor(.white, for: .normal)
+            button.titleLabel?.font = .systemFont(ofSize: 14, weight: .semibold)
+            button.titleLabel?.lineBreakMode = .byTruncatingTail
+            button.contentHorizontalAlignment = .center
+            button.contentEdgeInsets = UIEdgeInsets(top: 4, left: 9, bottom: 4, right: 9)
+            button.backgroundColor = UIColor.white.withAlphaComponent(0.14)
+            button.layer.cornerRadius = 6
+            button.layer.borderWidth = 1
+            button.layer.borderColor = UIColor.white.withAlphaComponent(0.32).cgColor
+            button.accessibilityIdentifier = "android-spinner"
+            button.accessibilityLabel = title
+            button.isUserInteractionEnabled = false // picker prototype; selection is edited after insertion
+            button.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+            button.heightAnchor.constraint(greaterThanOrEqualToConstant: 27).isActive = true
+            elements.append(button)
         }
 
         if let soundBrick = brick as? PlaySoundBrick {
