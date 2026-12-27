@@ -107,6 +107,64 @@ public enum FormulaExpressionParser {
         }
     }
 
+    /// Converts a FormulaElement tree back to editable expression text.
+    /// Reading only root.getValue() loses operands: a negative literal is stored
+    /// as a MINUS operator node whose children contain 0 and the magnitude.
+    public static func string(from element: FormulaElement?) -> String {
+        guard let element else { return "0" }
+        let value = element.rawValue ?? element.getValue()
+        switch element.elementType {
+        case .number:
+            return value
+        case .string:
+            let escaped = value
+                .replacingOccurrences(of: "\\", with: "\\\\")
+                .replacingOccurrences(of: "\"", with: "\\\"")
+                .replacingOccurrences(of: "\n", with: "\\n")
+                .replacingOccurrences(of: "\t", with: "\\t")
+            return "\"\(escaped)\""
+        case .operator:
+            guard let op = Operators(rawValue: value) else { return value }
+            let left = element.leftChild
+            let right = element.rightChild
+            if op == .logicalNot { return "NOT \(string(from: right))" }
+            if op == .minus, left?.elementType == .number, left?.rawValue == "0" {
+                return "-\(string(from: right))"
+            }
+            let symbol: String
+            switch op {
+            case .plus: symbol = "+"
+            case .minus: symbol = "-"
+            case .mult: symbol = "*"
+            case .divide: symbol = "/"
+            case .mod: symbol = "%"
+            case .pow: symbol = "^"
+            case .logicalAnd: symbol = "AND"
+            case .logicalOr: symbol = "OR"
+            case .equal: symbol = "=="
+            case .notEqual: symbol = "!="
+            case .smallerThan: symbol = "<"
+            case .greaterThan: symbol = ">"
+            case .smallerOrEqual: symbol = "<="
+            case .greaterOrEqual: symbol = ">="
+            case .logicalNot: symbol = "NOT"
+            }
+            return "\(string(from: left)) \(symbol) \(string(from: right))"
+        case .function:
+            if value == Functions.trueFunction.rawValue { return "TRUE" }
+            if value == Functions.falseFunction.rawValue { return "FALSE" }
+            if value == Functions.pi.rawValue { return "PI" }
+            let arguments = ([element.leftChild, element.rightChild] + element.additionalChildren)
+                .compactMap { $0 }.map { string(from: $0) }
+            return arguments.isEmpty ? value : "\(value)(\(arguments.joined(separator: ", ")))"
+        case .sensor, .userVariable, .userList, .userDefinedBrickInput, .collisionFormula:
+            return value
+        case .bracket:
+            let nested = element.additionalChildren.last ?? element.rightChild
+            return "(\(string(from: nested)))"
+        }
+    }
+
     public static func parse(_ source: String) throws -> Formula {
         let pattern = #""(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[0-9]+(?:[.,][0-9]+)?|[A-Za-zА-Яа-яЁё_][A-Za-zА-Яа-яЁё0-9_]*|<=|>=|!=|==|[×÷−≤≥≠+*/%^(),<>=-]"#
         let regex = try NSRegularExpression(pattern: pattern)
