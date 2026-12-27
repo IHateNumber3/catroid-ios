@@ -688,7 +688,8 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         rows.append(AndroidBrickSettingRow(
             title: "Сцена",
             value: {
-                let name = brick.catrobatXMLArchive?[child: "sceneName"]?.text ?? ""
+                let key = brick.androidTypeName == "SceneStartBrick" ? "sceneToStart" : "sceneForTransition"
+                let name = brick.catrobatXMLArchive?[child: key]?.text ?? ""
                 return name.isEmpty ? "Выбрать сцену" : name
             },
             action: { [weak self] presenter in
@@ -704,6 +705,7 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
             scene.spriteList.contains { $0 === sprite }
         }
         let isTransition = brick.androidTypeName == "SceneTransitionBrick"
+        let archiveKey = isTransition ? "sceneForTransition" : "sceneToStart"
         let availableScenes = project.sceneList.filter { scene in
             !isTransition || scene !== currentScene
         }
@@ -713,7 +715,7 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
             sheet.addAction(UIAlertAction(title: scene.name, style: .default) { [weak self] _ in
                 guard let self else { return }
                 if brick.catrobatXMLArchive == nil { brick.catrobatXMLArchive = CatrobatXMLNode(name: "brick") }
-                brick.catrobatXMLArchive?.setText(scene.name, forChild: "sceneName")
+                brick.catrobatXMLArchive?.setText(scene.name, forChild: archiveKey)
                 self.saveProject()
                 self.rebuild()
             })
@@ -733,7 +735,7 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
                 scene.addSprite(Sprite(name: NSLocalizedString("background", value: "Background", comment: "")))
                 project.addScene(scene)
                 if brick.catrobatXMLArchive == nil { brick.catrobatXMLArchive = CatrobatXMLNode(name: "brick") }
-                brick.catrobatXMLArchive?.setText(scene.name, forChild: "sceneName")
+                brick.catrobatXMLArchive?.setText(scene.name, forChild: archiveKey)
                 self.saveProject()
                 self.rebuild()
             })
