@@ -384,6 +384,11 @@ public enum PocketCodeAndroidAssets {
     }
 
     /// Category-to-color mapping from Catrobat/Catroid res/values/styles.xml.
+    public static func brickTint(for category: String) -> UIColor? {
+        guard let color = androidBrickColor(for: category) else { return nil }
+        return categoryColor(color)
+    }
+
     private static func androidBrickColor(for category: String) -> String? {
         switch category {
         case "Движение", "Физика": return "blue"
