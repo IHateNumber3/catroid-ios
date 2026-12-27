@@ -1,5 +1,7 @@
-BUILD ERRORS: 0 unique
+BUILD ERRORS: 2 unique
 
 == Missing symbols (count) ==
 
 == First errors ==
+catroid/src/main/java/org/catrobat/catroid/ui/FormulaExpressionEditorViewController.swift:132:10: error: method 'colorPickerViewControllerDidSelectColor' must be declared public because it matches a requirement in public protocol 'UIColorPickerViewControllerDelegate'
+catroid/src/main/java/org/catrobat/catroid/ui/FormulaExpressionEditorViewController.swift:136:10: error: method 'colorPickerViewControllerDidFinish' must be declared public because it matches a requirement in public protocol 'UIColorPickerViewControllerDelegate'
