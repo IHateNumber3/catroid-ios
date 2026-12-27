@@ -138,6 +138,10 @@ public final class SpriteViewController: UIViewController, UIDocumentPickerDeleg
             ("Когда получено сообщение", { BroadcastScript(receivedMessage: "сообщение1") })
         ]
         for (title, factory) in events {
+            let candidate = factory()
+            let alreadyExists = !(candidate is BroadcastScript) &&
+                sprite.scriptList.contains(where: { type(of: $0) == type(of: candidate) })
+            guard !alreadyExists else { continue }
             sheet.addAction(UIAlertAction(title: title, style: .default) { [weak self] _ in
                 guard let self else { return }
                 let script = factory()
@@ -257,7 +261,7 @@ extension SpriteViewController: UITableViewDataSource, UITableViewDelegate {
             let script = sprite.scriptList[indexPath.section]
             if indexPath.row == 0 {
                 c.text = "⏱  " + eventName(script)
-                c.secondaryText = script.brickList.isEmpty ? "Пустой стек · добавь блоки кнопкой ＋" : "(script.brickList.count) блок(ов)"
+                c.secondaryText = script.brickList.isEmpty ? "Пустой стек · добавь блоки кнопкой ＋" : "\\(script.brickList.count) блок(ов)"
                 c.image = PocketCodeAndroidAssets.spriteTabIcon(named: "scripts", tint: CatroidMaterial3.primary)
                 c.textProperties.font = .systemFont(ofSize: 16, weight: .bold)
                 c.textProperties.color = .white
