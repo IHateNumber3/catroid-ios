@@ -550,6 +550,7 @@ public final class CloneBrick: AndroidCompatibleBrick {
 
     public func resetSpinner() {
         objectToClone = nil
+        catrobatXMLArchive?.removeChildren(named: "objectToClone")
         catrobatXMLArchive?.setText("", forChild: "iosCloneTargetName")
     }
 
