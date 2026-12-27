@@ -284,7 +284,7 @@ extension SpriteViewController: UITableViewDataSource, UITableViewDelegate {
         background.translatesAutoresizingMaskIntoConstraints = false
         header.addSubview(background)
         let title = UILabel()
-        title.text = "⏱  " + eventName(sprite.scriptList[section])
+        title.text = eventName(sprite.scriptList[section])
         title.textColor = .white
         title.font = .systemFont(ofSize: 16, weight: .bold)
         title.translatesAutoresizingMaskIntoConstraints = false
@@ -338,6 +338,12 @@ extension SpriteViewController: UITableViewDataSource, UITableViewDelegate {
         let targetScript = sprite.scriptList[index]
         let picker = CatrobatBlockPickerViewController { [weak self, weak targetScript] brick in
             guard let self, let targetScript else { return }
+            if brick is ScriptBrick, let eventScript = brick.script {
+                eventScript.setParents()
+                self.sprite.addScript(eventScript)
+                self.save()
+                return
+            }
             var bricks = targetScript.brickList
             bricks.append(brick)
             targetScript.replaceBrickList(bricks)
@@ -863,10 +869,20 @@ extension ScriptEditorViewController: UITableViewDataSource, UITableViewDelegate
 enum CatrobatBlockPalette {
     private static let legacyGroups: [(String, [(String, () -> Brick)])] = [
         ("События", [
-            // Script triggers are created as Script subclasses from the script
-            // header menu, never inserted into another script's brickList.
+            // These are the original Pocket Code event-header bricks. The picker
+            // routes ScriptBrick selections to Sprite.scriptList, never to brickList.
+            ("Когда программа запускается", { WhenStartedBrick() }),
+            ("Когда объект нажат", { WhenBrick() }),
+            ("Когда экран нажат", { WhenTouchDownBrick() }),
+            ("Когда получено сообщение", { BroadcastReceiverBrick() }),
             ("Отправить сообщение", { BroadcastBrick("сообщение1") }),
-            ("Отправить сообщение и ждать", { BroadcastWaitBrick("сообщение1") })
+            ("Отправить сообщение и ждать", { BroadcastWaitBrick("сообщение1") }),
+            ("Когда условие истинно", { WhenConditionBrick() }),
+            ("Когда объект отскакивает", { WhenBounceOffBrick() }),
+            ("Когда меняется фон", { WhenBackgroundChangesBrick() }),
+            ("Когда объект создан как клон", { WhenClonedBrick() }),
+            ("Когда нажата кнопка геймпада", { WhenGamepadButtonBrick() }),
+            ("Когда обнаружена NFC-метка", { WhenNfcBrick() })
         ]),
         ("Движение", [
             ("Плавно скользить к X: 0, Y: 0 за 1 секунду", { GlideToBrick(Formula(0), Formula(0), Formula(1)) }),
