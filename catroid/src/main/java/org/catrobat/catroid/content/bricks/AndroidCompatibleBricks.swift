@@ -525,7 +525,12 @@ public final class CloneBrick: AndroidCompatibleBrick {
     }
 
     public override func addActionToSequence(sprite: Sprite, sequence: ScriptSequenceAction) {
-        sequence.addAction(sprite.actionFactory.createCloneAction(objectToClone ?? sprite))
+        let storedName = catrobatXMLArchive?[child: "objectToClone"]?.text ?? ""
+        let scene = ProjectManager.shared.currentProject?.sceneList.first {
+            $0.spriteList.contains { $0 === sprite }
+        }
+        let archivedTarget = scene?.spriteList.first { $0.name == storedName }
+        sequence.addAction(sprite.actionFactory.createCloneAction(objectToClone ?? archivedTarget ?? sprite))
     }
 }
 
