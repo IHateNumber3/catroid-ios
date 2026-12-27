@@ -75,7 +75,7 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         stack.translatesAutoresizingMaskIntoConstraints = false
         scrollView.addSubview(stack)
 
-        addButton.setTitle("＋  Добавить блок", for: .normal)
+        addButton.setTitle("Добавить блок", for: .normal)
         addButton.titleLabel?.font = .systemFont(ofSize: 17, weight: .bold)
         CatroidMaterial3.stylePrimaryButton(addButton)
         addButton.contentEdgeInsets = UIEdgeInsets(top: 15, left: 20, bottom: 15, right: 20)
@@ -217,14 +217,19 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
     private func rebuild() {
         stack.arrangedSubviews.forEach { stack.removeArrangedSubview($0); $0.removeFromSuperview() }
         if isRoot {
-            let event = UILabel()
-            event.text = "  ⏱  " + (script is StartScript ? "Когда программа запускается" : "Событие")
-            event.textColor = .white
-            event.font = .systemFont(ofSize: 16, weight: .bold)
-            event.backgroundColor = CatroidMaterial3.secondary
-            event.layer.cornerRadius = 13
-            event.clipsToBounds = true
-            event.heightAnchor.constraint(greaterThanOrEqualToConstant: 54).isActive = true
+            // Render the script trigger as a real Android-skinned event brick,
+            // not as a rounded decorative label.
+            let eventBrick = script.scriptBrick
+            let event = PocketCodeBrickCard(
+                title: "Как только",
+                detail: eventDescription(for: eventBrick),
+                color: PocketCodeAndroidAssets.brickTint(for: "События") ?? CatroidMaterial3.secondary,
+                isControl: false,
+                androidBackground: androidBackground(for: eventBrick),
+                minimumHeight: androidHeight(for: eventBrick)
+            )
+            event.isAccessibilityElement = true
+            event.accessibilityLabel = "Как только, событие: \(eventDescription(for: eventBrick))"
             stack.addArrangedSubview(event)
         }
         let bricks = getBricks()
@@ -241,6 +246,36 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         for (index, brick) in bricks.enumerated() {
             stack.addArrangedSubview(makeBrickRow(brick, index: index))
         }
+        if isRoot {
+            // Every event stack has an explicit visual terminator, matching
+            // the Android script-stack presentation.
+            let end = PocketCodeBrickCard(
+                title: "Конец",
+                detail: "",
+                color: PocketCodeAndroidAssets.brickTint(for: "События") ?? CatroidMaterial3.secondary,
+                isControl: false,
+                androidBackground: PocketCodeAndroidAssets.brickBackground(for: "События"),
+                minimumHeight: 38
+            )
+            end.isUserInteractionEnabled = false
+            end.accessibilityLabel = "Конец события"
+            stack.addArrangedSubview(end)
+        }
+    }
+
+    private func eventDescription(for brick: Brick) -> String {
+        if brick is WhenStartedBrick { return "программа запускается" }
+        if brick is WhenBackgroundChangesBrick { return "изменяется фон сцены" }
+        if brick is WhenClonedBrick { return "создаётся клон" }
+        if brick is WhenTouchDownBrick { return "касание объекта" }
+        if brick is WhenBounceOffBrick { return "объект сталкивается" }
+        if brick is BroadcastReceiverBrick { return "получено сообщение" }
+        if brick is WhenConditionBrick { return "выполняется условие" }
+        if brick is WhenGamepadButtonBrick { return "нажата кнопка геймпада" }
+        if brick is WhenNfcBrick { return "событие NFC" }
+        if brick is WhenRaspiPinChangedBrick { return "изменяется контакт Raspberry Pi" }
+        if brick is WhenBrick { return "срабатывает событие" }
+        return title(for: brick)
     }
 
     private func makeBrickRow(_ brick: Brick, index: Int) -> UIView {
