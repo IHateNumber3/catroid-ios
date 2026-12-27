@@ -156,20 +156,45 @@ public enum PocketCodeAndroidAssets {
 
     public static func brickBackground(for category: String, height: Int = 1) -> UIImage? {
         guard (1...3).contains(height) else { return nil }
-        if category == "Управление" {
-            return controlBrickBackground(height: min(height, 2))
-        }
+        if let xml = androidBrickDrawable(for: category, height: height) { return xml }
+        if category == "Управление" { return controlBrickBackground(height: min(height, 2)) }
         guard let color = androidBrickColor(for: category) else { return nil }
         let candidates = height == 3 ? [3, 2, 1] : (height == 2 ? [2, 1] : [1])
         for candidate in candidates {
-            if let image = ninePatch(named: "brick_\(candidate)h_\(color).9.png") { return image }
+            if let image = ninePatch(named: "brick_\\(candidate)h_\\(color).9.png") { return image }
         }
         return nil
     }
 
     public static func controlBrickBackground(height: Int) -> UIImage? {
         guard (1...2).contains(height) else { return nil }
-        return ninePatch(named: "brick_control_\(height)h.9.png")
+        if let xml = androidBrickDrawable(for: "Управление", height: height, control: true) { return xml }
+        return ninePatch(named: "brick_control_\\(height)h.9.png")
+    }
+
+    /// Rasterizes the original Android layer-list/vector XML at runtime instead of
+    /// substituting a flat category tint. Nine-patch assets remain a fallback.
+    public static func androidBrickDrawable(for category: String, height: Int = 1, control: Bool = false) -> UIImage? {
+        guard (1...3).contains(height), let color = androidBrickColor(for: category) else { return nil }
+        var names: [String] = []
+        if control {
+            if height <= 2 {
+                names.append("brick_\\(color)_\\(height)h_control.xml")
+                if color != "lightorange" { names.append("brick_lightorange_\\(height)h_control.xml") }
+                names.append("brick_white_\\(height)h_control.xml")
+            }
+        } else {
+            names.append("brick_\\(color)_\\(height)h.xml")
+            if height == 1 && color == "raspberry" { names.append("brick_1h_raspberry.xml") }
+            if height == 1 && color == "winered" { names.append("brick_1h_winered.xml") }
+        }
+        for name in names {
+            guard let url = resourceURL(named: name),
+                  let xml = try? String(contentsOf: url, encoding: .utf8),
+                  let image = AndroidLayerListXMLRenderer.render(xml: xml, height: height, fallbackColor: color) else { continue }
+            return image
+        }
+        return nil
     }
 
     public static func drawable(named filename: String) -> UIImage? {
@@ -517,5 +542,149 @@ private struct AndroidVectorPathParser {
         while index < characters.count && (characters[index].isWhitespace || characters[index] == ",") {
             index += 1
         }
+    }
+}
+
+
+private final class AndroidDrawableXMLNode {
+    let name: String
+    let attributes: [String: String]
+    var children: [AndroidDrawableXMLNode] = []
+    init(name: String, attributes: [String: String]) { self.name = name; self.attributes = attributes }
+}
+
+private final class AndroidDrawableXMLTree: NSObject, XMLParserDelegate {
+    var root: AndroidDrawableXMLNode?
+    private var stack: [AndroidDrawableXMLNode] = []
+    func parser(_ parser: XMLParser, didStartElement elementName: String, namespaceURI: String?,
+                qualifiedName qName: String?, attributes attributeDict: [String: String] = [:]) {
+        let node = AndroidDrawableXMLNode(name: elementName, attributes: attributeDict)
+        if let parent = stack.last { parent.children.append(node) } else { root = node }
+        stack.append(node)
+    }
+    func parser(_ parser: XMLParser, didEndElement elementName: String, namespaceURI: String?, qualifiedName qName: String?) {
+        if !stack.isEmpty { stack.removeLast() }
+    }
+}
+
+private enum AndroidLayerListXMLRenderer {
+    static func render(xml: String, height: Int, fallbackColor: String) -> UIImage? {
+        let delegate = AndroidDrawableXMLTree()
+        let parser = XMLParser(data: Data(xml.utf8))
+        parser.delegate = delegate
+        guard parser.parse(), let root = delegate.root else { return nil }
+        let canvasSize = CGSize(width: 350, height: [72, 96, 120][height - 1])
+        let renderer = UIGraphicsImageRenderer(size: canvasSize)
+        return renderer.image { output in
+            let context = output.cgContext
+            context.setFillColor(UIColor.clear.cgColor)
+            context.clear(CGRect(origin: .zero, size: canvasSize))
+            let items = root.name == "layer-list" ? root.children.filter { $0.name == "item" } : [root]
+            for item in items {
+                guard let vector = item.children.first(where: { $0.name == "vector" }) else { continue }
+                let attrs = item.attributes
+                let top = CGFloat(Double(attrs["{http://schemas.android.com/apk/res/android}top"] ?? attrs["android:top"] ?? "0") ?? 0)
+                let bottom = CGFloat(Double(attrs["{http://schemas.android.com/apk/res/android}bottom"] ?? attrs["android:bottom"] ?? "0") ?? 0)
+                let gravity = attrs["{http://schemas.android.com/apk/res/android}gravity"] ?? attrs["android:gravity"] ?? ""
+                let vectorHeight = dimension(vector.attributes["{http://schemas.android.com/apk/res/android}height"] ?? vector.attributes["android:height"]) ?? canvasSize.height
+                let rectHeight: CGFloat
+                let y: CGFloat
+                if top > 0 || bottom > 0 {
+                    rectHeight = max(1, canvasSize.height - top - bottom)
+                    y = top
+                } else {
+                    rectHeight = min(canvasSize.height, vectorHeight)
+                    if gravity.contains("bottom") { y = canvasSize.height - rectHeight }
+                    else if gravity.contains("center") { y = (canvasSize.height - rectHeight) / 2 }
+                    else { y = 0 }
+                }
+                drawVector(vector, in: CGRect(x: 0, y: y, width: canvasSize.width, height: rectHeight),
+                           fallbackColor: fallbackColor, context: context)
+            }
+        }
+    }
+
+    private static func dimension(_ value: String?) -> CGFloat? {
+        guard let value else { return nil }
+        let number = value.replacingOccurrences(of: "dp", with: "").replacingOccurrences(of: "dip", with: "")
+        return Double(number).map(CGFloat.init)
+    }
+
+    private static func drawVector(_ vector: AndroidDrawableXMLNode, in rect: CGRect,
+                                   fallbackColor: String, context: CGContext) {
+        let viewportWidth = Double(vector.attributes["{http://schemas.android.com/apk/res/android}viewportWidth"] ?? vector.attributes["android:viewportWidth"] ?? "") ?? 0
+        let viewportHeight = Double(vector.attributes["{http://schemas.android.com/apk/res/android}viewportHeight"] ?? vector.attributes["android:viewportHeight"] ?? "") ?? 0
+        guard viewportWidth > 0, viewportHeight > 0 else { return }
+        context.saveGState()
+        context.translateBy(x: rect.minX, y: rect.minY)
+        context.scaleBy(x: rect.width / CGFloat(viewportWidth), y: rect.height / CGFloat(viewportHeight))
+        drawNodes(vector.children, fallbackColor: fallbackColor, context: context)
+        context.restoreGState()
+    }
+
+    private static func drawNodes(_ nodes: [AndroidDrawableXMLNode], fallbackColor: String, context: CGContext) {
+        for node in nodes {
+            if node.name == "path" {
+                guard let data = node.attributes["{http://schemas.android.com/apk/res/android}pathData"] ?? node.attributes["android:pathData"] else { continue }
+                var parser = AndroidVectorPathParser(data: data)
+                let path = parser.parse()
+                let colorValue = node.attributes["{http://schemas.android.com/apk/res/android}fillColor"] ?? node.attributes["android:fillColor"]
+                let alphaValue = node.attributes["{http://schemas.android.com/apk/res/android}fillAlpha"] ?? node.attributes["android:fillAlpha"]
+                let alpha = CGFloat(Double(alphaValue ?? "1") ?? 1)
+                let color = colorFromAndroid(colorValue, fallback: fallbackColor).withAlphaComponent(alpha)
+                context.addPath(path.cgPath)
+                context.setFillColor(color.cgColor)
+                context.drawPath(using: .fill)
+            } else if node.name == "group" {
+                context.saveGState()
+                if let clip = node.children.first(where: { $0.name == "clip-path" }),
+                   let data = clip.attributes["{http://schemas.android.com/apk/res/android}pathData"] ?? clip.attributes["android:pathData"] {
+                    var parser = AndroidVectorPathParser(data: data)
+                    context.addPath(parser.parse().cgPath)
+                    context.clip()
+                }
+                drawNodes(node.children.filter { $0.name != "clip-path" }, fallbackColor: fallbackColor, context: context)
+                context.restoreGState()
+            }
+        }
+    }
+
+    private static func colorFromAndroid(_ value: String?, fallback: String) -> UIColor {
+        guard let value else { return categoryColor(fallback) }
+        if value.hasPrefix("@color/") { return categoryColor(String(value.dropFirst(7)).replacingOccurrences(of: "brick_color_", with: "")) }
+        let hex = value.replacingOccurrences(of: "#", with: "")
+        guard let number = UInt64(hex, radix: 16) else { return categoryColor(fallback) }
+        if hex.count == 8 {
+            return UIColor(red: CGFloat((number >> 16) & 255) / 255,
+                           green: CGFloat((number >> 8) & 255) / 255,
+                           blue: CGFloat(number & 255) / 255,
+                           alpha: CGFloat((number >> 24) & 255) / 255)
+        }
+        if hex.count == 6 {
+            return UIColor(red: CGFloat((number >> 16) & 255) / 255,
+                           green: CGFloat((number >> 8) & 255) / 255,
+                           blue: CGFloat(number & 255) / 255, alpha: 1)
+        }
+        if hex.count == 3 {
+            return UIColor(red: CGFloat((number >> 8) & 15) / 15,
+                           green: CGFloat((number >> 4) & 15) / 15,
+                           blue: CGFloat(number & 15) / 15, alpha: 1)
+        }
+        return categoryColor(fallback)
+    }
+
+    private static func categoryColor(_ name: String) -> UIColor {
+        let values: [String: UInt32] = [
+            "blue": 0x408ac5, "green": 0x6b9c49, "violet": 0x8f4cba,
+            "lightorange": 0xf99761, "red": 0xf24e50, "orange": 0xcf5717,
+            "gold": 0x95750c, "darkgreen": 0x305716, "winered": 0x910d06,
+            "raspberry": 0xaa274e, "olive": 0xaea626, "yellow": 0xfccb41,
+            "pink": 0xcf7aa6, "cyan": 0x26a6ae, "brown": 0x866a4e,
+            "darkblue": 0x395cab, "white": 0xffffff
+        ]
+        let value = values[name] ?? 0x408ac5
+        return UIColor(red: CGFloat((value >> 16) & 255) / 255,
+                       green: CGFloat((value >> 8) & 255) / 255,
+                       blue: CGFloat(value & 255) / 255, alpha: 1)
     }
 }
