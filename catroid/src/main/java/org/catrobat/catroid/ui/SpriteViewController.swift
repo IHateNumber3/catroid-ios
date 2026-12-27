@@ -301,7 +301,9 @@ extension SpriteViewController: UITableViewDataSource, UITableViewDelegate {
         switch selectedTab {
         case 0:
             guard indexPath.section < sprite.scriptList.count else { return }
-            if indexPath.row > 0 { open(sprite.scriptList[indexPath.section]) }
+            // The event header and every brick belong to the same visible stack.
+            // Opening any part edits that stack; it never opens a script chooser.
+            open(sprite.scriptList[indexPath.section])
         case 1:
             let look = sprite.lookList[indexPath.row]
             guard let image = UIImage(contentsOfFile: look.file.path) else {
