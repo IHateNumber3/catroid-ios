@@ -346,11 +346,14 @@ private enum AndroidCompatibleBrickMetadata {
             "CameraBrick": "Камера",
             "ChooseCameraBrick": "Выбрать камеру",
             "CloneBrick": "Создать клон",
+            "BroadcastBrick": "Передать сообщение",
+            "BroadcastWaitBrick": "Передать сообщение и ждать",
             "CopyLookBrick": "Копировать образ",
             "DeleteLookBrick": "Удалить образ",
             "EditLookBrick": "Изменить образ",
             "FadeParticleEffectBrick": "Затухание частиц",
             "FlashBrick": "Вспышка",
+            "GlideToBrick": "Плыть к координатам",
             "ForItemInUserListBrick": "Цикл по элементам списка",
             "ForVariableFromToBrick": "Цикл по диапазону",
             "GoToBrick": "Перейти к объекту",
@@ -376,6 +379,7 @@ private enum AndroidCompatibleBrickMetadata {
             "PhiroMotorStopBrick": "Phiro: остановить мотор",
             "PhiroPlayToneBrick": "Phiro: звук",
             "PhiroRGBLightBrick": "Phiro: RGB-подсветка",
+            "PlaceAtBrick": "Переместить в точку",
             "PlayDrumForBeatsBrick": "Играть ударные",
             "PlayNoteForBeatsBrick": "Играть ноту",
             "PlaySoundAndWaitBrick": "Воспроизвести звук и ждать",
@@ -447,6 +451,8 @@ private enum AndroidCompatibleBrickMetadata {
         case "SetBackgroundByIndexBrick": return [.backgroundIndex]
         case "SetBackgroundByIndexAndWaitBrick": return [.backgroundWaitIndex]
         case "SetCameraFocusPointBrick": return [.horizontalFlexibility, .verticalFlexibility]
+        case "GlideToBrick": return [.durationInSeconds, .xDestination, .yDestination]
+        case "PlaceAtBrick": return [.xPosition, .yPosition]
         case "SetGravityBrick": return [.physicsGravityX, .physicsGravityY]
         case "SetVelocityBrick": return [.physicsVelocityX, .physicsVelocityY]
         case "SetNfcTagBrick": return [.nfcNdefMessage]
