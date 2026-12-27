@@ -45,7 +45,7 @@ open class AndroidCompatibleBrick: UserVariableBrickWithFormula, UserListSelecta
     }
 
     public var requiresVariableSelection: Bool {
-        return ["AskBrick", "AskSpeechBrick", "HideTextBrick", "ShowTextColorSizeAlignmentBrick", "ReadVariableFromFileBrick", "WriteVariableToFileBrick", "WriteVariableOnDeviceBrick", "WebRequestBrick", "StartListeningBrick"].contains(androidTypeName)
+        return ["AskBrick", "AskSpeechBrick", "HideTextBrick", "ShowTextBrick", "ShowTextColorSizeAlignmentBrick", "ReadVariableFromFileBrick", "WriteVariableToFileBrick", "WriteVariableOnDeviceBrick", "WebRequestBrick", "StartListeningBrick"].contains(androidTypeName)
     }
     public var defaultAndroidFormulaField: AnyHashable? { formulaMap.keys.first }
     public var displayTitle: String { AndroidCompatibleBrickMetadata.title(for: androidTypeName) }
@@ -196,7 +196,7 @@ open class AndroidCompatibleBrick: UserVariableBrickWithFormula, UserListSelecta
             let field: BrickField = androidTypeName == "BackgroundRequestBrick" ? .backgroundRequest : .lookRequest
             sequence.addAction(factory.createLookRequestAction(sprite, sequence, formula(field)))
         case "ShowTextBrick":
-            sequence.addAction(factory.createSetTextAction(sprite, sequence, formula(.xPosition), formula(.yPosition), formula(.showtext)))
+            sequence.addAction(factory.createShowVariableAction(sprite, sequence, formula(.xPosition), formula(.yPosition), selectedOrCreateVariable(in: sprite), AndroidStringProvider()))
         case "HideTextBrick":
             sequence.addAction(factory.createHideVariableAction(sprite, selectedOrCreateVariable(in: sprite), AndroidStringProvider()))
         case "ShowTextColorSizeAlignmentBrick":
@@ -519,7 +519,7 @@ enum AndroidCompatibleBrickMetadata {
         case "SceneStartBrick", "SceneTransitionBrick": return [.string]
         case "ArcBrick": return [.arcRadius, .degrees]
         case "GoThroughBrick": return [.goThroughX1, .goThroughY1, .goThroughX2, .goThroughY2]
-        case "ShowTextBrick": return [.xPosition, .yPosition, .showtext]
+        case "ShowTextBrick": return [.xPosition, .yPosition]
         case "ShowTextColorSizeAlignmentBrick": return [.xPosition, .yPosition, .showtext, .size, .color]
         case "PlaySoundAndWaitBrick": return [.playSoundAt]
         case "PlayDrumForBeatsBrick": return [.playDrum, .beatsToPlayNote]
