@@ -498,11 +498,12 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
     }
 
     private func readDeviceData(in directory: URL, fileNames: [String]) -> [String: Any] {
+        var merged: [String: Any] = [:]
         for fileName in fileNames {
             let values = DeviceUserDataAccessor(directory, fileName: fileName).readDictionary()
-            if !values.isEmpty { return values }
+            merged.merge(values) { _, newer in newer }
         }
-        return [:]
+        return merged
     }
 
     private func persistDeviceData(for project: Project) {
