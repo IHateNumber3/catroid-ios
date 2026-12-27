@@ -316,15 +316,20 @@ public enum CatrobatScriptArchiveCodec {
         }
         if let variableBrick = brick as? UserVariableSelectableBrick {
             if let variable = variableBrick.userVariable {
-                // Keep an existing XStream reference intact. Its canonical object lives
-                // in programVariableList and is updated by the project serializer.
-                if node[child: "userVariable"]?.attributes["reference"] == nil {
-                    node.setChild(CatrobatXMLNode(name: "userVariable", children: [
+                // The serializer resolves this identity marker against the canonical
+                // program/object variable table and rewrites the XStream reference.
+                let variableNode = node[child: "userVariable"]?.deepCopy()
+                    ?? CatrobatXMLNode(name: "userVariable")
+                variableNode.attributes["iosSelectedVariableName"] = variable.name
+                variableNode.attributes["iosSelectedVariableKey"] = variable.deviceValueKey.uuidString
+                if variableNode.attributes["reference"] == nil && variableNode.children.isEmpty {
+                    variableNode.children = [
                         CatrobatXMLNode(name: "name", text: variable.name),
                         CatrobatXMLNode(name: "initialIndex", text: String(variable.initialIndex)),
                         CatrobatXMLNode(name: "deviceValueKey", text: variable.deviceValueKey.uuidString)
-                    ]))
+                    ]
                 }
+                node.setChild(variableNode)
             } else {
                 node.removeChildren(named: "userVariable")
                 node.removeChildren(named: "userVariableName")
@@ -830,8 +835,10 @@ public enum CatrobatScriptArchiveCodec {
                        let archived = base.catrobatXMLArchive {
                         let variableNode = archived[child: "userVariable"]
                         let target = resolveArchivedReference(variableNode, in: root) ?? variableNode
-                        let name = archivedUserDataText(target, keys: ["name"]) ?? ""
-                        let keyText = archivedUserDataText(target, keys: ["deviceValueKey"]) ?? ""
+                        let name = variableNode?.attributes["iosSelectedVariableName"]
+                            ?? archivedUserDataText(target, keys: ["name"]) ?? ""
+                        let keyText = variableNode?.attributes["iosSelectedVariableKey"]
+                            ?? archivedUserDataText(target, keys: ["deviceValueKey"]) ?? ""
                         let key = UUID(uuidString: keyText)
                         if !name.isEmpty || key != nil {
                             selectable.userVariable = sprite.userVariables.first {
@@ -849,6 +856,94 @@ public enum CatrobatScriptArchiveCodec {
                     }
                 }
                 for script in sprite.scriptList { script.brickList.forEach(resolve) }
+            }
+        }
+    }
+
+    /// Rewrite iOS selection markers to real XStream object references before saving.
+    /// This is necessary when a user changes the variable selected by an imported brick.
+    public static func rebindSelectedVariableReferences(in root: CatrobatXMLNode) {
+        var parents: [ObjectIdentifier: CatrobatXMLNode] = [:]
+        func indexParents(_ current: CatrobatXMLNode) {
+            for child in current.children {
+                parents[ObjectIdentifier(child)] = current
+                indexParents(child)
+            }
+        }
+        indexParents(root)
+
+        func textValue(_ node: CatrobatXMLNode, _ key: String) -> String? {
+            if let nested = node.descendants(named: key).first?.text, !nested.isEmpty { return nested }
+            return node.attributes[key]
+        }
+
+        func targetValue(_ node: CatrobatXMLNode, _ key: String) -> String? {
+            if let direct = node[child: key]?.text, !direct.isEmpty { return direct }
+            if let nested = node.descendants(named: key).first?.text, !nested.isEmpty { return nested }
+            return node.attributes[key]
+        }
+
+        func relativePath(from source: CatrobatXMLNode, to target: CatrobatXMLNode) -> String? {
+            var sourceAncestors: [CatrobatXMLNode] = [source]
+            while let parent = parents[ObjectIdentifier(sourceAncestors.last!)] {
+                sourceAncestors.append(parent)
+            }
+            var targetAncestors: [CatrobatXMLNode] = [target]
+            while let parent = parents[ObjectIdentifier(targetAncestors.last!)] {
+                targetAncestors.append(parent)
+            }
+            guard let common = sourceAncestors.first(where: { candidate in
+                targetAncestors.contains(where: { $0 === candidate })
+            }) else { return nil }
+            let upwardCount = sourceAncestors.firstIndex(where: { $0 === common }) ?? 0
+            var parts = Array(repeating: "..", count: upwardCount)
+            let downward = Array(targetAncestors.prefix(while: { $0 !== common }).reversed())
+            var current = common
+            for child in downward {
+                let siblings = current.children.filter { $0.name == child.name }
+                guard let index = siblings.firstIndex(where: { $0 === child }) else { return nil }
+                parts.append(child.name + (index == 0 ? "" : "[\(index + 1)]"))
+                current = child
+            }
+            return parts.joined(separator: "/")
+        }
+
+        func canonicalCandidates() -> [CatrobatXMLNode] {
+            var result: [CatrobatXMLNode] = []
+            for containerName in ["programVariableList", "programMultiplayerVariableList", "userVariables"] {
+                for container in root.descendants(named: containerName) {
+                    for entry in container.children where entry.name == "userVariable" {
+                        let target = resolveArchivedReference(entry, in: root) ?? entry
+                        if !result.contains(where: { $0 === target }) { result.append(target) }
+                    }
+                }
+            }
+            if result.isEmpty {
+                for node in root.descendants(named: "userVariable") where node.attributes["reference"] == nil {
+                    result.append(node)
+                }
+            }
+            return result
+        }
+
+        let candidates = canonicalCandidates()
+        for brickNode in root.descendants(named: "brick") {
+            guard let selectedNode = brickNode[child: "userVariable"],
+                  let selectedName = selectedNode.attributes["iosSelectedVariableName"] else { continue }
+            let selectedKey = selectedNode.attributes["iosSelectedVariableKey"]
+            let target = candidates.first { candidate in
+                if let selectedKey,
+                   targetValue(candidate, "deviceValueKey") == selectedKey { return true }
+                return targetValue(candidate, "name") == selectedName
+            }
+            if let target, target !== selectedNode,
+               let path = relativePath(from: selectedNode, to: target) {
+                selectedNode.attributes = ["reference": path]
+                selectedNode.text = ""
+                selectedNode.children.removeAll()
+            } else {
+                selectedNode.attributes.removeValue(forKey: "iosSelectedVariableName")
+                selectedNode.attributes.removeValue(forKey: "iosSelectedVariableKey")
             }
         }
     }
