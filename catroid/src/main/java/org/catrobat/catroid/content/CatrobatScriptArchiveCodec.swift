@@ -316,11 +316,15 @@ public enum CatrobatScriptArchiveCodec {
         }
         if let variableBrick = brick as? UserVariableSelectableBrick {
             if let variable = variableBrick.userVariable {
-                node.setChild(CatrobatXMLNode(name: "userVariable", children: [
-                    CatrobatXMLNode(name: "name", text: variable.name),
-                    CatrobatXMLNode(name: "initialIndex", text: String(variable.initialIndex)),
-                    CatrobatXMLNode(name: "deviceValueKey", text: variable.deviceValueKey.uuidString)
-                ]))
+                // Keep an existing XStream reference intact. Its canonical object lives
+                // in programVariableList and is updated by the project serializer.
+                if node[child: "userVariable"]?.attributes["reference"] == nil {
+                    node.setChild(CatrobatXMLNode(name: "userVariable", children: [
+                        CatrobatXMLNode(name: "name", text: variable.name),
+                        CatrobatXMLNode(name: "initialIndex", text: String(variable.initialIndex)),
+                        CatrobatXMLNode(name: "deviceValueKey", text: variable.deviceValueKey.uuidString)
+                    ]))
+                }
             } else {
                 node.removeChildren(named: "userVariable")
                 node.removeChildren(named: "userVariableName")
