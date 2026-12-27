@@ -33,6 +33,14 @@ open class BrickBaseType: Brick {
 
     open func addRequiredResources(_ resourcesSet: ResourcesSet) {}
 
+    /// Prevent restricted external hardware bricks from requesting device permissions.
+    public func addRequiredResourcesIfAllowed(_ resourcesSet: ResourcesSet) {
+        let typeName = (self as? AndroidCompatibleBrick)?.androidTypeName
+            ?? String(describing: type(of: self))
+        guard !AndroidCompatibleBrick.isRestrictedHardwareType(typeName) else { return }
+        addRequiredResources(resourcesSet)
+    }
+
     open func addActionToSequence(sprite: Sprite, sequence: ScriptSequenceAction) {}
 
     /// Central runtime gate for external hardware operations in the teen build.
