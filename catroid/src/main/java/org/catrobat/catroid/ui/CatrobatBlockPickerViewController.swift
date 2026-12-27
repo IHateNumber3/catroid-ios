@@ -558,6 +558,7 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
             } else if androidType == "SetCameraFocusPointBrick" {
                 flow.addSubview(prototypeToken(fieldValue, editable: true, forceNewLine: true))
                 flow.addSubview(prototypeToken("%"))
+                flow.addSubview(prototypeToken(fieldTitle))
             } else if androidType == "StoreCSVIntoUserListBrick" {
                 let raw = fieldTitle
                 if raw == "столбец" {
