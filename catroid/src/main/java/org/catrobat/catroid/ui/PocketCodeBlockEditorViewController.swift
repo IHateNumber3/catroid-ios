@@ -1312,8 +1312,10 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         // Android assets are named 1h/2h/3h; the card's 72/96/120pt
         // minimum height includes the fixed two-row chrome above the formula area.
         let height = max(1, min(3, Int(androidHeight(for: brick) / 24) - 2))
-        if category == "Управление" {
-            return PocketCodeAndroidAssets.controlBrickBackground(height: min(height, 2))
+        if brick is CompositeBrick {
+            return PocketCodeAndroidAssets.androidBrickDrawable(
+                for: category, height: min(height, 2), control: true
+            ) ?? PocketCodeAndroidAssets.controlBrickBackground(height: min(height, 2))
         }
         return PocketCodeAndroidAssets.brickBackground(for: category, height: height)
     }
