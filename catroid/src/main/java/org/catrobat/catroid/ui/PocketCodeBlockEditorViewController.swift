@@ -1475,6 +1475,10 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
     }
 
     private func androidBackground(for brick: Brick) -> UIImage? {
+        if let layoutName = androidLayoutName(for: brick),
+           let originalBackground = PocketCodeAndroidAssets.androidLayoutBackground(named: layoutName) {
+            return originalBackground
+        }
         guard let category = androidCategory(for: brick) else { return nil }
         let height = max(1, min(3, Int(androidHeight(for: brick) / 24) - 2))
         if brick is CompositeBrick {
