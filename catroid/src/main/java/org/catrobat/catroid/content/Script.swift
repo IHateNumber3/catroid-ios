@@ -149,7 +149,7 @@ open class Script {
 
     open func addRequiredResources(_ resourcesSet: ResourcesSet) {
         for brick in brickList where !brick.isCommentedOut {
-            brick.addRequiredResources(resourcesSet)
+            brick.addRequiredResourcesIfAllowed(resourcesSet)
         }
     }
 
