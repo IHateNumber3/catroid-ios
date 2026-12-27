@@ -78,20 +78,20 @@ public class BrickLayout: UIView {
         let width = max(0, availableWidth)
         var lines: [Line] = []
         var current = Line()
-        var previousWasSpinner = false
-
         for child in subviews where !child.isHidden && child.alpha > 0.001 {
             let spinner = isSpinnerEquivalent?(child) == true
-            let mustStartLine = (forcesNewLine?(child) ?? false) || previousWasSpinner || spinner
+            let mustStartLine = forcesNewLine?(child) ?? false
             var itemSize = measuredSize(of: child, constrainedTo: width)
             let editableField = isEditableField?(child) == true
             if editableField {
-                // Android pre-measures EditText at 100dp to decide line breaks.
-                itemSize.width = min(minTextFieldWidthDp, width)
+                // Keep each inline formula input independent. A normal field has
+                // a compact width; multiline text inputs alone may use the row width.
+                itemSize.width = min(itemSize.height > 40 ? width : formulaFieldWidth, width)
             }
-            // Android Spinner uses match_parent and occupies a complete row.
             if spinner {
-                itemSize.width = width
+                // Spinner selectors stay beside their labels/values instead of
+                // forcing a full-width row. Long names are truncated by the control.
+                itemSize.width = min(itemSize.width, min(spinnerMaximumWidth, width))
             }
 
             if mustStartLine && !current.items.isEmpty {
@@ -109,32 +109,17 @@ public class BrickLayout: UIView {
             current.items.append(Item(view: child, size: itemSize))
             current.width += itemSpacing + itemSize.width
             current.height = max(current.height, itemSize.height)
-            previousWasSpinner = spinner
         }
 
         if !current.items.isEmpty {
             lines.append(current)
         }
 
-        // Android allocates the remaining width evenly among EditText fields
-        // in each line after the line breaks have been determined.
-        for lineIndex in lines.indices {
-            let editableCount = lines[lineIndex].items.reduce(0) { $0 + ((isEditableField?($1.view) ?? false) ? 1 : 0) }
-            guard editableCount > 0 else { continue }
-            let fixedWidth = lines[lineIndex].items.reduce(CGFloat.zero) { total, item in
-                total + ((isEditableField?(item.view) ?? false) ? 0 : item.size.width)
-            }
-            let gaps = CGFloat(max(0, lines[lineIndex].items.count - 1)) * horizontalSpacing
-            let allocatedWidth = max(0, floor((width - fixedWidth - gaps) / CGFloat(editableCount)))
-            for itemIndex in lines[lineIndex].items.indices where isEditableField?(lines[lineIndex].items[itemIndex].view) == true {
-                lines[lineIndex].items[itemIndex].size.width = allocatedWidth
-            }
-            lines[lineIndex].width = fixedWidth + gaps + allocatedWidth * CGFloat(editableCount)
-        }
         return lines
     }
 
-    private let minTextFieldWidthDp: CGFloat = 100
+    private let formulaFieldWidth: CGFloat = 76
+    private let spinnerMaximumWidth: CGFloat = 168
 
     private func measuredLayout(for size: CGSize) -> (lines: [Line], size: CGSize) {
         let insets = contentInsets(for: size.width)
