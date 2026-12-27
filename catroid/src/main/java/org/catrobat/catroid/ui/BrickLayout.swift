@@ -80,6 +80,12 @@ public class BrickLayout: UIView {
         for child in subviews where !child.isHidden && child.alpha > 0.001 {
             let mustStartLine = forcesNewLine?(child) ?? false
             var itemSize = measuredSize(of: child, constrainedTo: width)
+            let editableField = isEditableField?(child) == true
+            if editableField {
+                // Android pre-measures EditText as 100dp so its content never
+                // triggers a wrap; the remaining line width is assigned below.
+                itemSize.width = min(minTextFieldWidthDp, width)
+            }
 
             if mustStartLine && !current.items.isEmpty {
                 lines.append(current)
@@ -93,7 +99,7 @@ public class BrickLayout: UIView {
             }
 
             let itemSpacing = current.items.isEmpty ? 0 : horizontalSpacing
-            if isEditableField?(child) == true {
+            if editableField {
                 let remaining = max(0, width - current.width - itemSpacing)
                 itemSize.width = max(minTextFieldWidthDp, remaining)
                 itemSize.width = min(itemSize.width, remaining)
