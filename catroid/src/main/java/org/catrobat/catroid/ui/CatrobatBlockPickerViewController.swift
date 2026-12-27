@@ -581,7 +581,7 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
             case "ChooseCameraBrick":
                 selector(compatibleBrick.archivedDisplayValue(for: "camera", fallback: "Выбрать камеру"), in: &suffixElements)
             case "CloneBrick":
-                selector(compatibleBrick.archivedDisplayValue(for: "objectToClone", fallback: "Этот объект"), in: &prefixElements)
+                selector(compatibleBrick.archivedDisplayValue(for: "iosCloneTargetName", fallback: "Этот объект"), in: &prefixElements)
             case "LegoEv3MotorMoveBrick", "LegoEv3MotorStopBrick":
                 selector(compatibleBrick.archivedDisplayValue(for: "motor", fallback: "Выбрать мотор EV3"), in: &prefixElements)
                 if compatibleBrick.androidTypeName == "LegoEv3MotorMoveBrick" {
