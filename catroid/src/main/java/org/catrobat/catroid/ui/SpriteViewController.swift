@@ -739,11 +739,15 @@ public final class ScriptEditorViewController: UIViewController {
     }
 
     private func editVariableBrick(_ brick: AndroidCompatibleBrick, formulaBrick: FormulaBrick) {
-        let title = brick.displayTitle
         let showTextColor = brick.androidTypeName == "ShowTextColorSizeAlignmentBrick"
         let current = brick.selectedUserVariable
         let alert = UIAlertController(title: "Переменная для текста", message: "Выбери переменную, значение которой будет показано.", preferredStyle: .actionSheet)
-        for variable in sprite.userVariables {
+        let projectVariables = ProjectManager.shared.currentProject?.userVariables ?? []
+        var availableVariables = sprite.userVariables
+        for variable in projectVariables where !availableVariables.contains(where: { $0.name == variable.name }) {
+            availableVariables.append(variable)
+        }
+        for variable in availableVariables {
             alert.addAction(UIAlertAction(title: variable.name, style: .default) { [weak self] _ in
                 brick.selectedUserVariable = variable
                 self?.editVariableBrickFields(brick, formulaBrick: formulaBrick, showTextColor: showTextColor)
@@ -752,7 +756,7 @@ public final class ScriptEditorViewController: UIViewController {
         alert.addAction(UIAlertAction(title: "＋ Создать переменную…", style: .default) { [weak self] _ in
             self?.createVariableForShowText(brick, formulaBrick: formulaBrick, showTextColor: showTextColor)
         })
-        if let current, !sprite.userVariables.contains(where: { $0 === current }) {
+        if let current, !availableVariables.contains(where: { $0 === current }) {
             alert.addAction(UIAlertAction(title: "Использовать текущую: " + current.name, style: .default) { [weak self] _ in
                 brick.selectedUserVariable = current
                 self?.editVariableBrickFields(brick, formulaBrick: formulaBrick, showTextColor: showTextColor)
