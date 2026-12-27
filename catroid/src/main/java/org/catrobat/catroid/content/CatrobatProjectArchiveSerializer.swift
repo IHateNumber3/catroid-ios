@@ -456,12 +456,14 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
     /// Catrobat stores runtime variable/list values outside code.xml, keyed by UUID.
     /// Keep the Android filenames and UUID representation so archives round-trip cross-platform.
     private func restoreDeviceData(for project: Project) {
-        let variableValues = DeviceUserDataAccessor(
-            project.directory, fileName: Constants.deviceVariableJsonFileName
-        ).readDictionary()
-        let listValues = DeviceUserDataAccessor(
-            project.directory, fileName: Constants.deviceListJsonFileName
-        ).readDictionary()
+        let variableValues = readDeviceData(
+            in: project.directory,
+            fileNames: [Constants.deviceVariableJsonFileName, "device-variables.json"]
+        )
+        let listValues = readDeviceData(
+            in: project.directory,
+            fileNames: [Constants.deviceListJsonFileName, "device-lists.json"]
+        )
 
         let scriptInputs = project.sceneList.flatMap { scene in
             scene.spriteList.flatMap { sprite in
@@ -493,6 +495,14 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
                 list.reset()
             }
         }
+    }
+
+    private func readDeviceData(in directory: URL, fileNames: [String]) -> [String: Any] {
+        for fileName in fileNames {
+            let values = DeviceUserDataAccessor(directory, fileName: fileName).readDictionary()
+            if !values.isEmpty { return values }
+        }
+        return [:]
     }
 
     private func persistDeviceData(for project: Project) {
