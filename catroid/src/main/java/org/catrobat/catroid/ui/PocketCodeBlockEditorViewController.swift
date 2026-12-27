@@ -833,6 +833,8 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
             presentAndroidSoundPicker(for: compatibleBrick)
         } else if let compatibleBrick = brick as? AndroidCompatibleBrick {
             presentAndroidBrickSettings(compatibleBrick)
+        } else if let listBrick = brick as? UserListSelectableBrick {
+            chooseUserList(for: listBrick)
         } else if let variableBrick = brick as? UserVariableSelectableBrick {
             chooseVariable(for: variableBrick)
         } else if let formula = brick as? FormulaBrick, formula.hasEditableFormulaField {
@@ -874,6 +876,8 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
             presentAndroidSoundPicker(for: compatibleBrick)
         } else if let compatibleBrick = child as? AndroidCompatibleBrick {
             presentAndroidBrickSettings(compatibleBrick)
+        } else if let listBrick = child as? UserListSelectableBrick {
+            chooseUserList(for: listBrick)
         } else if let variableBrick = child as? UserVariableSelectableBrick {
             chooseVariable(for: variableBrick)
         } else if let formula = child as? FormulaBrick, formula.hasEditableFormulaField {
@@ -900,6 +904,30 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         sheet.addAction(UIAlertAction(title: "Открыть вложенные блоки…", style: .default) { [weak self] _ in
             self?.openNested(brick, composite: brick)
         })
+        sheet.addAction(UIAlertAction(title: "Отмена", style: .cancel))
+        if let pop = sheet.popoverPresentationController {
+            pop.sourceView = view
+            pop.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.maxY - 24, width: 1, height: 1)
+        }
+        present(sheet, animated: true)
+    }
+
+    private func chooseUserList(for brick: UserListSelectableBrick) {
+        let projectLists = ProjectManager.shared.currentProject?.userLists ?? []
+        var available: [UserList] = []
+        for list in sprite.userLists + projectLists where !available.contains(where: { $0.name == list.name }) {
+            available.append(list)
+        }
+        let sheet = UIAlertController(title: "Выбрать список", message: available.isEmpty ? "Списков пока нет. Создай их во вкладке «Списки» объекта." : nil, preferredStyle: .actionSheet)
+        for list in available {
+            let selected = brick.selectedUserList === list || brick.selectedUserList?.name == list.name
+            sheet.addAction(UIAlertAction(title: (selected ? "✓ " : "") + list.name, style: .default) { [weak self] _ in
+                guard let self else { return }
+                brick.selectedUserList = list
+                self.saveProject()
+                self.rebuild()
+            })
+        }
         sheet.addAction(UIAlertAction(title: "Отмена", style: .cancel))
         if let pop = sheet.popoverPresentationController {
             pop.sourceView = view
