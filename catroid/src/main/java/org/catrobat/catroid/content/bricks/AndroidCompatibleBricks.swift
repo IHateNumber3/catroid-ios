@@ -20,6 +20,10 @@ open class AndroidCompatibleBrick: UserVariableBrickWithFormula {
     }
     public var defaultAndroidFormulaField: AnyHashable? { formulaMap.keys.first }
     public var displayTitle: String { AndroidCompatibleBrickMetadata.title(for: androidTypeName) }
+    /// Formula order follows the matching Android brick layout/metadata declaration.
+    public var androidFormulaFieldOrder: [String] {
+        AndroidCompatibleBrickMetadata.fields(for: androidTypeName).map(\.rawValue)
+    }
 
     public required init() { super.init() }
 
