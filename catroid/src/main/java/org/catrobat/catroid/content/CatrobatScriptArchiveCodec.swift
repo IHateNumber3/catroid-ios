@@ -551,9 +551,9 @@ public enum CatrobatScriptArchiveCodec {
             base.setCommentedOut(value == "true" || value == "1")
         }
         if let variableBrick = brick as? UserVariableSelectableBrick {
-            // Older Pocket Code archives serialize the selected variable in more
-            // than one XStream shape: a nested <name>, a name attribute, or plain
-            // text. Some early exports also used a sibling variableName element.
+            // Bind only to this sprite during decoding. Project-level and legacy
+            // sprite variables may be restored later by the archive serializer;
+            // resolve all references once the complete project model exists.
             let variableNode = node[child: "userVariable"]
             let name = variableNode?[child: "name"]?.text
                 ?? variableNode?.attributes["name"]
@@ -561,12 +561,9 @@ public enum CatrobatScriptArchiveCodec {
                 ?? node[child: "userVariableName"]?.text
                 ?? node[child: "variableName"]?.text
                 ?? ""
-            if !name.isEmpty {
-                let project = ProjectManager.shared.currentProject
-                variableBrick.userVariable = sprite?.userVariables.first(where: { $0.name == name })
-                    ?? project?.userVariables.first(where: { $0.name == name })
-                    ?? project?.multiplayerVariables.first(where: { $0.name == name })
-            }
+            variableBrick.userVariable = name.isEmpty
+                ? nil
+                : sprite?.userVariables.first(where: { $0.name == name })
         }
         if let parameterized = brick as? ParameterizedBrick,
            let listNode = node[child: "userLists"] {
@@ -644,6 +641,46 @@ public enum CatrobatScriptArchiveCodec {
             for child in composite.nestedBricks + composite.secondaryNestedBricks { child.setParent(brick) }
         }
         return brick
+    }
+
+    /// Rebind variable-selecting bricks after every object and legacy data
+    /// container has been decoded. Older archives can store object variables in
+    /// a scene-level map that is restored only after the object's scripts.
+    public static func resolveUserVariableReferences(in project: Project) {
+        func archivedVariableName(_ node: CatrobatXMLNode?) -> String {
+            guard let node else { return "" }
+            let variable = node[child: "userVariable"]
+            return variable?[child: "name"]?.text
+                ?? variable?.attributes["name"]
+                ?? variable?.text
+                ?? node[child: "userVariableName"]?.text
+                ?? node[child: "variableName"]?.text
+                ?? ""
+        }
+
+        for scene in project.sceneList {
+            for sprite in scene.spriteList {
+                func resolve(_ brick: Brick) {
+                    if let selectable = brick as? UserVariableSelectableBrick,
+                       let base = brick as? BrickBaseType {
+                        let name = archivedVariableName(base.catrobatXMLArchive)
+                        if !name.isEmpty {
+                            selectable.userVariable = sprite.userVariables.first(where: { $0.name == name })
+                                ?? project.userVariables.first(where: { $0.name == name })
+                                ?? project.multiplayerVariables.first(where: { $0.name == name })
+                        }
+                    }
+                    if let composite = brick as? CompositeBrick {
+                        composite.nestedBricks.forEach(resolve)
+                        composite.secondaryNestedBricks.forEach(resolve)
+                    }
+                }
+
+                for script in sprite.scriptList {
+                    script.brickList.forEach(resolve)
+                }
+            }
+        }
     }
 
     // MARK: - Formula XML
