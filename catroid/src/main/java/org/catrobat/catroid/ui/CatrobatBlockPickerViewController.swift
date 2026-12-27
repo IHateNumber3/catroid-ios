@@ -427,8 +427,10 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
         let fields = prototypeFormulaFields(for: brick)
         var prefixElements: [UIView] = []
         var suffixElements: [UIView] = []
-        func label(_ title: String, in elements: inout [UIView]) {
-            elements.append(prototypeToken(title))
+        func label(_ title: String, in elements: inout [UIView], forceNewLine: Bool = false) {
+            let token = prototypeToken(title)
+            if forceNewLine { token.accessibilityIdentifier = "android-force-new-line" }
+            elements.append(token)
         }
         func selector(_ title: String, in elements: inout [UIView]) {
             let token = prototypeToken(title)
@@ -545,7 +547,9 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
                     flow.addSubview(prototypeToken(fieldValue, editable: true))
                     flow.addSubview(prototypeToken("из"))
                 } else {
-                    flow.addSubview(prototypeToken("значений через запятую"))
+                    let csvLabel = prototypeToken("значений через запятую")
+                    csvLabel.accessibilityIdentifier = "android-force-new-line"
+                    flow.addSubview(csvLabel)
                     flow.addSubview(prototypeToken(fieldValue, editable: true, forceNewLine: true))
                 }
             } else if labelBeforeValue {
@@ -573,7 +577,7 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
             case "SetCameraFocusPointBrick":
                 label("%", in: &suffixElements)
             case "StoreCSVIntoUserListBrick":
-                label("в", in: &suffixElements)
+                label("в", in: &suffixElements, forceNewLine: true)
             default:
                 break
             }
