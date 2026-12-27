@@ -518,7 +518,7 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
     }
 
     private func createVariable(for brick: UserVariableSelectableBrick) {
-        let alert = UIAlertController(title: "Новая переменная", message: "Она будет создана для текущего объекта.", preferredStyle: .alert)
+        let alert = UIAlertController(title: "Новая переменная", message: "Введи имя, затем выбери область видимости.", preferredStyle: .alert)
         alert.addTextField { $0.placeholder = "Например, Счёт" }
         alert.addAction(UIAlertAction(title: "Отмена", style: .cancel))
         alert.addAction(UIAlertAction(title: "Создать", style: .default) { [weak self, weak alert] _ in
