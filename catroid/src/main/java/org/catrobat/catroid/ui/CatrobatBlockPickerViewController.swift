@@ -383,7 +383,17 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
         return fields.compactMap { field in
             let formula = formulaBrick.getFormulaWithBrickField(field)
             guard let root = formula.root else { return nil }
-            return (formulaFieldTitle(formulaFieldRawValue(field)), root.getValue())
+            let raw = formulaFieldRawValue(field)
+            let androidType = (brick as? AndroidCompatibleBrick)?.androidTypeName ?? ""
+            let title: String
+            if androidType == "PhiroPlayToneBrick" && raw == "PHIRO_DURATION_IN_SECONDS" {
+                title = "Продолжительность"
+            } else if androidType == "SetCameraFocusPointBrick" {
+                title = raw == "HORIZONTAL_FLEXIBILITY" ? "горизонтальной и" : "вертикальной гибкостью"
+            } else {
+                title = formulaFieldTitle(raw)
+            }
+            return (title, root.getValue())
         }
     }
 
@@ -485,10 +495,13 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
                 selector(compatibleBrick.archivedDisplayValue(for: "camera", fallback: "Выбрать камеру"), in: &suffixElements)
             case "LegoEv3MotorMoveBrick", "LegoEv3MotorStopBrick":
                 selector(compatibleBrick.archivedDisplayValue(for: "motor", fallback: "Выбрать мотор EV3"), in: &prefixElements)
+                if compatibleBrick.androidTypeName == "LegoEv3MotorMoveBrick" {
+                    label("на", in: &prefixElements, forceNewLine: true)
+                }
             case "LegoNxtMotorMoveBrick", "LegoNxtMotorStopBrick", "LegoNxtMotorTurnAngleBrick":
                 selector(compatibleBrick.archivedDisplayValue(for: "motor", fallback: "Выбрать мотор NXT"), in: &prefixElements)
                 if compatibleBrick.androidTypeName == "LegoNxtMotorTurnAngleBrick" {
-                    label("повернуть на", in: &prefixElements)
+                    label("на", in: &prefixElements, forceNewLine: true)
                 }
             case "LegoEv3SetLedBrick":
                 selector(compatibleBrick.archivedDisplayValue(for: "led", fallback: "Выбрать состояние LED"), in: &prefixElements)
@@ -540,7 +553,12 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
                 androidType == "SetCameraFocusPointBrick" ||
                 androidType == "ArduinoSendPWMValueBrick" ||
                 androidType == "StoreCSVIntoUserListBrick"
-            if androidType == "StoreCSVIntoUserListBrick" {
+            if androidType == "SetNfcTagBrick" {
+                flow.addSubview(prototypeToken(fieldValue, editable: true, forceNewLine: true))
+            } else if androidType == "SetCameraFocusPointBrick" {
+                flow.addSubview(prototypeToken(fieldValue, editable: true, forceNewLine: true))
+                flow.addSubview(prototypeToken("%"))
+            } else if androidType == "StoreCSVIntoUserListBrick" {
                 let raw = fieldTitle
                 if raw == "столбец" {
                     flow.addSubview(prototypeToken("столбец"))
@@ -574,8 +592,6 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
                 label("шагов в секунду²", in: &suffixElements)
             case "SetVelocityBrick":
                 label("шагов в секунду", in: &suffixElements)
-            case "SetCameraFocusPointBrick":
-                label("%", in: &suffixElements)
             case "StoreCSVIntoUserListBrick":
                 label("в", in: &suffixElements, forceNewLine: true)
             default:
