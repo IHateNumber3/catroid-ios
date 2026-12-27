@@ -702,7 +702,7 @@ public final class ScriptEditorViewController: UIViewController {
     private func editFormula(for brick: Brick) {
         guard let formulaBrick = brick as? FormulaBrick else { return }
         if let androidBrick = brick as? AndroidCompatibleBrick,
-           androidBrick.requiresVariableSelection {
+           ["ShowTextBrick", "ShowTextColorSizeAlignmentBrick"].contains(androidBrick.androidTypeName) {
             editVariableBrick(androidBrick, formulaBrick: formulaBrick)
             return
         }
@@ -741,7 +741,6 @@ public final class ScriptEditorViewController: UIViewController {
     private func editVariableBrick(_ brick: AndroidCompatibleBrick, formulaBrick: FormulaBrick) {
         let title = brick.displayTitle
         let showTextColor = brick.androidTypeName == "ShowTextColorSizeAlignmentBrick"
-        let showText = brick.androidTypeName == "ShowTextBrick"
         let current = brick.selectedUserVariable
         let alert = UIAlertController(title: "Переменная для текста", message: "Выбери переменную, значение которой будет показано.", preferredStyle: .actionSheet)
         for variable in sprite.userVariables {
@@ -794,14 +793,16 @@ public final class ScriptEditorViewController: UIViewController {
             }
         }
         alert.addAction(UIAlertAction(title: "Отмена", style: .cancel))
-        alert.addAction(UIAlertAction(title: "Настроить цвет", style: .default) { [weak self, weak alert] _ in
-            guard let self, let textFields = alert?.textFields else { return }
-            for (index, field) in fields.enumerated() {
-                guard let value = Double((textFields[index].text ?? "").replacingOccurrences(of: ",", with: ".")) else { return }
-                formulaBrick.setFormulaWithBrickField(field.0, Formula(value))
-            }
-            self.openColorFormulaEditor(brick)
-        })
+        if showTextColor {
+            alert.addAction(UIAlertAction(title: "Настроить цвет", style: .default) { [weak self, weak alert] _ in
+                guard let self, let textFields = alert?.textFields else { return }
+                for (index, field) in fields.enumerated() {
+                    guard let value = Double((textFields[index].text ?? "").replacingOccurrences(of: ",", with: ".")) else { return }
+                    formulaBrick.setFormulaWithBrickField(field.0, Formula(value))
+                }
+                self.openColorFormulaEditor(brick)
+            })
+        }
         alert.addAction(UIAlertAction(title: "Сохранить", style: .default) { [weak self, weak alert] _ in
             guard let self, let textFields = alert?.textFields else { return }
             for (index, field) in fields.enumerated() {
@@ -815,8 +816,9 @@ public final class ScriptEditorViewController: UIViewController {
 
     private func openColorFormulaEditor(_ brick: AndroidCompatibleBrick) {
         let current = brick.formulaWithBrickField(.color)?.root?.getValue() ?? "#FFFFFF"
-        let editor = FormulaExpressionEditorViewController(value: current, variables: sprite.userVariables.map(\.name), showsColorPicker: true) { value in
+        let editor = FormulaExpressionEditorViewController(value: current, variables: sprite.userVariables.map(\.name), showsColorPicker: true) { [weak self] value in
             brick.setFormulaWithBrickField(.color, Formula(value))
+            self?.persist()
         }
         navigationController?.pushViewController(editor, animated: true)
     }
