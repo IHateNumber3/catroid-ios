@@ -28,18 +28,24 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
         }
 
         if let variables = root[child: "programVariableList"] {
-            for node in variables.descendants(named: "userVariable") {
-                project.addUserVariable(decodeVariable(node))
+            for referenceNode in variables.children where referenceNode.name == "userVariable" {
+                let definition = CatrobatScriptArchiveCodec.resolveArchivedReference(referenceNode, in: root)
+                    ?? referenceNode
+                project.addUserVariable(decodeVariable(definition))
             }
         }
         if let lists = root[child: "programListOfLists"] {
-            for node in lists.descendants(named: "userList") {
-                project.addUserList(decodeUserList(node))
+            for referenceNode in lists.children where referenceNode.name == "userList" {
+                let definition = CatrobatScriptArchiveCodec.resolveArchivedReference(referenceNode, in: root)
+                    ?? referenceNode
+                project.addUserList(decodeUserList(definition))
             }
         }
         if let variables = root[child: "programMultiplayerVariableList"] {
-            for node in variables.descendants(named: "userVariable") {
-                project.addMultiplayerVariable(decodeVariable(node))
+            for referenceNode in variables.children where referenceNode.name == "userVariable" {
+                let definition = CatrobatScriptArchiveCodec.resolveArchivedReference(referenceNode, in: root)
+                    ?? referenceNode
+                project.addMultiplayerVariable(decodeVariable(definition))
             }
         }
 
@@ -111,6 +117,7 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
         // Legacy scene-level variable maps are restored after object scripts.
         // Rebind every variable-selecting brick only after all scopes exist.
         CatrobatScriptArchiveCodec.resolveUserVariableReferences(in: project)
+        CatrobatScriptArchiveCodec.resolveUserListReferences(in: project)
         restoreDeviceData(for: project)
         return project
     }
@@ -593,27 +600,30 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
         }
     }
 
+    private func archivedUserDataText(_ node: CatrobatXMLNode, key: String) -> String? {
+        if let value = node[child: key]?.text, !value.isEmpty { return value }
+        if let value = node.descendants(named: key).first?.text, !value.isEmpty { return value }
+        if let value = node.attributes[key], !value.isEmpty { return value }
+        return nil
+    }
+
     private func decodeVariable(_ node: CatrobatXMLNode) -> UserVariable {
-        let name = (node[child: "name"]?.text ?? node.attributes["name"] ?? node.text)
+        let name = (archivedUserDataText(node, key: "name") ?? node.text)
             .trimmingCharacters(in: .whitespacesAndNewlines)
         let variable = UserVariable(name: name)
-        variable.initialIndex = Int(node[child: "initialIndex"]?.text
-            ?? node.attributes["initialIndex"] ?? "") ?? -1
-        if let key = UUID(uuidString: node[child: "deviceValueKey"]?.text
-            ?? node.attributes["deviceValueKey"] ?? "") {
+        variable.initialIndex = Int(archivedUserDataText(node, key: "initialIndex") ?? "") ?? -1
+        if let key = UUID(uuidString: archivedUserDataText(node, key: "deviceValueKey") ?? "") {
             variable.setDeviceValueKey(key)
         }
         return variable
     }
 
     private func decodeUserList(_ node: CatrobatXMLNode) -> UserList {
-        let name = (node[child: "name"]?.text ?? node.attributes["name"] ?? node.text)
+        let name = (archivedUserDataText(node, key: "name") ?? node.text)
             .trimmingCharacters(in: .whitespacesAndNewlines)
         let list = UserList(name: name)
-        list.initialIndex = Int(node[child: "initialIndex"]?.text
-            ?? node.attributes["initialIndex"] ?? "") ?? -1
-        if let key = UUID(uuidString: node[child: "deviceListKey"]?.text
-            ?? node.attributes["deviceListKey"] ?? "") {
+        list.initialIndex = Int(archivedUserDataText(node, key: "initialIndex") ?? "") ?? -1
+        if let key = UUID(uuidString: archivedUserDataText(node, key: "deviceListKey") ?? "") {
             list.setDeviceListKey(key)
         }
         return list
