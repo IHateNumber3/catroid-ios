@@ -265,6 +265,14 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
         case "OPEN_URL": return "ссылка"
         case "PLAY_SOUND_AT": return "секунд"
         case "WRITE_FILENAME", "READ_FILENAME": return "имя файла"
+        case "LEGO_NXT_SPEED", "LEGO_EV3_SPEED", "PHIRO_SPEED": return "скорость"
+        case "LEGO_NXT_DEGREES", "LEGO_EV3_DEGREES": return "градусов"
+        case "PHIRO_DURATION_IN_SECONDS", "LEGO_NXT_DURATION_IN_SECONDS", "LEGO_EV3_DURATION_IN_SECONDS": return "секунд"
+        case "PHIRO_LIGHT_RED": return "красный"
+        case "PHIRO_LIGHT_GREEN": return "зелёный"
+        case "PHIRO_LIGHT_BLUE": return "синий"
+        case "ARDUINO_ANALOG_PIN_NUMBER": return "контакт"
+        case "ARDUINO_ANALOG_PIN_VALUE": return "значение"
         default:
             return rawValue.lowercased().replacingOccurrences(of: "_", with: " ")
         }
@@ -328,7 +336,7 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
             case "SetInstrumentBrick": spinnerBackedFields = ["NOTE"]
             case "SetLookBrick": spinnerBackedFields = ["LOOK_INDEX"]
             case "SetBackgroundBrick", "SetBackgroundAndWaitBrick": spinnerBackedFields = ["BACKGROUND_REQUEST"]
-            case "SceneStartBrick", "SceneTransitionBrick": spinnerBackedFields = ["STRING"]
+            case "SceneStartBrick", "SceneTransitionBrick", "SetListeningLanguageBrick": spinnerBackedFields = ["STRING"]
             default: spinnerBackedFields = []
             }
         } else {
@@ -431,7 +439,7 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
             case "SetInstrumentBrick":
                 selector("Выбрать инструмент", in: &suffixElements)
             case "SetListeningLanguageBrick":
-                selector("Выбрать язык", in: &suffixElements)
+                selector(compatibleBrick.archivedDisplayValue(for: "language", fallback: "Выбрать язык"), in: &suffixElements)
             case "SetLookBrick":
                 selector(compatibleBrick.archivedDisplayValue(for: "lookName", fallback: "Выбрать образ"), in: &suffixElements)
             case "SetBackgroundBrick", "SetBackgroundAndWaitBrick":
@@ -441,7 +449,23 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
             case "SceneStartBrick", "SceneTransitionBrick":
                 selector(compatibleBrick.archivedDisplayValue(for: "sceneName", fallback: "Выбрать сцену"), in: &suffixElements)
             case "ChooseCameraBrick":
-                selector("Выбрать камеру", in: &suffixElements)
+                selector(compatibleBrick.archivedDisplayValue(for: "camera", fallback: "Выбрать камеру"), in: &suffixElements)
+            case "LegoEv3MotorMoveBrick", "LegoEv3MotorStopBrick":
+                selector(compatibleBrick.archivedDisplayValue(for: "motor", fallback: "Выбрать мотор EV3"), in: &prefixElements)
+            case "LegoNxtMotorMoveBrick", "LegoNxtMotorStopBrick", "LegoNxtMotorTurnAngleBrick":
+                selector(compatibleBrick.archivedDisplayValue(for: "motor", fallback: "Выбрать мотор NXT"), in: &prefixElements)
+            case "LegoEv3SetLedBrick":
+                selector(compatibleBrick.archivedDisplayValue(for: "led", fallback: "Выбрать состояние LED"), in: &prefixElements)
+            case "PhiroMotorMoveBackwardBrick", "PhiroMotorMoveForwardBrick", "PhiroMotorStopBrick":
+                selector(compatibleBrick.archivedDisplayValue(for: "motor", fallback: "Выбрать мотор Phiro"), in: &prefixElements)
+            case "PhiroPlayToneBrick":
+                label("тон", in: &prefixElements)
+                selector(compatibleBrick.archivedDisplayValue(for: "tone", fallback: "Выбрать тон"), in: &prefixElements)
+            case "PhiroRGBLightBrick":
+                selector(compatibleBrick.archivedDisplayValue(for: "action", fallback: "Выбрать действие подсветки"), in: &prefixElements)
+            case "SetNfcTagBrick":
+                label("как тип записи", in: &suffixElements)
+                selector(compatibleBrick.archivedDisplayValue(for: "ndefRecord", fallback: "Выбрать тип записи"), in: &suffixElements)
             case "AskBrick":
                 label("и сохранить введенный ответ в", in: &suffixElements)
                 selector(compatibleBrick.selectedUserVariable?.name ?? "Выбрать переменную", in: &suffixElements)
