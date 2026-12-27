@@ -121,7 +121,7 @@ enum PocketCodeAndroidLayoutRenderer {
                     input.layer.cornerRadius = 5
                     input.clipsToBounds = true
                     input.textAlignment = .center
-                    input.font = .systemFont(ofSize: 15, weight: .semibold)
+                    input.font = .systemFont(ofSize: styleSize, weight: .semibold)
                     input.borderStyle = .none
                     input.autocorrectionType = .no
                     input.spellCheckingType = .no
@@ -189,8 +189,8 @@ enum PocketCodeAndroidLayoutRenderer {
             icon.contentMode = .scaleAspectFit
             icon.translatesAutoresizingMaskIntoConstraints = false
             NSLayoutConstraint.activate([
-                icon.widthAnchor.constraint(equalToConstant: 30),
-                icon.heightAnchor.constraint(equalToConstant: 30)
+                icon.widthAnchor.constraint(equalToConstant: 40),
+                icon.heightAnchor.constraint(equalToConstant: 40)
             ])
             row.insertArrangedSubview(icon, at: 0)
         }
