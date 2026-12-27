@@ -94,7 +94,7 @@ enum PocketCodeAndroidLayoutRenderer {
                         icon.widthAnchor.constraint(equalToConstant: 40),
                         icon.heightAnchor.constraint(equalToConstant: 40)
                     ])
-                    row.addArrangedSubview(icon)
+                    currentRow.addArrangedSubview(icon)
                     insertedIcon = true
                 }
                 continue
@@ -118,7 +118,7 @@ enum PocketCodeAndroidLayoutRenderer {
                 checkbox.addAction(UIAction { [weak checkbox] _ in
                     checkbox?.isSelected.toggle()
                 }, for: .touchUpInside)
-                row.addArrangedSubview(checkbox)
+                currentRow.addArrangedSubview(checkbox)
                 continue
             }
             let styleName = (child.attributes["style"] ?? "").replacingOccurrences(of: "@style/", with: "")
@@ -161,7 +161,7 @@ enum PocketCodeAndroidLayoutRenderer {
                     input.addAction(UIAction { [weak input] _ in
                         onFieldChanged(currentIndex, input?.text ?? "")
                     }, for: .editingDidEnd)
-                    row.addArrangedSubview(input)
+                    currentRow.addArrangedSubview(input)
                     continue
                 }
                 label.text = value.isEmpty ? "…" : value
@@ -199,7 +199,7 @@ enum PocketCodeAndroidLayoutRenderer {
                 label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
                 textIndex += 1
             }
-            row.addArrangedSubview(label)
+            currentRow.addArrangedSubview(label)
         }
 
         if !renderedFormulaField && fieldValues.isEmpty && !detail.isEmpty {
@@ -210,7 +210,7 @@ enum PocketCodeAndroidLayoutRenderer {
             summary.numberOfLines = 1
             summary.lineBreakMode = .byTruncatingTail
             summary.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-            row.addArrangedSubview(summary)
+            currentRow.addArrangedSubview(summary)
         }
 
         if !insertedIcon, let iconImage = PocketCodeAndroidAssets.categoryIcon(for: category) {
@@ -228,6 +228,17 @@ enum PocketCodeAndroidLayoutRenderer {
         content.backgroundColor = .clear
         content.translatesAutoresizingMaskIntoConstraints = false
         return content
+    }
+
+    private static func makeHorizontalRow() -> UIStackView {
+        let row = UIStackView()
+        row.axis = .horizontal
+        row.alignment = .center
+        row.distribution = .fill
+        row.spacing = PocketCodeAndroidAssets.androidDimension(named: "material_design_spacing_small") ?? 8
+        row.isLayoutMarginsRelativeArrangement = true
+        row.layoutMargins = UIEdgeInsets(top: 7, left: 13, bottom: 7, right: 12)
+        return row
     }
 
     /// Preserve the order of controls while flattening Android wrapper containers.
