@@ -1,6 +1,6 @@
 import Foundation
 
-open class ClearUserListBrick: BrickBaseType {
+open class ClearUserListBrick: BrickBaseType, UserListSelectableBrick {
     public var selectedUserList: UserList?
 
     public required init() { super.init() }
