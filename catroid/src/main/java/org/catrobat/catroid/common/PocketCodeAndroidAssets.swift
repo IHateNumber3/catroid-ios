@@ -221,6 +221,23 @@ public enum PocketCodeAndroidAssets {
         return xml
     }
 
+    /// Preload every real Pocket Code brick layout at app startup so the editor never
+    /// has to discover and read its XML files while the user is scrolling the palette.
+    @discardableResult
+    public static func preloadBrickLayouts() -> Int {
+        var loaded: [String: String] = [:]
+        for url in bundledResourceURLs where url.deletingLastPathComponent().lastPathComponent == "layout" {
+            let filename = url.lastPathComponent
+            guard filename.hasPrefix("brick_"), filename.hasSuffix(".xml"),
+                  let xml = try? String(contentsOf: url, encoding: .utf8) else { continue }
+            loaded[filename] = xml
+        }
+        lock.lock()
+        for (filename, xml) in loaded { layoutXMLCache[filename] = xml }
+        lock.unlock()
+        return loaded.count
+    }
+
     /// Read a named Android style and return its item values without compiling Android resources.
     public static func androidStyleAttributes(named styleName: String) -> [String: String] {
         lock.lock()
