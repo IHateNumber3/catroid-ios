@@ -550,10 +550,16 @@ public enum CatrobatScriptArchiveCodec {
         if let value = node[child: "commentedOut"]?.text.trimmingCharacters(in: .whitespacesAndNewlines) {
             base.setCommentedOut(value == "true" || value == "1")
         }
-        if let variableBrick = brick as? UserVariableSelectableBrick,
-           let variableNode = node[child: "userVariable"] {
-            let name = variableNode[child: "name"]?.text
-                ?? variableNode.attributes["name"]
+        if let variableBrick = brick as? UserVariableSelectableBrick {
+            // Older Pocket Code archives serialize the selected variable in more
+            // than one XStream shape: a nested <name>, a name attribute, or plain
+            // text. Some early exports also used a sibling variableName element.
+            let variableNode = node[child: "userVariable"]
+            let name = variableNode?[child: "name"]?.text
+                ?? variableNode?.attributes["name"]
+                ?? variableNode?.text
+                ?? node[child: "userVariableName"]?.text
+                ?? node[child: "variableName"]?.text
                 ?? ""
             if !name.isEmpty {
                 let project = ProjectManager.shared.currentProject
