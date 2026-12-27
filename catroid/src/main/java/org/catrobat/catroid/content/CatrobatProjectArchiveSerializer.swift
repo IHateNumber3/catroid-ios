@@ -594,7 +594,8 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
     }
 
     private func decodeVariable(_ node: CatrobatXMLNode) -> UserVariable {
-        let name = node[child: "name"]?.text ?? node.attributes["name"] ?? ""
+        let name = (node[child: "name"]?.text ?? node.attributes["name"] ?? node.text)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
         let variable = UserVariable(name: name)
         variable.initialIndex = Int(node[child: "initialIndex"]?.text
             ?? node.attributes["initialIndex"] ?? "") ?? -1
@@ -606,7 +607,8 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
     }
 
     private func decodeUserList(_ node: CatrobatXMLNode) -> UserList {
-        let name = node[child: "name"]?.text ?? node.attributes["name"] ?? ""
+        let name = (node[child: "name"]?.text ?? node.attributes["name"] ?? node.text)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
         let list = UserList(name: name)
         list.initialIndex = Int(node[child: "initialIndex"]?.text
             ?? node.attributes["initialIndex"] ?? "") ?? -1
