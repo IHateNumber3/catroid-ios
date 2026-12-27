@@ -237,7 +237,10 @@ public enum CatrobatScriptArchiveCodec {
         node.attributes["posY"] = String(script.posY)
         node.removeChildren(named: "posX")
         node.removeChildren(named: "posY")
-        node.setChild(CatrobatXMLNode(name: "brickList", children: script.brickList.map(encodeBrick)))
+        // ScriptBrick triggers belong to the script header, never to its executable
+        // brickList. Older iOS palette versions incorrectly inserted them as body bricks.
+        let executableBricks = script.brickList.filter { !isScriptTriggerBrick($0) }
+        node.setChild(CatrobatXMLNode(name: "brickList", children: executableBricks.map(encodeBrick)))
         node.setText(String(script.commentedOut), forChild: "commentedOut")
         if let broadcast = script as? BroadcastScript {
             node.setText(broadcast.broadcastMessage ?? "", forChild: "receivedMessage")
@@ -595,6 +598,10 @@ public enum CatrobatScriptArchiveCodec {
         let isCommentedOut = node[child: "commentedOut"]?.text.trimmingCharacters(in: .whitespacesAndNewlines)
         if let brickList = node[child: "brickList"] {
             for brickNode in brickList.children where brickNode.name == "brick" {
+                let brickType = brickNode.attributes["type"] ?? ""
+                // Migrate legacy duplicate event-trigger blocks back to their native
+                // Script type. Their real trigger already lives in the script header.
+                guard !isScriptTriggerBrickType(brickType) else { continue }
                 script.addBrick(decodeBrick(brickNode, sprite: sprite))
             }
         }
@@ -1181,6 +1188,32 @@ public enum CatrobatScriptArchiveCodec {
                 element.additionalChildren.compactMap { $0 }.map { encodeFormulaElement($0) }))
         }
         return CatrobatXMLNode(name: name, children: children)
+    }
+
+    private static let scriptTriggerBrickTypeNames: Set<String> = [
+        "BroadcastReceiverBrick",
+        "WhenBrick",
+        "WhenConditionBrick",
+        "WhenBackgroundChangesBrick",
+        "WhenStartedBrick",
+        "WhenClonedBrick",
+        "EmptyEventBrick",
+        "WhenNfcBrick",
+        "WhenGamepadButtonBrick",
+        "WhenRaspiPinChangedBrick",
+        "WhenTouchDownBrick",
+        "WhenBounceOffBrick",
+        "UserDefinedReceiverBrick"
+    ]
+
+    private static func isScriptTriggerBrickType(_ name: String) -> Bool {
+        scriptTriggerBrickTypeNames.contains(name)
+    }
+
+    private static func isScriptTriggerBrick(_ brick: Brick) -> Bool {
+        let typeName = (brick as? ArchivedBrick)?.archivedTypeName
+            ?? String(describing: type(of: brick))
+        return isScriptTriggerBrickType(typeName)
     }
 
     private static func makeScript(_ name: String) -> Script? {
