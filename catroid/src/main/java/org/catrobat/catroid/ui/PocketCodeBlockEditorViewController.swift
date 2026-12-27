@@ -220,13 +220,20 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
             // Render the script trigger as a real Android-skinned event brick,
             // not as a rounded decorative label.
             let eventBrick = script.scriptBrick
+            let eventDetail = eventDescription(for: eventBrick)
+            let eventLayout = androidLayoutName(for: eventBrick).flatMap {
+                PocketCodeAndroidLayoutRenderer.makeView(layoutName: $0, title: "Как только",
+                                                           detail: eventDetail, fieldValues: [],
+                                                           category: "События")
+            }
             let event = PocketCodeBrickCard(
                 title: "Как только",
-                detail: eventDescription(for: eventBrick),
+                detail: eventDetail,
                 color: PocketCodeAndroidAssets.brickTint(for: "События") ?? CatroidMaterial3.secondary,
                 isControl: false,
                 androidBackground: androidBackground(for: eventBrick),
-                minimumHeight: androidHeight(for: eventBrick)
+                minimumHeight: androidHeight(for: eventBrick),
+                layoutContent: eventLayout
             )
             event.isAccessibilityElement = true
             event.accessibilityLabel = "Как только, событие: \(eventDescription(for: eventBrick))"
