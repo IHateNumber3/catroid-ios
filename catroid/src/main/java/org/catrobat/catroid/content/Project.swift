@@ -123,6 +123,10 @@ public final class Project {
         guard let i = userVariables.firstIndex(where: { $0.name == name }) else { return false }
         userVariables.remove(at: i); return true
     }
+    @discardableResult public func removeMultiplayerVariable(_ name: String) -> Bool {
+        guard let i = multiplayerVariables.firstIndex(where: { $0.name == name }) else { return false }
+        multiplayerVariables.remove(at: i); return true
+    }
 
     public func getUserListsCopy() -> [UserList] {
         return userLists.map { UserList(name: $0.name, value: $0.value) }
