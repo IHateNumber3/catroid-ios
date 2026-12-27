@@ -162,7 +162,7 @@ public final class SpriteViewController: UIViewController, UIDocumentPickerDeleg
             ("Когда объект создан как клон", { WhenClonedScript() }),
             ("Когда объект отскакивает", { WhenBounceOffScript(spriteToBounceOffName: nil) }),
             ("Когда меняется фон", { WhenBackgroundChangesScript() }),
-            ("Когда получено сообщение", { BroadcastScript(receivedMessage: "сообщение1") }),
+            ("Когда получено сообщение", { BroadcastScript(receivedMessage: nil) }),
             ("Когда условие истинно", { WhenConditionScript(formula: Formula(0)) }),
             ("Когда нажата кнопка геймпада", { WhenGamepadButtonScript(action: "A") }),
             ("Когда обнаружена NFC-метка", { WhenNfcScript(nfcTag: nil) }),
