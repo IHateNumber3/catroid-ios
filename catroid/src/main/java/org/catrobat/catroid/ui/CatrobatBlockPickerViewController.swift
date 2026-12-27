@@ -1,5 +1,29 @@
 import UIKit
 
+private final class AndroidFormulaFieldPreview: UITextField {
+    private let underline = CALayer()
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        borderStyle = .none
+        backgroundColor = .clear
+        layer.addSublayer(underline)
+    }
+
+    required init?(coder: NSCoder) {
+        super.init(coder: coder)
+        borderStyle = .none
+        backgroundColor = .clear
+        layer.addSublayer(underline)
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        underline.backgroundColor = UIColor.white.cgColor
+        underline.frame = CGRect(x: 0, y: bounds.height - 1, width: bounds.width, height: 1)
+    }
+}
+
 /// Android Pocket Code category list and brick picker.
 public final class CatrobatBlockPickerViewController: UIViewController, UITableViewDataSource, UITableViewDelegate, UISearchBarDelegate {
     private let onSelect: (Brick) -> Void
@@ -261,24 +285,33 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
     }
 
     private func prototypeToken(_ text: String, editable: Bool = false) -> UIView {
+        if editable {
+            let field = AndroidFormulaFieldPreview()
+            field.text = text
+            field.textColor = .white
+            field.font = .systemFont(ofSize: 16, weight: .regular)
+            field.textAlignment = .center
+            field.adjustsFontSizeToFitWidth = true
+            field.minimumFontSize = 12
+            field.isUserInteractionEnabled = false
+            field.accessibilityIdentifier = "android-edit-text"
+            field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+            field.heightAnchor.constraint(greaterThanOrEqualToConstant: 27).isActive = true
+            field.widthAnchor.constraint(greaterThanOrEqualToConstant: 48).isActive = true
+            return field
+        }
+
         let label = UILabel()
         label.text = text.isEmpty ? " " : text
-        label.accessibilityIdentifier = editable ? "android-edit-text" : "android-brick-token"
+        label.accessibilityIdentifier = "android-brick-token"
         label.textColor = .white
-        label.font = .systemFont(ofSize: 13, weight: editable ? .semibold : .regular)
+        label.font = .systemFont(ofSize: 16, weight: .bold)
         label.textAlignment = .center
         label.numberOfLines = 1
+        label.lineBreakMode = .byTruncatingTail
         label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        label.backgroundColor = editable
-            ? UIColor.black.withAlphaComponent(0.22)
-            : UIColor.white.withAlphaComponent(0.10)
-        label.layer.cornerRadius = 4
-        label.layer.borderWidth = editable ? 1 : 0
-        label.layer.borderColor = UIColor.white.withAlphaComponent(0.42).cgColor
-        label.clipsToBounds = true
+        label.backgroundColor = .clear
         label.heightAnchor.constraint(greaterThanOrEqualToConstant: 27).isActive = true
-        label.widthAnchor.constraint(greaterThanOrEqualToConstant: editable ? 42 : 0).isActive = true
-        label.layoutMargins = UIEdgeInsets(top: 3, left: 7, bottom: 3, right: 7)
         return label
     }
 
@@ -301,7 +334,7 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
     private func makePrototypeLayout(for item: (category: String, title: String, factory: () -> Brick),
                                      brick: Brick) -> BrickLayout {
         let flow = BrickLayout()
-        flow.horizontalSpacing = 5
+        flow.horizontalSpacing = 8
         flow.verticalSpacing = 3
         flow.usePng = true
         flow.forcesNewLine = { view in
