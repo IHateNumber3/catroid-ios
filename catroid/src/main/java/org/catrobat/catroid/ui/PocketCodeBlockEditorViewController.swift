@@ -1221,7 +1221,10 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
     }
 
     private func androidBackground(for brick: Brick) -> UIImage? {
-        let typeName = String(describing: type(of: brick))
+        // Imported Android-compatible bricks retain their original Java type name.
+        // Use it before the Swift wrapper name when resolving the Android drawable.
+        let typeName = (brick as? AndroidCompatibleBrick)?.androidTypeName
+            ?? String(describing: type(of: brick))
         let category: String
 
         if typeName.hasPrefix("LegoNxt") {
