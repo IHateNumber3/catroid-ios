@@ -344,8 +344,13 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
     }
 
     private func editRaspberryPiEvent(_ raspi: RaspiInterruptScript) {
-        let pins = [3, 5, 7, 8, 10, 11, 12, 13, 15, 16, 18, 19, 21, 22, 23, 24, 26,
-                    29, 31, 32, 33, 35, 36, 37, 38, 40]
+        // Match RaspberryPiService's legacy GPIO list when no board revision
+        // has been configured in this iOS build; retain an imported pin if needed.
+        var pins = [3, 5, 7, 8, 10, 11, 12, 13, 15, 16, 18, 19, 21, 22, 23, 24, 26]
+        if let currentPin = Int(raspi.pin ?? ""), !pins.contains(currentPin) {
+            pins.append(currentPin)
+            pins.sort()
+        }
         let pinSheet = UIAlertController(title: "Raspberry Pi GPIO", message: "Выбери контакт.", preferredStyle: .actionSheet)
         for pin in pins {
             pinSheet.addAction(UIAlertAction(title: String(pin), style: .default) { [weak self] _ in
