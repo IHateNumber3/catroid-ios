@@ -210,6 +210,86 @@ public enum PocketCodeAndroidAssets {
         return try? String(contentsOf: url, encoding: .utf8)
     }
 
+    /// Read a named Android style and return its item values without compiling Android resources.
+    public static func androidStyleAttributes(named styleName: String) -> [String: String] {
+        guard let url = resourceURL(named: "styles.xml", in: "values"),
+              let data = try? Data(contentsOf: url) else { return [:] }
+        final class StyleLookup: NSObject, XMLParserDelegate {
+            let target: String
+            var values: [String: String] = [:]
+            private var inside = false
+            private var itemName: String?
+            private var itemText = ""
+            init(target: String) { self.target = target }
+            func parser(_ parser: XMLParser, didStartElement elementName: String,
+                        namespaceURI: String?, qualifiedName qName: String?,
+                        attributes attributesDict: [String: String] = [:]) {
+                if elementName == "style", attributesDict["name"] == target { inside = true }
+                if inside && elementName == "item" {
+                    itemName = attributesDict["name"]
+                    itemText = ""
+                }
+            }
+            func parser(_ parser: XMLParser, foundCharacters string: String) {
+                if itemName != nil { itemText += string }
+            }
+            func parser(_ parser: XMLParser, didEndElement elementName: String,
+                        namespaceURI: String?, qualifiedName qName: String?) {
+                if elementName == "item", let name = itemName {
+                    values[name] = itemText.trimmingCharacters(in: .whitespacesAndNewlines)
+                    itemName = nil
+                }
+                if elementName == "style" && inside { inside = false }
+            }
+        }
+        let lookup = StyleLookup(target: styleName)
+        let parser = XMLParser(data: data)
+        parser.delegate = lookup
+        _ = parser.parse()
+        return lookup.values
+    }
+
+    /// Resolve an Android dimension resource into UIKit points (1dp = 1pt at the design scale).
+    public static func androidDimension(named name: String) -> CGFloat? {
+        guard let url = resourceURL(named: "dimens.xml", in: "values"),
+              let xml = try? String(contentsOf: url, encoding: .utf8),
+              let data = xml.data(using: .utf8) else { return nil }
+        final class DimensionLookup: NSObject, XMLParserDelegate {
+            let target: String
+            var value: CGFloat?
+            private var inside = false
+            private var text = ""
+            init(target: String) { self.target = target }
+            func parser(_ parser: XMLParser, didStartElement elementName: String,
+                        namespaceURI: String?, qualifiedName qName: String?,
+                        attributes attributesDict: [String: String] = [:]) {
+                if elementName == "dimen", attributesDict["name"] == target {
+                    inside = true
+                    text = ""
+                }
+            }
+            func parser(_ parser: XMLParser, foundCharacters string: String) {
+                if inside { text += string }
+            }
+            func parser(_ parser: XMLParser, didEndElement elementName: String,
+                        namespaceURI: String?, qualifiedName qName: String?) {
+                if elementName == "dimen", inside {
+                    let number = text.trimmingCharacters(in: .whitespacesAndNewlines)
+                        .replacingOccurrences(of: "dp", with: "")
+                        .replacingOccurrences(of: "dip", with: "")
+                        .replacingOccurrences(of: "sp", with: "")
+                    value = Double(number).map(CGFloat.init)
+                    inside = false
+                }
+            }
+        }
+        let lookup = DimensionLookup(target: name)
+        let parser = XMLParser(data: data)
+        parser.delegate = lookup
+        _ = parser.parse()
+        return lookup.value
+    }
+
     /// Resolve Android @string references from the bundled Russian resources, then default resources.
     public static func androidString(named name: String) -> String? {
         final class Lookup: NSObject, XMLParserDelegate {
