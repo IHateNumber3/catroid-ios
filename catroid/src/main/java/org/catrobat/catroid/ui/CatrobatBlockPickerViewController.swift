@@ -103,6 +103,8 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
         tableView.delegate = self
         CatroidMaterial3.style(tableView, grouped: false)
         tableView.separatorStyle = .none
+        tableView.backgroundColor = CatroidMaterial3.background
+        tableView.isOpaque = false
         tableView.rowHeight = 72
         tableView.register(UITableViewCell.self, forCellReuseIdentifier: "BlockPickerCell")
         [searchBar, categoryScroll, tableView].forEach {
@@ -150,7 +152,9 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
             button.setImage(PocketCodeAndroidAssets.categoryIcon(for: category, tint: .white), for: .normal)
             button.imageView?.contentMode = .scaleAspectFit
             button.imageEdgeInsets = UIEdgeInsets(top: 25, left: 0, bottom: 25, right: 10)
+            button.backgroundColor = categoryBackgroundColor(for: category)
             button.setBackgroundImage(PocketCodeAndroidAssets.categoryBackground(for: category), for: .normal)
+            button.layer.masksToBounds = true
             button.heightAnchor.constraint(equalToConstant: 90).isActive = true
             button.accessibilityLabel = category
             button.addAction(UIAction { [weak self] _ in
@@ -780,10 +784,21 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
         // Auto Layout calculates the actual row height.
         let fieldCount = prototypeFormulaFields(for: prototype).count
         let height = fieldCount >= 3 ? 3 : (fieldCount == 2 ? 2 : 1)
+        // Keep the Android category color visible even if a nine-patch asset
+        // is absent or cannot be decoded. A nil UIImageView image otherwise
+        // exposes UITableViewCell's default white background.
+        let background = UIView()
+        background.backgroundColor = categoryBackgroundColor(for: item.category)
         let androidBrick = UIImageView(image: PocketCodeAndroidAssets.brickBackground(for: item.category, height: height))
+        androidBrick.frame = background.bounds
+        androidBrick.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         androidBrick.contentMode = .scaleToFill
         androidBrick.clipsToBounds = false
-        cell.backgroundView = androidBrick
+        background.addSubview(androidBrick)
+        cell.backgroundView = background
+        cell.backgroundColor = .clear
+        cell.contentView.backgroundColor = .clear
+        cell.contentView.isOpaque = false
         cell.clipsToBounds = false
         let selected = UIView()
         selected.backgroundColor = UIColor.white.withAlphaComponent(0.18)
@@ -802,6 +817,27 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
         guard !isUnavailableInTeenBuild(brick) else { return }
         onSelect(brick)
         dismiss(animated: true)
+    }
+
+    private func categoryBackgroundColor(for category: String) -> UIColor {
+        switch category {
+        case "Движение", "Физика": return UIColor(red: 64/255, green: 138/255, blue: 197/255, alpha: 1)
+        case "Образы", "Внешний вид": return UIColor(red: 107/255, green: 156/255, blue: 73/255, alpha: 1)
+        case "Звук", "Звук и речь": return UIColor(red: 143/255, green: 76/255, blue: 186/255, alpha: 1)
+        case "Управление", "Условия": return UIColor(red: 249/255, green: 151/255, blue: 97/255, alpha: 1)
+        case "Данные", "Тестирование": return UIColor(red: 242/255, green: 78/255, blue: 80/255, alpha: 1)
+        case "События": return UIColor(red: 207/255, green: 87/255, blue: 23/255, alpha: 1)
+        case "Устройство", "Arduino", "Raspberry Pi": return UIColor(red: 149/255, green: 117/255, blue: 12/255, alpha: 1)
+        case "Перо": return UIColor(red: 48/255, green: 87/255, blue: 22/255, alpha: 1)
+        case "Плоттер": return UIColor(red: 145/255, green: 13/255, blue: 6/255, alpha: 1)
+        case "Лазерный резак": return UIColor(red: 170/255, green: 39/255, blue: 78/255, alpha: 1)
+        case "AR.Drone 2.0", "Jumping Sumo": return UIColor(red: 174/255, green: 166/255, blue: 38/255, alpha: 1)
+        case "LEGO NXT", "LEGO EV3": return UIColor(red: 252/255, green: 203/255, blue: 65/255, alpha: 1)
+        case "Вышивка": return UIColor(red: 207/255, green: 122/255, blue: 166/255, alpha: 1)
+        case "Phiro": return UIColor(red: 38/255, green: 166/255, blue: 174/255, alpha: 1)
+        case "Ваши блоки": return UIColor(red: 57/255, green: 92/255, blue: 171/255, alpha: 1)
+        default: return CatroidMaterial3.background
+        }
     }
 
     private func color(for category: String) -> UIColor {
