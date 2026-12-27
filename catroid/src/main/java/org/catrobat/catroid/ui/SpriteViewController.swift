@@ -750,6 +750,7 @@ public final class ScriptEditorViewController: UIViewController {
         for variable in availableVariables {
             alert.addAction(UIAlertAction(title: variable.name, style: .default) { [weak self] _ in
                 brick.selectedUserVariable = variable
+                self?.persist()
                 self?.editVariableBrickFields(brick, formulaBrick: formulaBrick, showTextColor: showTextColor)
             })
         }
@@ -759,6 +760,7 @@ public final class ScriptEditorViewController: UIViewController {
         if let current, !availableVariables.contains(where: { $0 === current }) {
             alert.addAction(UIAlertAction(title: "Использовать текущую: " + current.name, style: .default) { [weak self] _ in
                 brick.selectedUserVariable = current
+                self?.persist()
                 self?.editVariableBrickFields(brick, formulaBrick: formulaBrick, showTextColor: showTextColor)
             })
         }
@@ -779,6 +781,7 @@ public final class ScriptEditorViewController: UIViewController {
             let variable = UserVariable(name: name)
             self.sprite.addUserVariable(variable)
             brick.selectedUserVariable = variable
+            self.persist()
             self.editVariableBrickFields(brick, formulaBrick: formulaBrick, showTextColor: showTextColor)
         })
         present(alert, animated: true)
@@ -804,6 +807,7 @@ public final class ScriptEditorViewController: UIViewController {
                     guard let value = Double((textFields[index].text ?? "").replacingOccurrences(of: ",", with: ".")) else { return }
                     formulaBrick.setFormulaWithBrickField(field.0, Formula(value))
                 }
+                self.persist()
                 DispatchQueue.main.async { [weak self] in self?.openColorFormulaEditor(brick) }
             })
         }
