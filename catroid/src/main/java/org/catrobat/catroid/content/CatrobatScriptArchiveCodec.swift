@@ -872,11 +872,6 @@ public enum CatrobatScriptArchiveCodec {
         }
         indexParents(root)
 
-        func textValue(_ node: CatrobatXMLNode, _ key: String) -> String? {
-            if let nested = node.descendants(named: key).first?.text, !nested.isEmpty { return nested }
-            return node.attributes[key]
-        }
-
         func targetValue(_ node: CatrobatXMLNode, _ key: String) -> String? {
             if let direct = node[child: key]?.text, !direct.isEmpty { return direct }
             if let nested = node.descendants(named: key).first?.text, !nested.isEmpty { return nested }
