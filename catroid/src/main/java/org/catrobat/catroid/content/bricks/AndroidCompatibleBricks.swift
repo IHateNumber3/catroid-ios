@@ -94,14 +94,7 @@ open class AndroidCompatibleBrick: UserVariableBrickWithFormula {
     }
 
     private func archivedSound(in sprite: Sprite) -> SoundInfo? {
-        guard let node = catrobatXMLArchive?[child: "sound"] else { return nil }
-        let name = node.attributes["name"] ?? node[child: "name"]?.text ?? ""
-        let rawFileName = node.attributes["fileName"] ?? node[child: "fileName"]?.text ?? ""
-        let fileName = rawFileName.isEmpty ? "" : URL(fileURLWithPath: rawFileName).lastPathComponent
-        return sprite.soundList.first {
-            (!fileName.isEmpty && $0.fileName?.caseInsensitiveCompare(fileName) == .orderedSame) ||
-            (!name.isEmpty && $0.name.localizedCaseInsensitiveCompare(name) == .orderedSame)
-        }
+        return CatrobatScriptArchiveCodec.resolveArchivedSound(catrobatXMLArchive?[child: "sound"], in: sprite)
     }
 
     /// Human-readable value retained from an Android Spinner selection.
