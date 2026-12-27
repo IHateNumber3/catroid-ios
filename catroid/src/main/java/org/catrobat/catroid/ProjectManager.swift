@@ -272,10 +272,11 @@ public final class ProjectManager {
     }
 
     private func localizeBackgroundSprites(_ project: Project, _ localizedName: String) {
+        // Imported object names are part of the Catrobat project data. Never
+        // replace the creator's original background/object name with a localized
+        // UI label during import (for example "Фон" must remain "Фон").
         for scene in project.sceneList where !scene.spriteList.isEmpty {
-            let background = scene.spriteList[0]
-            background.renameSpriteAndUpdateCollisionFormulas(localizedName, scene: scene)
-            background.look.zIndex = 0
+            scene.spriteList[0].look.zIndex = 0
         }
     }
 
