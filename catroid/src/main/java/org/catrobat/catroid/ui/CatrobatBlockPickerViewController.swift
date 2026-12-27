@@ -376,24 +376,53 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
         flow.addSubview(titleLabel)
 
         let fields = prototypeFormulaFields(for: brick)
-        let selectionToken: UIView?
+        var selectionTokens: [UIView] = []
+        func appendSelector(_ title: String) {
+            let token = prototypeToken(title)
+            token.accessibilityIdentifier = "android-spinner"
+            selectionTokens.append(token)
+        }
+
         if let soundBrick = brick as? PlaySoundBrick {
-            selectionToken = prototypeToken(soundBrick.sound?.name ?? "Выбрать звук")
+            appendSelector(soundBrick.sound?.name ?? "Выбрать звук")
+        } else if let forEachBrick = brick as? ForItemInUserListBrick {
+            // Android brick_for_item_in_userlist.xml contains two full-width Spinners:
+            // the source list and the loop variable.
+            appendSelector("Выбрать список")
+            appendSelector(forEachBrick.userVariable?.name ?? "Выбрать переменную")
         } else if let variableBrick = brick as? UserVariableSelectableBrick {
-            selectionToken = prototypeToken(variableBrick.userVariable?.name ?? "Выбрать переменную")
-        } else if let compatibleBrick = brick as? AndroidCompatibleBrick,
-                  compatibleBrick.requiresVariableSelection {
-            selectionToken = prototypeToken(compatibleBrick.selectedUserVariable?.name ?? "Выбрать переменную")
+            appendSelector(variableBrick.userVariable?.name ?? "Выбрать переменную")
+        } else if let compatibleBrick = brick as? AndroidCompatibleBrick {
+            switch compatibleBrick.androidTypeName {
+            case "AssertUserListsBrick":
+                // Android brick_assert_userlists.xml has actual and expected list Spinners.
+                appendSelector("Фактический список")
+                appendSelector("Ожидаемый список")
+            case "StoreCSVIntoUserListBrick":
+                appendSelector("Выбрать список")
+            case "PlaySoundAtBrick", "PlaySoundAndWaitBrick":
+                appendSelector("Выбрать звук")
+            case "PlayDrumForBeatsBrick":
+                appendSelector("Выбрать ударный инструмент")
+            case "SetInstrumentBrick":
+                appendSelector("Выбрать инструмент")
+            case "SetListeningLanguageBrick":
+                appendSelector("Выбрать язык")
+            case "ChooseCameraBrick":
+                appendSelector("Выбрать камеру")
+            default:
+                if compatibleBrick.requiresVariableSelection {
+                    appendSelector(compatibleBrick.selectedUserVariable?.name ?? "Выбрать переменную")
+                }
+            }
         } else if let parameterizedBrick = brick as? ParameterizedBrick {
             let selectedLists = parameterizedBrick.userLists.map(\.name).joined(separator: ", ")
-            selectionToken = prototypeToken(selectedLists.isEmpty ? "Выбрать список" : selectedLists)
-        } else {
-            selectionToken = nil
+            appendSelector(selectedLists.isEmpty ? "Выбрать список" : selectedLists)
         }
 
         let isVariableRange = fields.contains(where: { $0.0 == "от" }) &&
             fields.contains(where: { $0.0 == "до" })
-        if fields.count == 1, selectionToken == nil, let field = fields.first {
+        if fields.count == 1, selectionTokens.isEmpty, let field = fields.first {
             flow.addSubview(prototypeToken(field.1, editable: true))
             flow.addSubview(prototypeToken(field.0))
         } else {
@@ -409,11 +438,10 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
         }
 
         // brick_for_variable_from_to.xml places the "in" label before its Spinner.
-        if isVariableRange && selectionToken != nil {
+        if isVariableRange && !selectionTokens.isEmpty {
             flow.addSubview(prototypeToken("в"))
         }
-        if let selectionToken {
-            selectionToken.accessibilityIdentifier = "android-spinner"
+        for selectionToken in selectionTokens {
             flow.addSubview(selectionToken)
         }
         return flow
