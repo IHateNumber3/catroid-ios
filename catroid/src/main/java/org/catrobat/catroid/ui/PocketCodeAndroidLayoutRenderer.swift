@@ -123,6 +123,9 @@ enum PocketCodeAndroidLayoutRenderer {
             }
             let styleName = (child.attributes["style"] ?? "").replacingOccurrences(of: "@style/", with: "")
             let style = styleName.isEmpty ? [:] : PocketCodeAndroidAssets.androidStyleAttributes(named: styleName)
+            func resolvedAttribute(_ name: String) -> String? {
+                child.attributes[name] ?? style[name]
+            }
             let label = UILabel()
             label.numberOfLines = 1
             label.lineBreakMode = .byTruncatingTail
@@ -132,7 +135,12 @@ enum PocketCodeAndroidLayoutRenderer {
             } ?? (isValueField
                 ? (PocketCodeAndroidAssets.androidDimension(named: "text_size_large") ?? 18)
                 : (PocketCodeAndroidAssets.androidDimension(named: "text_size_medium") ?? 16))
-            label.font = .systemFont(ofSize: styleSize, weight: isValueField ? .semibold : .medium)
+            let androidTextColor = PocketCodeAndroidAssets.androidColor(resolvedAttribute("android:textColor"))
+            if isValueField {
+                label.textColor = androidTextColor ?? UIColor(red: 0.16, green: 0.18, blue: 0.20, alpha: 1)
+            } else {
+                label.textColor = androidTextColor ?? .white
+            }
             if isValueField {
                 let value = fieldValues.indices.contains(fieldIndex) ? fieldValues[fieldIndex] : (fieldValues.isEmpty ? detail : "")
                 let currentIndex = fieldIndex
@@ -141,8 +149,9 @@ enum PocketCodeAndroidLayoutRenderer {
                 if let onFieldChanged {
                     let input = UITextField()
                     input.text = value.isEmpty ? "…" : value
-                    input.textColor = UIColor(red: 0.16, green: 0.18, blue: 0.20, alpha: 1)
-                    input.backgroundColor = UIColor.white.withAlphaComponent(0.94)
+                    input.textColor = androidTextColor ?? UIColor(red: 0.16, green: 0.18, blue: 0.20, alpha: 1)
+                    input.backgroundColor = PocketCodeAndroidAssets.androidColor(resolvedAttribute("backgroundTint"))
+                        ?? UIColor.white.withAlphaComponent(0.94)
                     input.layer.cornerRadius = 5
                     input.clipsToBounds = true
                     input.textAlignment = .center
@@ -165,8 +174,9 @@ enum PocketCodeAndroidLayoutRenderer {
                     continue
                 }
                 label.text = value.isEmpty ? "…" : value
-                label.textColor = UIColor(red: 0.16, green: 0.18, blue: 0.20, alpha: 1)
-                label.backgroundColor = UIColor.white.withAlphaComponent(0.94)
+                label.textColor = androidTextColor ?? UIColor(red: 0.16, green: 0.18, blue: 0.20, alpha: 1)
+                label.backgroundColor = PocketCodeAndroidAssets.androidColor(resolvedAttribute("backgroundTint"))
+                    ?? UIColor.white.withAlphaComponent(0.94)
                 label.layer.cornerRadius = 5
                 label.clipsToBounds = true
                 label.textAlignment = .center
@@ -195,7 +205,10 @@ enum PocketCodeAndroidLayoutRenderer {
                 } else {
                     label.text = isFirstText ? (localizedText ?? title) : (localizedText ?? "")
                 }
-                label.textColor = .white
+                label.textColor = androidTextColor ?? .white
+                if resolvedAttribute("android:gravity")?.contains("center") == true {
+                    label.textAlignment = .center
+                }
                 label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
                 textIndex += 1
             }
