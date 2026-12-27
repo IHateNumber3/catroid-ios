@@ -772,21 +772,24 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
     }
 
     private func presentSetVariableSettings(_ brick: SetVariableBrick) {
-        let variableRow = AndroidBrickSettingRow(
-            title: "Переменная",
-            value: { brick.userVariable?.name ?? "Не выбрана" },
-            action: { [weak self] _ in self?.chooseVariable(for: brick, editFormulaAfterSelection: false) }
+        let variableName = brick.userVariable?.name ?? "Не выбрана"
+        let sheet = UIAlertController(
+            title: "Установить переменную",
+            message: "Переменная: \(variableName)\nЗначение: \(formulaSummary(brick))",
+            preferredStyle: .actionSheet
         )
-        let valueRow = AndroidBrickSettingRow(
-            title: "Значение",
-            value: { self.formulaSummary(brick) },
-            action: { [weak self] _ in self?.editFormulaFields(brick) }
-        )
-        let editor = AndroidBrickSettingsViewController(blockTitle: title(for: brick),
-                                                        rows: [variableRow, valueRow])
-        let navigation = UINavigationController(rootViewController: editor)
-        navigation.modalPresentationStyle = .formSheet
-        present(navigation, animated: true)
+        sheet.addAction(UIAlertAction(title: "Выбрать переменную…", style: .default) { [weak self] _ in
+            self?.chooseVariable(for: brick, editFormulaAfterSelection: false)
+        })
+        sheet.addAction(UIAlertAction(title: "Изменить значение…", style: .default) { [weak self] _ in
+            self?.editFormulaFields(brick)
+        })
+        sheet.addAction(UIAlertAction(title: "Отмена", style: .cancel))
+        if let pop = sheet.popoverPresentationController {
+            pop.sourceView = view
+            pop.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.maxY - 24, width: 1, height: 1)
+        }
+        present(sheet, animated: true)
     }
 
     private func chooseVariable(for brick: UserVariableSelectableBrick,
@@ -814,7 +817,7 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
             })
         }
         sheet.addAction(UIAlertAction(title: "＋ Создать переменную…", style: .default) { [weak self] _ in
-            self?.createVariable(for: brick)
+            self?.createVariable(for: brick, editFormulaAfterCreation: editFormulaAfterSelection)
         })
         sheet.addAction(UIAlertAction(title: "Отмена", style: .cancel))
         if let pop = sheet.popoverPresentationController {
@@ -824,7 +827,8 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         present(sheet, animated: true)
     }
 
-    private func createVariable(for brick: UserVariableSelectableBrick) {
+    private func createVariable(for brick: UserVariableSelectableBrick,
+                                editFormulaAfterCreation: Bool = true) {
         let alert = UIAlertController(title: "Новая переменная", message: "Введи имя, затем выбери область видимости.", preferredStyle: .alert)
         alert.addTextField { $0.placeholder = "Например, Счёт" }
         alert.addAction(UIAlertAction(title: "Отмена", style: .cancel))
@@ -836,7 +840,10 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
                 brick.userVariable = variable
                 self.saveProject()
                 self.rebuild()
-                if !(brick is CompositeBrick), let formulaBrick = brick as? FormulaBrick, formulaBrick.hasEditableFormulaField {
+                if editFormulaAfterCreation,
+                   !(brick is CompositeBrick),
+                   let formulaBrick = brick as? FormulaBrick,
+                   formulaBrick.hasEditableFormulaField {
                     self.editFormula(formulaBrick)
                 }
             }
