@@ -135,6 +135,10 @@ enum PocketCodeAndroidLayoutRenderer {
                     input.autocorrectionType = .no
                     input.spellCheckingType = .no
                     input.keyboardType = .default
+                    input.returnKeyType = .done
+                    input.addAction(UIAction { [weak input] _ in
+                        input?.resignFirstResponder()
+                    }, for: .editingDidEndOnExit)
                     input.setContentHuggingPriority(.required, for: .horizontal)
                     input.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
                     input.widthAnchor.constraint(greaterThanOrEqualToConstant: PocketCodeAndroidAssets.androidDimension(named: "brick_edit_text_min_width") ?? 48).isActive = true
