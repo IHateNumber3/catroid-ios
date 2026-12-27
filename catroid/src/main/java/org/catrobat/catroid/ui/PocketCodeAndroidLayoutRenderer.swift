@@ -104,7 +104,9 @@ enum PocketCodeAndroidLayoutRenderer {
             let styleSize = style["android:textSize"].flatMap { raw -> CGFloat? in
                 let number = raw.replacingOccurrences(of: "sp", with: "").replacingOccurrences(of: "dp", with: "")
                 return Double(number).map { CGFloat($0) }
-            } ?? (isValueField ? 15 : 16)
+            } ?? (isValueField
+                ? (PocketCodeAndroidAssets.androidDimension(named: "text_size_large") ?? 18)
+                : (PocketCodeAndroidAssets.androidDimension(named: "text_size_medium") ?? 16))
             label.font = .systemFont(ofSize: styleSize, weight: isValueField ? .semibold : .medium)
             if isValueField {
                 let value = fieldValues.indices.contains(fieldIndex) ? fieldValues[fieldIndex] : (fieldValues.isEmpty ? detail : "")
