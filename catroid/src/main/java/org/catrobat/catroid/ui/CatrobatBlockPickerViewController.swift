@@ -376,28 +376,35 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
         flow.addSubview(titleLabel)
 
         let fields = prototypeFormulaFields(for: brick)
-        var selectionTokens: [UIView] = []
+        var selectorElements: [UIView] = []
+        func appendSelectorLabel(_ title: String) {
+            selectorElements.append(prototypeToken(title))
+        }
         func appendSelector(_ title: String) {
             let token = prototypeToken(title)
             token.accessibilityIdentifier = "android-spinner"
-            selectionTokens.append(token)
+            selectorElements.append(token)
         }
 
         if let soundBrick = brick as? PlaySoundBrick {
             appendSelector(soundBrick.sound?.name ?? "Выбрать звук")
         } else if let forEachBrick = brick as? ForItemInUserListBrick {
-            // Android brick_for_item_in_userlist.xml contains two full-width Spinners:
-            // the source list and the loop variable.
+            // Android brick_for_item_in_userlist.xml orders label, list Spinner,
+            // "in" label, and variable Spinner.
+            appendSelectorLabel("Для каждого значения от")
             appendSelector("Выбрать список")
+            appendSelectorLabel("в")
             appendSelector(forEachBrick.userVariable?.name ?? "Выбрать переменную")
         } else if let variableBrick = brick as? UserVariableSelectableBrick {
             appendSelector(variableBrick.userVariable?.name ?? "Выбрать переменную")
         } else if let compatibleBrick = brick as? AndroidCompatibleBrick {
             switch compatibleBrick.androidTypeName {
             case "AssertUserListsBrick":
-                // Android brick_assert_userlists.xml has actual and expected list Spinners.
-                appendSelector("Фактический список")
-                appendSelector("Ожидаемый список")
+                // Labels are the exact Russian resources in brick_assert_userlists.xml.
+                appendSelectorLabel("Фактически:")
+                appendSelector("Выбрать список")
+                appendSelectorLabel("Ожидается:")
+                appendSelector("Выбрать список")
             case "StoreCSVIntoUserListBrick":
                 appendSelector("Выбрать список")
             case "PlaySoundAtBrick", "PlaySoundAndWaitBrick":
@@ -422,7 +429,7 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
 
         let isVariableRange = fields.contains(where: { $0.0 == "от" }) &&
             fields.contains(where: { $0.0 == "до" })
-        if fields.count == 1, selectionTokens.isEmpty, let field = fields.first {
+        if fields.count == 1, selectorElements.isEmpty, let field = fields.first {
             flow.addSubview(prototypeToken(field.1, editable: true))
             flow.addSubview(prototypeToken(field.0))
         } else {
@@ -438,11 +445,11 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
         }
 
         // brick_for_variable_from_to.xml places the "in" label before its Spinner.
-        if isVariableRange && !selectionTokens.isEmpty {
+        if isVariableRange && !selectorElements.isEmpty {
             flow.addSubview(prototypeToken("в"))
         }
-        for selectionToken in selectionTokens {
-            flow.addSubview(selectionToken)
+        for selectorElement in selectorElements {
+            flow.addSubview(selectorElement)
         }
         return flow
     }
