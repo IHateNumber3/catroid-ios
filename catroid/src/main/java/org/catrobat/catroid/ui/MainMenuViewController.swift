@@ -63,7 +63,6 @@ public final class MainMenuViewController: UIViewController {
             contentStack.bottomAnchor.constraint(equalTo: scrollView.contentLayoutGuide.bottomAnchor, constant: -20)
         ])
 
-        buildHero()
         contentStack.addArrangedSubview(heroContainer)
         contentStack.addArrangedSubview(sectionHeader("Мои проекты", action: #selector(openProjects)))
         configureRow(recentRow)
