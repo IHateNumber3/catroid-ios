@@ -767,7 +767,7 @@ extension ScriptEditorViewController: UITableViewDataSource, UITableViewDelegate
         if let composite = brick as? CompositeBrick {
             openComposite(composite, brick: brick)
         } else if let soundBrick = brick as? PlaySoundBrick {
-            presentSoundPicker(from: self, brick: soundBrick) { [weak self] in self?.persist() }
+            presentSoundPicker(from: self, sprite: sprite, brick: soundBrick) { [weak self] in self?.persist() }
         } else {
             editFormula(for: brick)
         }
