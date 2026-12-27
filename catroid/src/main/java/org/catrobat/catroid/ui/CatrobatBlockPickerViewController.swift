@@ -246,8 +246,8 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
             formulaFieldRawValue($0) < formulaFieldRawValue($1)
         }
         let previews = fields.compactMap { field -> String? in
-            guard let formula = formulaBrick.formulaWithBrickField(field),
-                  let root = formula.root else { return nil }
+            let formula = formulaBrick.getFormulaWithBrickField(field)
+            guard let root = formula.root else { return nil }
             let value = root.getValue()
             guard !value.isEmpty else { return nil }
             return formulaFieldTitle(formulaFieldRawValue(field)) + ": " + value
@@ -286,8 +286,8 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
             return leftOrder == rightOrder ? left < right : leftOrder < rightOrder
         }
         return fields.compactMap { field in
-            guard let formula = formulaBrick.formulaWithBrickField(field),
-                  let root = formula.root else { return nil }
+            let formula = formulaBrick.getFormulaWithBrickField(field)
+            guard let root = formula.root else { return nil }
             return (formulaFieldTitle(formulaFieldRawValue(field)), root.getValue())
         }
     }
