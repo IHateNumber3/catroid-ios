@@ -279,7 +279,7 @@ extension SpriteViewController: UITableViewDataSource, UITableViewDelegate {
         guard selectedTab == 0, section < sprite.scriptList.count else { return nil }
         let header = UIView()
         header.backgroundColor = .clear
-        let background = UIImageView(image: PocketCodeAndroidAssets.brickBackground(for: "События", height: 1))
+        let background = UIImageView(image: PocketCodeAndroidAssets.eventHeaderBackground(height: 1))
         background.contentMode = .scaleToFill
         background.translatesAutoresizingMaskIntoConstraints = false
         header.addSubview(background)
