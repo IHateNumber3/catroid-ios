@@ -285,12 +285,21 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         wrapper.isLayoutMarginsRelativeArrangement = true
         wrapper.layoutMargins = UIEdgeInsets(top: 0, left: 0, bottom: 5, right: 0)
 
-        let card = PocketCodeBrickCard(title: title(for: brick),
-                                       detail: detail(for: brick),
+        let brickTitle = title(for: brick)
+        let brickDetail = detail(for: brick)
+        let brickCategory = androidCategory(for: brick) ?? "Движение"
+        let androidLayout = androidLayoutName(for: brick)
+        let layoutContent = androidLayout.flatMap {
+            PocketCodeAndroidLayoutRenderer.makeView(layoutName: $0, title: brickTitle,
+                                                       detail: brickDetail, category: brickCategory)
+        }
+        let card = PocketCodeBrickCard(title: brickTitle,
+                                       detail: brickDetail,
                                        color: color(for: brick),
                                        isControl: brick is CompositeBrick,
                                        androidBackground: androidBackground(for: brick),
-                                       minimumHeight: androidHeight(for: brick))
+                                       minimumHeight: androidHeight(for: brick),
+                                       layoutContent: layoutContent)
         card.tag = index
         card.isUserInteractionEnabled = true
         card.isAccessibilityElement = true
@@ -306,12 +315,20 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
             nested.backgroundColor = CatroidMaterial3.surface.withAlphaComponent(0.72)
             nested.layer.cornerRadius = 12
             for child in composite.nestedBricks {
-                let childCard = PocketCodeBrickCard(title: title(for: child),
-                                                    detail: detail(for: child),
+                let childTitle = title(for: child)
+                let childDetail = detail(for: child)
+                let childCategory = androidCategory(for: child) ?? "Движение"
+                let childLayout = androidLayoutName(for: child).flatMap {
+                    PocketCodeAndroidLayoutRenderer.makeView(layoutName: $0, title: childTitle,
+                                                               detail: childDetail, category: childCategory)
+                }
+                let childCard = PocketCodeBrickCard(title: childTitle,
+                                                    detail: childDetail,
                                                     color: color(for: child),
                                                     isControl: child is CompositeBrick,
                                                     androidBackground: androidBackground(for: child),
-                                                    minimumHeight: androidHeight(for: child))
+                                                    minimumHeight: androidHeight(for: child),
+                                                    layoutContent: childLayout)
                 childCard.addTarget(self, action: #selector(nestedBrickTapped(_:)), for: .touchUpInside)
                 childCard.accessibilityHint = "Вложенный блок"
                 childCard.accessibilityIdentifier = String(describing: child.brickID)
@@ -360,12 +377,20 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
 
     /// Shared Android-skinned block preview used by the always-expanded scripts list.
     public func makeInlineBrickPreview(_ brick: Brick, onTap: @escaping () -> Void) -> UIView {
-        let card = PocketCodeBrickCard(title: title(for: brick),
-                                       detail: detail(for: brick),
+        let previewTitle = title(for: brick)
+        let previewDetail = detail(for: brick)
+        let previewCategory = androidCategory(for: brick) ?? "Движение"
+        let previewLayout = androidLayoutName(for: brick).flatMap {
+            PocketCodeAndroidLayoutRenderer.makeView(layoutName: $0, title: previewTitle,
+                                                       detail: previewDetail, category: previewCategory)
+        }
+        let card = PocketCodeBrickCard(title: previewTitle,
+                                       detail: previewDetail,
                                        color: color(for: brick),
                                        isControl: brick is CompositeBrick,
                                        androidBackground: androidBackground(for: brick),
-                                       minimumHeight: androidHeight(for: brick))
+                                       minimumHeight: androidHeight(for: brick),
+                                       layoutContent: previewLayout)
         card.addAction(UIAction { _ in onTap() }, for: .touchUpInside)
         return card
     }
@@ -1286,6 +1311,29 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         return parts.joined(separator: " · ")
     }
 
+    /// Resolve the exact Android brick_*.xml layout using the Java brick type.
+    private func androidLayoutName(for brick: Brick) -> String? {
+        let rawType = (brick as? AndroidCompatibleBrick)?.androidTypeName
+            ?? String(describing: Swift.type(of: brick))
+        let typeName = rawType.hasSuffix("Brick") ? String(rawType.dropLast(5)) : rawType
+        let aliases: [String: String] = [
+            "MoveNSteps": "move_n_steps",
+            "IfLogicBegin": "if_begin_if",
+            "IfThenLogicBegin": "if_then_begin_if",
+            "IfLogicElse": "if_else",
+            "IfLogicEnd": "if_end_if",
+            "IfThenLogicEnd": "if_then_end_if",
+            "WhenStarted": "when_started",
+            "SetX": "set_x",
+            "SetY": "set_y",
+            "Repeat": "repeat"
+        ]
+        let snake = aliases[typeName] ?? typeName.replacingOccurrences(
+            of: "([a-z0-9])([A-Z])", with: "$1_$2", options: .regularExpression
+        ).lowercased()
+        return "brick_\(snake).xml"
+    }
+
     private func androidHeight(for brick: Brick) -> CGFloat {
         if brick is CompositeBrick { return 96 }
         let parameterCount = (brick as? FormulaBrick)?.formulaMap.count ?? 0
@@ -1426,7 +1474,7 @@ private final class PocketCodeBrickCard: UIControl {
     private let androidBackgroundView = UIImageView()
     private let minimumHeight: CGFloat
 
-    init(title: String, detail: String, color: UIColor, isControl: Bool, androidBackground: UIImage?, minimumHeight: CGFloat) {
+    init(title: String, detail: String, color: UIColor, isControl: Bool, androidBackground: UIImage?, minimumHeight: CGFloat, layoutContent: UIView? = nil) {
         self.minimumHeight = minimumHeight
         self.blockColor = color
         self.controlShape = isControl
@@ -1470,6 +1518,18 @@ private final class PocketCodeBrickCard: UIControl {
             labels.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -8),
             heightAnchor.constraint(greaterThanOrEqualToConstant: minimumHeight)
         ])
+        if let layoutContent {
+            labels.isHidden = true
+            layoutContent.translatesAutoresizingMaskIntoConstraints = false
+            addSubview(layoutContent)
+            NSLayoutConstraint.activate([
+                layoutContent.leadingAnchor.constraint(equalTo: leadingAnchor),
+                layoutContent.trailingAnchor.constraint(equalTo: trailingAnchor),
+                layoutContent.topAnchor.constraint(equalTo: topAnchor),
+                layoutContent.bottomAnchor.constraint(equalTo: bottomAnchor),
+                heightAnchor.constraint(greaterThanOrEqualToConstant: minimumHeight)
+            ])
+        }
         accessibilityTraits = .button
         accessibilityLabel = title + ". " + detail
     }
