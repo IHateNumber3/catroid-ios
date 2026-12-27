@@ -364,6 +364,18 @@ public enum CatrobatScriptArchiveCodec {
             node.setText(userBrick.userDefinedBrickID.uuidString, forChild: "userDefinedBrickID")
             node.setText(String(userBrick.isCallingBrick), forChild: "callingBrick")
         }
+        if let rotationBrick = brick as? SetRotationStyleBrick {
+            node.setText(String(rotationBrick.rotationStyle), forChild: "selection")
+        }
+        if let physicsBrick = brick as? SetPhysicsObjectTypeBrick {
+            let value: String
+            switch physicsBrick.physicsType {
+            case .dynamic: value = "DYNAMIC"
+            case .fixed: value = "FIXED"
+            case .none: value = "NONE"
+            }
+            node.setText(value, forChild: "type")
+        }
         if let motorBrick = brick as? LegoEv3MotorTurnAngleBrick {
             node.setText(motorBrick.motor.rawValue, forChild: "motor")
         }
@@ -643,6 +655,19 @@ public enum CatrobatScriptArchiveCodec {
             let calling = node[child: "callingBrick"]?.text.trimmingCharacters(in: .whitespacesAndNewlines)
             userBrick.restoreArchiveData(dataList, id: id,
                                          callingBrick: calling == "true" || calling == "1")
+        }
+        if let rotationBrick = brick as? SetRotationStyleBrick {
+            let raw = Int(node[child: "selection"]?.text
+                ?? node[child: "rotationStyle"]?.text ?? "") ?? Look.rotationStyleAllAround
+            rotationBrick.rotationStyle = min(max(raw, Look.rotationStyleLeftRightOnly), Look.rotationStyleNone)
+        }
+        if let physicsBrick = brick as? SetPhysicsObjectTypeBrick {
+            switch (node[child: "type"]?.text ?? node[child: "physicsType"]?.text ?? "NONE")
+                .trimmingCharacters(in: .whitespacesAndNewlines).uppercased() {
+            case "DYNAMIC": physicsBrick.physicsType = .dynamic
+            case "FIXED": physicsBrick.physicsType = .fixed
+            default: physicsBrick.physicsType = .none
+            }
         }
         if let motorBrick = brick as? LegoEv3MotorTurnAngleBrick {
             motorBrick.motor = LegoEv3MotorTurnAngleBrick.Motor(
