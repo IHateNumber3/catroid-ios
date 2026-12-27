@@ -275,6 +275,7 @@ public enum PocketCodeAndroidAssets {
         final class StyleLookup: NSObject, XMLParserDelegate {
             let target: String
             var values: [String: String] = [:]
+            var parent: String?
             private var inside = false
             private var itemName: String?
             private var itemText = ""
@@ -282,7 +283,10 @@ public enum PocketCodeAndroidAssets {
             func parser(_ parser: XMLParser, didStartElement elementName: String,
                         namespaceURI: String?, qualifiedName qName: String?,
                         attributes attributesDict: [String: String] = [:]) {
-                if elementName == "style", attributesDict["name"] == target { inside = true }
+                if elementName == "style", attributesDict["name"] == target {
+                    inside = true
+                    parent = attributesDict["parent"]
+                }
                 if inside && elementName == "item" {
                     itemName = attributesDict["name"]
                     itemText = ""
@@ -304,10 +308,16 @@ public enum PocketCodeAndroidAssets {
         let parser = XMLParser(data: data)
         parser.delegate = lookup
         _ = parser.parse()
+        var result: [String: String] = [:]
+        if let parent = lookup.parent {
+            let parentName = parent.replacingOccurrences(of: "@style/", with: "")
+            if parentName != styleName { result = androidStyleAttributes(named: parentName) }
+        }
+        result.merge(lookup.values) { _, child in child }
         lock.lock()
-        androidStyleCache[styleName] = lookup.values
+        androidStyleCache[styleName] = result
         lock.unlock()
-        return lookup.values
+        return result
     }
 
     /// Resolve an Android dimension resource into UIKit points (1dp = 1pt at the design scale).
