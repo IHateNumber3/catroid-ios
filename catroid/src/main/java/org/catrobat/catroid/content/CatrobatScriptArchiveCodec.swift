@@ -734,31 +734,83 @@ public enum CatrobatScriptArchiveCodec {
         return brick
     }
 
-    /// Rebind variable-selecting bricks after every object and legacy data
-    /// container has been decoded. Older archives can store object variables in
-    /// a scene-level map that is restored only after the object's scripts.
-    public static func resolveUserVariableReferences(in project: Project) {
-        func archivedVariableName(_ node: CatrobatXMLNode?) -> String {
-            guard let node else { return "" }
-            let variable = node[child: "userVariable"]
-            return variable?[child: "name"]?.text
-                ?? variable?.attributes["name"]
-                ?? variable?.text
-                ?? node[child: "userVariableName"]?.text
-                ?? node[child: "variableName"]?.text
-                ?? ""
+    /// Resolve an XStream relative reference against the original program tree.
+    /// References are paths from the referencing element and use one-based sibling indices.
+    public static func resolveArchivedReference(_ node: CatrobatXMLNode?,
+                                                in root: CatrobatXMLNode?) -> CatrobatXMLNode? {
+        guard let node, let root, let reference = node.attributes["reference"], !reference.isEmpty else {
+            return nil
         }
+        var parents: [ObjectIdentifier: CatrobatXMLNode] = [:]
+        func indexParents(_ current: CatrobatXMLNode) {
+            for child in current.children {
+                parents[ObjectIdentifier(child)] = current
+                indexParents(child)
+            }
+        }
+        indexParents(root)
+        var current = node
+        for rawPart in reference.split(separator: "/", omittingEmptySubsequences: true) {
+            let part = String(rawPart)
+            if part == "." { continue }
+            if part == ".." {
+                guard let parent = parents[ObjectIdentifier(current)] else { return nil }
+                current = parent
+                continue
+            }
+            let name: String
+            let oneBasedIndex: Int
+            if let open = part.firstIndex(of: "["), part.last == "]" {
+                name = String(part[..<open])
+                let digits = part[part.index(after: open)..<part.index(before: part.endIndex)]
+                guard let parsed = Int(digits), parsed > 0 else { return nil }
+                oneBasedIndex = parsed
+            } else {
+                name = part
+                oneBasedIndex = 1
+            }
+            let matches = current.children.filter { $0.name == name }
+            guard matches.indices.contains(oneBasedIndex - 1) else { return nil }
+            current = matches[oneBasedIndex - 1]
+        }
+        return current
+    }
 
+    private static func archivedUserDataText(_ node: CatrobatXMLNode?,
+                                             keys: [String]) -> String? {
+        guard let node else { return nil }
+        for key in keys {
+            if let direct = node[child: key]?.text, !direct.isEmpty { return direct }
+            if let nested = node.descendants(named: key).first?.text, !nested.isEmpty { return nested }
+            if let attribute = node.attributes[key], !attribute.isEmpty { return attribute }
+        }
+        return nil
+    }
+
+    /// Rebind variable-selecting bricks after every object and project data container
+    /// has been decoded. Android XStream often stores the selected variable as a
+    /// relative reference to a custom-serialized UserVariable nested under default.
+    public static func resolveUserVariableReferences(in project: Project) {
+        let root = project.catrobatXMLArchive
         for scene in project.sceneList {
             for sprite in scene.spriteList {
                 func resolve(_ brick: Brick) {
                     if let selectable = brick as? UserVariableSelectableBrick,
-                       let base = brick as? BrickBaseType {
-                        let name = archivedVariableName(base.catrobatXMLArchive)
-                        if !name.isEmpty {
-                            selectable.userVariable = sprite.userVariables.first(where: { $0.name == name })
-                                ?? project.userVariables.first(where: { $0.name == name })
-                                ?? project.multiplayerVariables.first(where: { $0.name == name })
+                       let base = brick as? BrickBaseType,
+                       let archived = base.catrobatXMLArchive {
+                        let variableNode = archived[child: "userVariable"]
+                        let target = resolveArchivedReference(variableNode, in: root) ?? variableNode
+                        let name = archivedUserDataText(target, keys: ["name"]) ?? ""
+                        let keyText = archivedUserDataText(target, keys: ["deviceValueKey"]) ?? ""
+                        let key = UUID(uuidString: keyText)
+                        if !name.isEmpty || key != nil {
+                            selectable.userVariable = sprite.userVariables.first {
+                                (key != nil && $0.deviceValueKey == key) || (!name.isEmpty && $0.name == name)
+                            } ?? project.userVariables.first {
+                                (key != nil && $0.deviceValueKey == key) || (!name.isEmpty && $0.name == name)
+                            } ?? project.multiplayerVariables.first {
+                                (key != nil && $0.deviceValueKey == key) || (!name.isEmpty && $0.name == name)
+                            }
                         }
                     }
                     if let composite = brick as? CompositeBrick {
@@ -766,10 +818,43 @@ public enum CatrobatScriptArchiveCodec {
                         composite.secondaryNestedBricks.forEach(resolve)
                     }
                 }
+                for script in sprite.scriptList { script.brickList.forEach(resolve) }
+            }
+        }
+    }
 
-                for script in sprite.scriptList {
-                    script.brickList.forEach(resolve)
+    /// Rebind list-selecting bricks to the exact project/object list selected in Android.
+    public static func resolveUserListReferences(in project: Project) {
+        let root = project.catrobatXMLArchive
+        for scene in project.sceneList {
+            for sprite in scene.spriteList {
+                func resolve(_ brick: Brick) {
+                    guard let base = brick as? BrickBaseType,
+                          let archived = base.catrobatXMLArchive else {
+                        if let composite = brick as? CompositeBrick {
+                            composite.nestedBricks.forEach(resolve)
+                            composite.secondaryNestedBricks.forEach(resolve)
+                        }
+                        return
+                    }
+                    let listNode = archived[child: "userList"]
+                    let target = resolveArchivedReference(listNode, in: root) ?? listNode
+                    let name = archivedUserDataText(target, keys: ["name"]) ?? ""
+                    let keyText = archivedUserDataText(target, keys: ["deviceListKey"]) ?? ""
+                    let key = UUID(uuidString: keyText)
+                    let selected = sprite.userLists.first {
+                        (key != nil && $0.deviceListKey == key) || (!name.isEmpty && $0.name == name)
+                    } ?? project.userLists.first {
+                        (key != nil && $0.deviceListKey == key) || (!name.isEmpty && $0.name == name)
+                    }
+                    if let add = brick as? AddItemToUserListBrick { add.selectedUserList = selected }
+                    if let clear = brick as? ClearUserListBrick { clear.selectedUserList = selected }
+                    if let composite = brick as? CompositeBrick {
+                        composite.nestedBricks.forEach(resolve)
+                        composite.secondaryNestedBricks.forEach(resolve)
+                    }
                 }
+                for script in sprite.scriptList { script.brickList.forEach(resolve) }
             }
         }
     }
