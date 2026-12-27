@@ -195,7 +195,10 @@ enum PocketCodeAndroidLayoutRenderer {
                 if isDynamicText {
                     let dynamicName: String
                     if identifier.contains("step_text_view") {
-                        dynamicName = "шагов"
+                        let quantity = Int(fieldValues.first ?? "") ?? 0
+                        dynamicName = PocketCodeAndroidAssets.androidPlural(
+                            named: "brick_move_n_step_plural", quantity: quantity
+                        ) ?? "шагов"
                     } else if identifier.contains("time_text_view") {
                         dynamicName = "раз"
                     } else {
