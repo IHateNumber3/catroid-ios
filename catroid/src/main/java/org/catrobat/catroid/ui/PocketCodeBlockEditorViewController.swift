@@ -474,11 +474,33 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
             let eventDetail = eventDescription(for: eventBrick)
             let eventFormula = eventBrick as? FormulaBrick
             let eventFormulaFields = eventFormula.map { formulaFields(for: $0) } ?? []
-            let eventFieldValues = eventFormula.map { formula in
-                eventFormulaFields.map {
-                    formula.getFormulaWithBrickField($0).root.map { FormulaExpressionParser.string(from: $0) } ?? "0"
+            let eventFieldValues: [String] = {
+                if let formula = eventFormula {
+                    return eventFormulaFields.map {
+                        formula.getFormulaWithBrickField($0).root.map { FormulaExpressionParser.string(from: $0) } ?? "0"
+                    }
                 }
-            } ?? []
+                if let receiver = eventBrick as? BroadcastReceiverBrick {
+                    return [receiver.broadcastMessage ?? ""]
+                }
+                if let background = eventBrick as? WhenBackgroundChangesBrick {
+                    return [background.look?.name ?? "Выбрать фон"]
+                }
+                if let bounce = eventBrick as? WhenBounceOffBrick {
+                    return [bounce.typedScript.spriteToBounceOffName ?? "любой объект или край"]
+                }
+                if let gamepad = eventBrick as? WhenGamepadButtonBrick {
+                    return [gamepad.typedScript.action ?? "A"]
+                }
+                if let nfc = eventBrick as? WhenNfcBrick {
+                    return [nfc.typedScript.matchAll ? "all" : (nfc.typedScript.nfcTag?.name ?? "Выбрать метку")]
+                }
+                if let raspi = eventBrick as? WhenRaspiPinChangedBrick {
+                    let level = raspi.typedScript.eventValue == "released" ? "low" : "high"
+                    return [raspi.typedScript.pin ?? "3", level]
+                }
+                return []
+            }()
             let eventFieldChanged: ((Int, String) -> Void)? = eventFormula.map { formula in
                 { [weak self] index, value in
                     guard let self, eventFormulaFields.indices.contains(index) else { return }
