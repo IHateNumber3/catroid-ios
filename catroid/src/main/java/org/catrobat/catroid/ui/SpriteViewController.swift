@@ -10,6 +10,7 @@ public final class SpriteViewController: UIViewController, UIDocumentPickerDeleg
     private let tableView = UITableView(frame: .zero, style: .plain)
     private var selectedTab = 0
     private var audioPlayer: AVAudioPlayer?
+    private lazy var reorderButton = UIBarButtonItem(title: "Порядок", style: .plain, target: self, action: #selector(toggleScriptReordering))
 
     public init(sprite: Sprite) { self.sprite = sprite; super.init(nibName: nil, bundle: nil) }
     required init?(coder: NSCoder) { return nil }
@@ -17,9 +18,11 @@ public final class SpriteViewController: UIViewController, UIDocumentPickerDeleg
     public override func viewDidLoad() {
         super.viewDidLoad()
         CatroidMaterial3.apply(to: self, title: sprite.name)
-        navigationItem.rightBarButtonItem = UIBarButtonItem(barButtonSystemItem: .add, target: self, action: #selector(addTapped))
-        navigationItem.leftBarButtonItem = UIBarButtonItem(title: "Порядок", style: .plain, target: self, action: #selector(toggleScriptReordering))
-        navigationItem.leftBarButtonItem?.isEnabled = true
+        let addButton = UIBarButtonItem(barButtonSystemItem: .add, target: self, action: #selector(addTapped))
+        // Keep the navigation controller's native Back button on the left.
+        // Reordering belongs on the right, next to Add, never in its place.
+        navigationItem.leftBarButtonItem = nil
+        navigationItem.rightBarButtonItems = [addButton, reorderButton]
         configureAndroidTabs()
         tabs.translatesAutoresizingMaskIntoConstraints = false
         tableView.translatesAutoresizingMaskIntoConstraints = false
@@ -105,9 +108,9 @@ public final class SpriteViewController: UIViewController, UIDocumentPickerDeleg
     @objc private func tabChanged(_ sender: UIButton) {
         selectedTab = sender.tag
         navigationItem.rightBarButtonItem?.isEnabled = true
-        navigationItem.leftBarButtonItem?.isEnabled = selectedTab == 0
+        reorderButton.isEnabled = selectedTab == 0
         if selectedTab != 0, tableView.isEditing { tableView.setEditing(false, animated: false) }
-        navigationItem.leftBarButtonItem?.title = "Порядок"
+        reorderButton.title = "Порядок"
         updateAndroidTabSelection()
         refreshTitle()
         tableView.reloadData()
@@ -116,7 +119,7 @@ public final class SpriteViewController: UIViewController, UIDocumentPickerDeleg
     @objc private func toggleScriptReordering() {
         guard selectedTab == 0 else { return }
         tableView.setEditing(!tableView.isEditing, animated: true)
-        navigationItem.leftBarButtonItem?.title = tableView.isEditing ? "Готово" : "Порядок"
+        reorderButton.title = tableView.isEditing ? "Готово" : "Порядок"
     }
 
     @objc private func addTapped() {
