@@ -547,6 +547,9 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
             presentRotationStyleSettings(rotation)
         } else if let physics = brick as? SetPhysicsObjectTypeBrick {
             presentPhysicsTypeSettings(physics)
+        } else if let compatibleBrick = brick as? AndroidCompatibleBrick,
+                  ["PlaySoundAndWaitBrick", "PlaySoundAtBrick"].contains(compatibleBrick.androidTypeName) {
+            presentAndroidSoundPicker(for: compatibleBrick)
         } else if let compatibleBrick = brick as? AndroidCompatibleBrick {
             presentAndroidBrickSettings(compatibleBrick)
         } else if let variableBrick = brick as? UserVariableSelectableBrick {
@@ -583,6 +586,9 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
             presentRotationStyleSettings(rotation)
         } else if let physics = child as? SetPhysicsObjectTypeBrick {
             presentPhysicsTypeSettings(physics)
+        } else if let compatibleBrick = child as? AndroidCompatibleBrick,
+                  ["PlaySoundAndWaitBrick", "PlaySoundAtBrick"].contains(compatibleBrick.androidTypeName) {
+            presentAndroidSoundPicker(for: compatibleBrick)
         } else if let compatibleBrick = child as? AndroidCompatibleBrick {
             presentAndroidBrickSettings(compatibleBrick)
         } else if let variableBrick = child as? UserVariableSelectableBrick {
@@ -892,6 +898,36 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
 
     private static func isRestrictedHardwareBrick(_ type: String) -> Bool {
         AndroidCompatibleBrick.isRestrictedHardwareType(type)
+    }
+
+    private func presentAndroidSoundPicker(for brick: AndroidCompatibleBrick) {
+        let sheet = UIAlertController(title: "Выбрать звук", message: nil, preferredStyle: .actionSheet)
+        sheet.addAction(UIAlertAction(title: "Без звука", style: .destructive) { [weak self] _ in
+            guard let self else { return }
+            if brick.catrobatXMLArchive == nil { brick.catrobatXMLArchive = CatrobatXMLNode(name: "brick") }
+            brick.catrobatXMLArchive?.removeChildren(named: "sound")
+            self.saveProject()
+            self.rebuild()
+        })
+        for sound in sprite.soundList {
+            sheet.addAction(UIAlertAction(title: sound.name, style: .default) { [weak self] _ in
+                guard let self else { return }
+                if brick.catrobatXMLArchive == nil { brick.catrobatXMLArchive = CatrobatXMLNode(name: "brick") }
+                let node = CatrobatXMLNode(name: "sound", attributes: [
+                    "name": sound.name,
+                    "fileName": sound.fileName ?? sound.file.lastPathComponent
+                ])
+                brick.catrobatXMLArchive?.setChild(node)
+                self.saveProject()
+                self.rebuild()
+            })
+        }
+        sheet.addAction(UIAlertAction(title: "Отмена", style: .cancel))
+        if let pop = sheet.popoverPresentationController {
+            pop.sourceView = view
+            pop.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.midY, width: 1, height: 1)
+        }
+        present(sheet, animated: true)
     }
 
     private func presentAndroidBrickSettings(_ brick: AndroidCompatibleBrick) {
@@ -1400,6 +1436,10 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
             return "Вложено блоков: \(composite.nestedBricks.count) · нажми, чтобы открыть"
         }
         if let compatible = brick as? AndroidCompatibleBrick {
+            if ["PlaySoundAndWaitBrick", "PlaySoundAtBrick"].contains(compatible.androidTypeName) {
+                let sound = compatible.catrobatXMLArchive?[child: "sound"]
+                return sound?.attributes["name"] ?? sound?.attributes["fileName"] ?? "Нажми, чтобы выбрать звук"
+            }
             if Self.isRestrictedHardwareBrick(compatible.androidTypeName) { return "Недоступно в этой сборке" }
             let summary = androidParameterSummary(compatible)
             return summary.isEmpty ? "Нажми для настроек" : summary
