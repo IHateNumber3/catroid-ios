@@ -511,6 +511,8 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
 
         if let soundBrick = brick as? PlaySoundBrick {
             selector(soundBrick.sound?.name ?? "Выбрать звук", in: &suffixElements)
+        } else if let broadcastBrick = brick as? BroadcastBrick {
+            selector(broadcastBrick.broadcastMessage.isEmpty ? "Выбрать сообщение" : broadcastBrick.broadcastMessage, in: &suffixElements)
         } else if let forEachBrick = brick as? ForItemInUserListBrick {
             // Android brick_for_item_in_userlist.xml: label, list Spinner,
             // "in" label, variable Spinner.
@@ -552,6 +554,8 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
                 selector(compatibleBrick.archivedDisplayValue(for: "sceneName", fallback: "Выбрать сцену"), in: &suffixElements)
             case "ChooseCameraBrick":
                 selector(compatibleBrick.archivedDisplayValue(for: "camera", fallback: "Выбрать камеру"), in: &suffixElements)
+            case "CloneBrick":
+                selector(compatibleBrick.archivedDisplayValue(for: "objectToClone", fallback: "Этот объект"), in: &prefixElements)
             case "LegoEv3MotorMoveBrick", "LegoEv3MotorStopBrick":
                 selector(compatibleBrick.archivedDisplayValue(for: "motor", fallback: "Выбрать мотор EV3"), in: &prefixElements)
                 if compatibleBrick.androidTypeName == "LegoEv3MotorMoveBrick" {
@@ -620,7 +624,25 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
                 androidType == "SetCameraFocusPointBrick" ||
                 androidType == "ArduinoSendPWMValueBrick" ||
                 androidType == "StoreCSVIntoUserListBrick"
-            if androidType == "SetNfcTagBrick" ||
+            if androidType == "GlideToBrick" {
+                if fieldTitle == "X" {
+                    let coordinateLabel = prototypeToken("X")
+                    coordinateLabel.accessibilityIdentifier = "android-force-new-line"
+                    flow.addSubview(coordinateLabel)
+                    flow.addSubview(prototypeToken(fieldValue, editable: true))
+                } else if fieldTitle == "Y" {
+                    flow.addSubview(prototypeToken("Y"))
+                    flow.addSubview(prototypeToken(fieldValue, editable: true))
+                } else {
+                    flow.addSubview(prototypeToken(fieldValue, editable: true))
+                    flow.addSubview(prototypeToken(fieldTitle))
+                }
+            } else if androidType == "PlaceAtBrick" {
+                let coordinateLabel = prototypeToken(fieldTitle)
+                if fieldTitle == "X" { coordinateLabel.accessibilityIdentifier = "android-force-new-line" }
+                flow.addSubview(coordinateLabel)
+                flow.addSubview(prototypeToken(fieldValue, editable: true))
+            } else if androidType == "SetNfcTagBrick" ||
                 androidType == "ReadVariableFromFileBrick" ||
                 androidType == "WriteVariableToFileBrick" ||
                 androidType == "SetBackgroundByIndexBrick" ||
