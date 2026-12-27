@@ -394,14 +394,16 @@ public enum CatrobatScriptArchiveCodec {
     private static func decodeScriptInput(_ node: CatrobatXMLNode) -> Any? {
         switch node.name {
         case "userVariable":
-            let value = UserVariable(name: node[child: "name"]?.text ?? "")
+            let value = UserVariable(name: (node[child: "name"]?.text ?? node.attributes["name"] ?? node.text)
+                .trimmingCharacters(in: .whitespacesAndNewlines))
             value.initialIndex = Int(node[child: "initialIndex"]?.text ?? "") ?? -1
             if let key = UUID(uuidString: node[child: "deviceValueKey"]?.text ?? "") {
                 value.setDeviceValueKey(key)
             }
             return value
         case "userList":
-            let value = UserList(name: node[child: "name"]?.text ?? "")
+            let value = UserList(name: (node[child: "name"]?.text ?? node.attributes["name"] ?? node.text)
+                .trimmingCharacters(in: .whitespacesAndNewlines))
             value.initialIndex = Int(node[child: "initialIndex"]?.text ?? "") ?? -1
             if let key = UUID(uuidString: node[child: "deviceListKey"]?.text ?? "") {
                 value.setDeviceListKey(key)
@@ -424,7 +426,10 @@ public enum CatrobatScriptArchiveCodec {
         guard lhs.name == rhs.name else { return false }
         switch lhs.name {
         case "userVariable", "userList":
-            return lhs[child: "name"]?.text == rhs[child: "name"]?.text
+            return (lhs[child: "name"]?.text ?? lhs.attributes["name"] ?? lhs.text)
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+                == (rhs[child: "name"]?.text ?? rhs.attributes["name"] ?? rhs.text)
+                .trimmingCharacters(in: .whitespacesAndNewlines)
         case "userDefinedBrickInput":
             let leftName = lhs[child: "input"]?.text.isEmpty == false
                 ? lhs[child: "input"]?.text ?? ""
@@ -482,6 +487,8 @@ public enum CatrobatScriptArchiveCodec {
                 ?? node[child: "broadcastMessage"]?.text
                 ?? node[child: "message"]?.text
                 ?? node.attributes["receivedMessage"]
+                ?? node.attributes["broadcastMessage"]
+                ?? node.attributes["message"]
         }
         if let gamepad = script as? WhenGamepadButtonScript {
             gamepad.action = node[child: "action"]?.text
@@ -589,7 +596,10 @@ public enum CatrobatScriptArchiveCodec {
             broadcastBrick.broadcastMessage = node[child: "broadcastMessage"]?.text
                 ?? node[child: "message"]?.text
                 ?? node.attributes["broadcastMessage"]
+                ?? node.attributes["message"]
                 ?? broadcastBrick.broadcastMessage
+            broadcastBrick.broadcastMessage = broadcastBrick.broadcastMessage
+                .trimmingCharacters(in: .whitespacesAndNewlines)
         }
         if let soundBrick = brick as? PlaySoundBrick,
            let soundNode = node[child: "sound"] {
