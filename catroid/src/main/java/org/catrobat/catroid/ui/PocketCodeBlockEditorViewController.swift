@@ -605,7 +605,12 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
                 "NFC-метка: \(nfc.typedScript.nfcTag?.name ?? "не выбрана")"
         }
         if let raspi = brick as? WhenRaspiPinChangedBrick {
-            let value = raspi.typedScript.eventValue == "released" ? "низкий уровень" : "высокий уровень"
+            let value: String
+            switch raspi.typedScript.eventValue {
+            case "pressed": value = "высокий уровень"
+            case "released": value = "низкий уровень"
+            default: value = "состояние не выбрано"
+            }
             return "GPIO \(raspi.typedScript.pin ?? "не выбран") → \(value)"
         }
         if brick is WhenBrick { return "объект нажат" }
