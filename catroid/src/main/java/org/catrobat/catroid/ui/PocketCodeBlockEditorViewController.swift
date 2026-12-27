@@ -1260,6 +1260,16 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
     }
 
     private func androidBackground(for brick: Brick) -> UIImage? {
+        guard let category = androidCategory(for: brick) else { return nil }
+        let height = max(1, min(3, Int(androidHeight(for: brick) / 24) - 2))
+        if brick is CompositeBrick {
+            return PocketCodeAndroidAssets.controlBrickBackground(height: min(height, 2))
+                ?? PocketCodeAndroidAssets.androidBrickDrawable(for: category, height: min(height, 2), control: true)
+        }
+        return PocketCodeAndroidAssets.brickBackground(for: category, height: height)
+    }
+
+    private func androidCategory(for brick: Brick) -> String? {
         // Imported Android-compatible bricks retain their original Java type name.
         // Use it before the Swift wrapper name when resolving the Android drawable.
         let typeName = (brick as? AndroidCompatibleBrick)?.androidTypeName
@@ -1357,7 +1367,7 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
                     for: category, height: min(height, 2), control: true
                 )
         }
-        return PocketCodeAndroidAssets.brickBackground(for: category, height: height)
+        return category
     }
 
     private func color(for brick: Brick) -> UIColor {
@@ -1371,6 +1381,10 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         if brick is ClearBackgroundBrick { return UIColor(red: 0.05, green: 0.57, blue: 0.58, alpha: 1) }
         if brick is SetBounceBrick || brick is SetMassBrick || brick is SetFrictionBrick { return UIColor(red: 0.22, green: 0.52, blue: 0.50, alpha: 1) }
         if brick is WaitUntilBrick || brick is ResetTimerBrick || brick is FinishStageBrick || brick is ExitStageBrick { return UIColor(red: 0.94, green: 0.52, blue: 0.13, alpha: 1) }
+        if let category = androidCategory(for: brick),
+           let tint = PocketCodeAndroidAssets.brickTint(for: category) {
+            return tint
+        }
         return UIColor(red: 0.34, green: 0.39, blue: 0.47, alpha: 1)
     }
 }
