@@ -1,5 +1,6 @@
-BUILD ERRORS: 0 unique
+BUILD ERRORS: 1 unique
 
 == Missing symbols (count) ==
 
 == First errors ==
+catroid/src/main/java/org/catrobat/catroid/ui/PocketCodeBlockEditorViewController.swift:326:28: error: value of optional type 'Sprite?' must be unwrapped to refer to member 'lookList' of wrapped base type 'Sprite'
