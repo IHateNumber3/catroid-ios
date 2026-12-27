@@ -6,7 +6,14 @@ public final class BroadcastMessageContainer {
     public init() {}
 
     public func update() {
-        let used = ProjectManager.shared.currentlyEditedScene.getBroadcastMessagesInUse()
+        let project = ProjectManager.shared.currentProject
+        let scenes = project?.sceneList ?? [ProjectManager.shared.currentlyEditedScene].compactMap { $0 }
+        var used: [String] = []
+        for scene in scenes {
+            for message in scene.getBroadcastMessagesInUse() where !used.contains(message) {
+                used.append(message)
+            }
+        }
         broadcastMessages = used
     }
 
