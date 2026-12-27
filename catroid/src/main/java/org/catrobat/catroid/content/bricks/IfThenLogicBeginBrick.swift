@@ -78,6 +78,6 @@ open class IfThenLogicBeginBrick: FormulaBrick, CompositeBrick {
 
     open override func addRequiredResources(_ resourcesSet: ResourcesSet) {
         super.addRequiredResources(resourcesSet)
-        for brick in nestedBricks { brick.addRequiredResources(resourcesSet) }
+        for brick in nestedBricks { brick.addRequiredResourcesIfAllowed(resourcesSet) }
     }
 }
