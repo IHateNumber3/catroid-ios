@@ -416,11 +416,17 @@ public enum CatrobatScriptArchiveCodec {
                 .first { node[$0] != nil } ?? "nestedBricks"
             node.setChild(CatrobatXMLNode(name: primaryContainer,
                                           children: composite.nestedBricks.map(encodeBrick)))
+            if primaryContainer != "nestedBricks" {
+                node.removeChildren(named: "nestedBricks")
+            }
             if composite.hasSecondaryList {
                 let secondaryContainer = ["elseBranchBricks", "secondaryNestedBricks"]
                     .first { node[$0] != nil } ?? "secondaryNestedBricks"
                 node.setChild(CatrobatXMLNode(name: secondaryContainer,
                                               children: composite.secondaryNestedBricks.map(encodeBrick)))
+                if secondaryContainer != "secondaryNestedBricks" {
+                    node.removeChildren(named: "secondaryNestedBricks")
+                }
             }
         }
         archived?.catrobatXMLArchive = node
