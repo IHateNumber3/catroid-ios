@@ -34,7 +34,7 @@ enum PocketCodeAndroidLayoutRenderer {
     }
 
     static func makeView(layoutName: String, title: String, detail: String,
-                         category: String) -> UIView? {
+                         fieldValues: [String], category: String) -> UIView? {
         guard let xml = PocketCodeAndroidAssets.androidLayoutXML(named: layoutName),
               let data = xml.data(using: .utf8) else { return nil }
         let parserDelegate = Parser()
@@ -52,6 +52,7 @@ enum PocketCodeAndroidLayoutRenderer {
         row.layoutMargins = UIEdgeInsets(top: 7, left: 13, bottom: 7, right: 12)
 
         var textIndex = 0
+        var fieldIndex = 0
         var insertedIcon = false
         for child in brickLayout.children {
             if child.name == "include" {
@@ -84,7 +85,9 @@ enum PocketCodeAndroidLayoutRenderer {
                 ? .systemFont(ofSize: 15, weight: .semibold)
                 : .systemFont(ofSize: 15, weight: .medium)
             if isValueField {
-                label.text = detail.isEmpty ? "…" : detail
+                let value = fieldValues.indices.contains(fieldIndex) ? fieldValues[fieldIndex] : detail
+                label.text = value.isEmpty ? "…" : value
+                fieldIndex += 1
                 label.textColor = UIColor(red: 0.16, green: 0.18, blue: 0.20, alpha: 1)
                 label.backgroundColor = UIColor.white.withAlphaComponent(0.94)
                 label.layer.cornerRadius = 5
