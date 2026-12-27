@@ -1802,8 +1802,8 @@ private final class DrawingCanvasView: UIView {
     }
 }
 
-func presentSoundPicker(from controller: UIViewController, brick: PlaySoundBrick, onChange: @escaping () -> Void) {
-    guard let sprite = ProjectManager.shared.currentSprite else {
+func presentSoundPicker(from controller: UIViewController, sprite explicitSprite: Sprite? = nil, brick: PlaySoundBrick, onChange: @escaping () -> Void) {
+    guard let sprite = explicitSprite ?? ProjectManager.shared.currentSprite else {
         let alert = UIAlertController(title: "Нет объекта", message: "Открой редактор объекта, чтобы выбрать его звук.", preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: "ОК", style: .default))
         controller.present(alert, animated: true)
@@ -1816,6 +1816,10 @@ func presentSoundPicker(from controller: UIViewController, brick: PlaySoundBrick
         return
     }
     let sheet = UIAlertController(title: "Выбрать звук", message: nil, preferredStyle: .actionSheet)
+    sheet.addAction(UIAlertAction(title: "Без звука", style: .destructive) { _ in
+        brick.sound = nil
+        onChange()
+    })
     for sound in sprite.soundList {
         sheet.addAction(UIAlertAction(title: sound.name, style: .default) { _ in
             brick.sound = sound
