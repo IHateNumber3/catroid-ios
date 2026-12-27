@@ -28,17 +28,17 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
         }
 
         if let variables = root[child: "programVariableList"] {
-            for node in variables.children where node.name == "userVariable" {
+            for node in variables.descendants(named: "userVariable") {
                 project.addUserVariable(decodeVariable(node))
             }
         }
         if let lists = root[child: "programListOfLists"] {
-            for node in lists.children where node.name == "userList" {
+            for node in lists.descendants(named: "userList") {
                 project.addUserList(decodeUserList(node))
             }
         }
         if let variables = root[child: "programMultiplayerVariableList"] {
-            for node in variables.children where node.name == "userVariable" {
+            for node in variables.descendants(named: "userVariable") {
                 project.addMultiplayerVariable(decodeVariable(node))
             }
         }
@@ -583,18 +583,24 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
     }
 
     private func decodeVariable(_ node: CatrobatXMLNode) -> UserVariable {
-        let variable = UserVariable(name: node[child: "name"]?.text ?? "")
-        variable.initialIndex = Int(node[child: "initialIndex"]?.text ?? "") ?? -1
-        if let key = UUID(uuidString: node[child: "deviceValueKey"]?.text ?? "") {
+        let name = node[child: "name"]?.text ?? node.attributes["name"] ?? ""
+        let variable = UserVariable(name: name)
+        variable.initialIndex = Int(node[child: "initialIndex"]?.text
+            ?? node.attributes["initialIndex"] ?? "") ?? -1
+        if let key = UUID(uuidString: node[child: "deviceValueKey"]?.text
+            ?? node.attributes["deviceValueKey"] ?? "") {
             variable.setDeviceValueKey(key)
         }
         return variable
     }
 
     private func decodeUserList(_ node: CatrobatXMLNode) -> UserList {
-        let list = UserList(name: node[child: "name"]?.text ?? "")
-        list.initialIndex = Int(node[child: "initialIndex"]?.text ?? "") ?? -1
-        if let key = UUID(uuidString: node[child: "deviceListKey"]?.text ?? "") {
+        let name = node[child: "name"]?.text ?? node.attributes["name"] ?? ""
+        let list = UserList(name: name)
+        list.initialIndex = Int(node[child: "initialIndex"]?.text
+            ?? node.attributes["initialIndex"] ?? "") ?? -1
+        if let key = UUID(uuidString: node[child: "deviceListKey"]?.text
+            ?? node.attributes["deviceListKey"] ?? "") {
             list.setDeviceListKey(key)
         }
         return list
