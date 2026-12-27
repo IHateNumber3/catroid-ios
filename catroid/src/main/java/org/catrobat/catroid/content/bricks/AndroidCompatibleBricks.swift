@@ -126,7 +126,8 @@ open class AndroidCompatibleBrick: UserVariableBrickWithFormula {
     }
 
     private func targetSceneName(_ sprite: Sprite) -> String? {
-        let stored = archivedText("sceneName")
+        let key = androidTypeName == "SceneStartBrick" ? "sceneToStart" : "sceneForTransition"
+        let stored = archivedText(key).isEmpty ? archivedText("sceneName") : archivedText(key)
         if !stored.isEmpty { return stored }
         let current = currentScene(for: sprite)
         return ProjectManager.shared.currentProject?.sceneList.first { $0 !== current }?.name
