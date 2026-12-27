@@ -143,7 +143,7 @@ public final class SpriteViewController: UIViewController, UIDocumentPickerDeleg
     private func addUserList() {
         guard let project = ProjectManager.shared.currentProject else { showInfo("Нет активного проекта", message: "Сначала открой проект."); return }
         let alert = UIAlertController(title: "Создать список", message: "Выбери область действия списка.", preferredStyle: .alert)
-        alert.addTextField { field in field.placeholder = "Имя списка"; field.text = "Список \(sprite.userLists.count + project.userLists.count + 1)" }
+        alert.addTextField { field in field.placeholder = "Имя списка"; field.text = "Список \(self.sprite.userLists.count + project.userLists.count + 1)" }
         alert.addAction(UIAlertAction(title: "Для объекта", style: .default) { [weak self, weak alert] _ in
             guard let self, let name = alert?.textFields?.first?.text?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty else { return }
             guard !self.sprite.userLists.contains(where: { $0.name.caseInsensitiveCompare(name) == .orderedSame }) else { self.showInfo("Имя уже занято", message: "У объекта уже есть такой список."); return }
