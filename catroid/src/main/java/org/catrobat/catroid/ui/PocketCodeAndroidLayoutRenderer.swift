@@ -94,7 +94,7 @@ enum PocketCodeAndroidLayoutRenderer {
                         icon.widthAnchor.constraint(equalToConstant: 40),
                         icon.heightAnchor.constraint(equalToConstant: 40)
                     ])
-                    currentRow.addArrangedSubview(icon)
+                    row.addArrangedSubview(icon)
                     insertedIcon = true
                 }
                 continue
@@ -118,7 +118,7 @@ enum PocketCodeAndroidLayoutRenderer {
                 checkbox.addAction(UIAction { [weak checkbox] _ in
                     checkbox?.isSelected.toggle()
                 }, for: .touchUpInside)
-                currentRow.addArrangedSubview(checkbox)
+                row.addArrangedSubview(checkbox)
                 continue
             }
             let styleName = (child.attributes["style"] ?? "").replacingOccurrences(of: "@style/", with: "")
@@ -170,7 +170,7 @@ enum PocketCodeAndroidLayoutRenderer {
                     input.addAction(UIAction { [weak input] _ in
                         onFieldChanged(currentIndex, input?.text ?? "")
                     }, for: .editingDidEnd)
-                    currentRow.addArrangedSubview(input)
+                    row.addArrangedSubview(input)
                     continue
                 }
                 label.text = value.isEmpty ? "…" : value
@@ -215,7 +215,7 @@ enum PocketCodeAndroidLayoutRenderer {
                 label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
                 textIndex += 1
             }
-            currentRow.addArrangedSubview(label)
+            row.addArrangedSubview(label)
         }
 
         if !renderedFormulaField && fieldValues.isEmpty && !detail.isEmpty {
@@ -226,7 +226,7 @@ enum PocketCodeAndroidLayoutRenderer {
             summary.numberOfLines = 1
             summary.lineBreakMode = .byTruncatingTail
             summary.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-            currentRow.addArrangedSubview(summary)
+            row.addArrangedSubview(summary)
         }
 
         if !insertedIcon, let iconImage = PocketCodeAndroidAssets.categoryIcon(for: category) {
