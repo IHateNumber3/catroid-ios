@@ -417,16 +417,25 @@ public enum CatrobatScriptArchiveCodec {
         if let composite = brick as? CompositeBrick {
             // Android XStream uses type-specific containers. In particular, loops
             // store their body in <loopBricks>, not the iOS model's <nestedBricks>.
+            let fallbackPrimary: String
+            if brick is ForeverBrick || brick is RepeatBrick || brick is RepeatUntilBrick {
+                fallbackPrimary = "loopBricks"
+            } else if brick is IfLogicBeginBrick || brick is IfThenLogicBeginBrick {
+                fallbackPrimary = "ifBranchBricks"
+            } else {
+                fallbackPrimary = "nestedBricks"
+            }
             let primaryContainer = ["loopBricks", "ifBranchBricks", "nestedBricks"]
-                .first { node[$0] != nil } ?? "nestedBricks"
+                .first { node[$0] != nil } ?? fallbackPrimary
             node.setChild(CatrobatXMLNode(name: primaryContainer,
                                           children: composite.nestedBricks.map(encodeBrick)))
             if primaryContainer != "nestedBricks" {
                 node.removeChildren(named: "nestedBricks")
             }
             if composite.hasSecondaryList {
+                let fallbackSecondary = brick is IfLogicBeginBrick ? "elseBranchBricks" : "secondaryNestedBricks"
                 let secondaryContainer = ["elseBranchBricks", "secondaryNestedBricks"]
-                    .first { node[$0] != nil } ?? "secondaryNestedBricks"
+                    .first { node[$0] != nil } ?? fallbackSecondary
                 node.setChild(CatrobatXMLNode(name: secondaryContainer,
                                               children: composite.secondaryNestedBricks.map(encodeBrick)))
                 if secondaryContainer != "secondaryNestedBricks" {
