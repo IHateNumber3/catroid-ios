@@ -215,8 +215,13 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
     }
 
     @objc private func eventBrickTapped() {
-        guard let receiver = script.scriptBrick as? BroadcastReceiverBrick else { return }
-        editBroadcastReceiverMessage(receiver)
+        if let receiver = script.scriptBrick as? BroadcastReceiverBrick {
+            editBroadcastReceiverMessage(receiver)
+            return
+        }
+        if let condition = script.scriptBrick as? WhenConditionBrick {
+            editFormulaFields(condition)
+        }
     }
 
     private func editBroadcastReceiverMessage(_ receiver: BroadcastReceiverBrick) {
@@ -310,10 +315,31 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
             // not as a rounded decorative label.
             let eventBrick = script.scriptBrick
             let eventDetail = eventDescription(for: eventBrick)
+            let eventFormula = eventBrick as? FormulaBrick
+            let eventFormulaFields = eventFormula.map { formulaFields(for: $0) } ?? []
+            let eventFieldValues = eventFormula.map { formula in
+                eventFormulaFields.map {
+                    formula.getFormulaWithBrickField($0).root.map { FormulaExpressionParser.string(from: $0) } ?? "0"
+                }
+            } ?? []
+            let eventFieldChanged: ((Int, String) -> Void)? = eventFormula.map { formula in
+                { [weak self] index, value in
+                    guard let self, eventFormulaFields.indices.contains(index) else { return }
+                    do {
+                        let parsed = try FormulaExpressionParser.parse(value)
+                        formula.setFormulaWithBrickField(eventFormulaFields[index], parsed)
+                        self.script.setParents()
+                        self.saveProject()
+                        self.rebuild()
+                    } catch {
+                        self.showFormulaError(error.localizedDescription)
+                    }
+                }
+            }
             let eventLayout = androidLayoutName(for: eventBrick).flatMap {
                 PocketCodeAndroidLayoutRenderer.makeView(layoutName: $0, title: "Как только",
-                                                           detail: eventDetail, fieldValues: [],
-                                                           category: "События")
+                                                           detail: eventDetail, fieldValues: eventFieldValues,
+                                                           category: "События", onFieldChanged: eventFieldChanged)
             }
             let event = PocketCodeBrickCard(
                 title: "Как только",
