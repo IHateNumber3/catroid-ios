@@ -152,6 +152,9 @@ public final class Scene: Nameable, Hashable {
                 var flat: [Brick] = []
                 script.addToFlatList(&flat)
                 for brick in flat {
+                    if let b = brick as? BroadcastBrick, b.broadcastMessage == oldMessage {
+                        b.broadcastMessage = newMessage
+                    }
                     if let b = brick as? BroadcastMessageBrick, b.broadcastMessage == oldMessage {
                         b.broadcastMessage = newMessage
                     }
