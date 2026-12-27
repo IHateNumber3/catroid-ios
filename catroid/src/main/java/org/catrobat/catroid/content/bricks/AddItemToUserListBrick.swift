@@ -1,6 +1,6 @@
 import Foundation
 
-open class AddItemToUserListBrick: FormulaBrick {
+open class AddItemToUserListBrick: FormulaBrick, UserListSelectableBrick {
     public var selectedUserList: UserList?
 
     public required init() { super.init(); addAllowedBrickField(.listAddItem) }
