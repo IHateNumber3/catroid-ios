@@ -397,7 +397,8 @@ public enum CatrobatScriptArchiveCodec {
             let value = UserVariable(name: (node[child: "name"]?.text ?? node.attributes["name"] ?? node.text)
                 .trimmingCharacters(in: .whitespacesAndNewlines))
             value.initialIndex = Int(node[child: "initialIndex"]?.text ?? "") ?? -1
-            if let key = UUID(uuidString: node[child: "deviceValueKey"]?.text ?? "") {
+            if let key = UUID(uuidString: node[child: "deviceValueKey"]?.text
+                ?? node.attributes["deviceValueKey"] ?? "") {
                 value.setDeviceValueKey(key)
             }
             return value
@@ -405,7 +406,8 @@ public enum CatrobatScriptArchiveCodec {
             let value = UserList(name: (node[child: "name"]?.text ?? node.attributes["name"] ?? node.text)
                 .trimmingCharacters(in: .whitespacesAndNewlines))
             value.initialIndex = Int(node[child: "initialIndex"]?.text ?? "") ?? -1
-            if let key = UUID(uuidString: node[child: "deviceListKey"]?.text ?? "") {
+            if let key = UUID(uuidString: node[child: "deviceListKey"]?.text
+                ?? node.attributes["deviceListKey"] ?? "") {
                 value.setDeviceListKey(key)
             }
             return value
