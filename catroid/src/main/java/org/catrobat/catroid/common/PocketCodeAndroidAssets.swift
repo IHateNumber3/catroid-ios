@@ -224,7 +224,7 @@ public enum PocketCodeAndroidAssets {
     /// Read the actual minimum height declared by the BrickLayout's Android style.
     public static func androidLayoutMinimumHeight(named filename: String) -> CGFloat? {
         guard let xml = androidLayoutXML(named: filename) else { return nil }
-        let pattern = #"<org\\.catrobat\\.catroid\\.ui\\.BrickLayout\\b[^>]*style="([^"]+)""#
+        let pattern = #"<org\.catrobat\.catroid\.ui\.BrickLayout\b[^>]*style="([^"]+)""#
         guard let regex = try? NSRegularExpression(pattern: pattern),
               let match = regex.firstMatch(in: xml, range: NSRange(xml.startIndex..<xml.endIndex, in: xml)),
               let styleRange = Range(match.range(at: 1), in: xml) else { return nil }
