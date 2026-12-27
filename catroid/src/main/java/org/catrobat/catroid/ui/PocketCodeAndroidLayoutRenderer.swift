@@ -107,7 +107,7 @@ enum PocketCodeAndroidLayoutRenderer {
             } ?? (isValueField ? 15 : 16)
             label.font = .systemFont(ofSize: styleSize, weight: isValueField ? .semibold : .medium)
             if isValueField {
-                let value = fieldValues.indices.contains(fieldIndex) ? fieldValues[fieldIndex] : ""
+                let value = fieldValues.indices.contains(fieldIndex) ? fieldValues[fieldIndex] : (fieldValues.isEmpty ? detail : "")
                 let currentIndex = fieldIndex
                 fieldIndex += 1
                 renderedFormulaField = true
@@ -146,7 +146,9 @@ enum PocketCodeAndroidLayoutRenderer {
             } else {
                 let androidText = child.attributes["android:text"] ?? ""
                 let resourceName = androidText.hasPrefix("@string/") ? String(androidText.dropFirst(8)) : ""
-                let localizedText = resourceName.isEmpty ? nil : PocketCodeAndroidAssets.androidString(named: resourceName)
+                let localizedText = resourceName.isEmpty
+                    ? (androidText.hasPrefix("@") ? nil : androidText)
+                    : PocketCodeAndroidAssets.androidString(named: resourceName)
                 let isFirstText = textIndex == 0
                 let isDynamicText = androidText.isEmpty && !identifier.isEmpty
                 if isDynamicText {
