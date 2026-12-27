@@ -112,8 +112,8 @@ public final class Scene: Nameable, Hashable {
                 script.addToFlatList(&flat)
                 for brick in flat {
                     if let cloneBrick = brick as? CloneBrick,
-                       let selected = cloneBrick.selectedItem,
-                       selected == spriteToDelete {
+                       (cloneBrick.selectedItem == spriteToDelete ||
+                        cloneBrick.selectedTargetName == spriteToDelete.name) {
                         cloneBrick.resetSpinner()
                     }
                 }
