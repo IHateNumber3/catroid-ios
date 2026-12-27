@@ -332,6 +332,9 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
             switch compatibleBrick.androidTypeName {
             case "PlayDrumForBeatsBrick": spinnerBackedFields = ["PLAY_DRUM"]
             case "SetInstrumentBrick": spinnerBackedFields = ["NOTE"]
+            case "SetLookBrick": spinnerBackedFields = ["LOOK_INDEX"]
+            case "SetBackgroundBrick", "SetBackgroundAndWaitBrick": spinnerBackedFields = ["BACKGROUND_REQUEST"]
+            case "SceneStartBrick", "SceneTransitionBrick": spinnerBackedFields = ["STRING"]
             default: spinnerBackedFields = []
             }
         } else {
@@ -382,7 +385,7 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
         let titleLabel = UILabel()
         titleLabel.text = item.title
         titleLabel.textColor = .white
-        titleLabel.font = .systemFont(ofSize: 14, weight: .medium)
+        titleLabel.font = .systemFont(ofSize: 16, weight: .bold)
         titleLabel.numberOfLines = 1
         titleLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         titleLabel.accessibilityIdentifier = "android-brick-title"
@@ -435,6 +438,14 @@ public final class CatrobatBlockPickerViewController: UIViewController, UITableV
                 selector("Выбрать инструмент", in: &suffixElements)
             case "SetListeningLanguageBrick":
                 selector("Выбрать язык", in: &suffixElements)
+            case "SetLookBrick":
+                selector(compatibleBrick.archivedDisplayValue(for: "lookName", fallback: "Выбрать образ"), in: &suffixElements)
+            case "SetBackgroundBrick", "SetBackgroundAndWaitBrick":
+                selector(compatibleBrick.archivedDisplayValue(for: "backgroundName", fallback: "Выбрать фон"), in: &suffixElements)
+            case "GoToBrick", "PointToBrick":
+                selector(compatibleBrick.archivedDisplayValue(for: "spriteName", fallback: "Выбрать объект"), in: &suffixElements)
+            case "SceneStartBrick", "SceneTransitionBrick":
+                selector(compatibleBrick.archivedDisplayValue(for: "sceneName", fallback: "Выбрать сцену"), in: &suffixElements)
             case "ChooseCameraBrick":
                 selector("Выбрать камеру", in: &suffixElements)
             case "AskBrick":
