@@ -1405,83 +1405,102 @@ enum CatrobatBlockPalette {
         }
     }
 
-    private static func androidCategory(for brick: Brick, legacyGroup: String) -> String {
-        let typeName = String(describing: type(of: brick))
+    static func androidCategory(for brick: Brick, legacyGroup: String) -> String {
+        let typeName = (brick as? AndroidCompatibleBrick)?.androidTypeName
+            ?? String(describing: type(of: brick))
+
+        // Keep the same category precedence as Android's CategoryBricksFactory:
+        // Control is checked before Event, Motion, Sound, Looks, Pen, Data and extensions.
+        let controlTypes: Set<String> = [
+            "WaitBrick", "NoteBrick", "ForeverBrick", "IfLogicBeginBrick", "IfThenLogicBeginBrick",
+            "WaitUntilBrick", "RepeatBrick", "RepeatUntilBrick", "ForVariableFromToBrick",
+            "ForItemInUserListBrick", "SceneTransitionBrick", "SceneStartBrick", "PhiroIfLogicBeginBrick",
+            "ExitStageBrick", "StopScriptBrick", "WaitTillIdleBrick", "WhenClonedBrick", "CloneBrick",
+            "DeleteThisCloneBrick", "SetNfcTagBrick", "BroadcastReceiverBrick", "BroadcastBrick",
+            "BroadcastWaitBrick", "TapAtBrick", "TapForBrick", "TouchAndSlideBrick", "OpenUrlBrick"
+        ]
+        if controlTypes.contains(typeName) { return "Управление" }
+
+        if typeName == "WhenGamepadButtonBrick" { return "Chromecast" }
+        if typeName == "WhenRaspiPinChangedBrick" || typeName.hasPrefix("Raspi") { return "Raspberry Pi" }
+
+        let eventTypes: Set<String> = [
+            "WhenStartedBrick", "WhenBrick", "WhenTouchDownBrick", "WhenConditionBrick",
+            "WhenBounceOffBrick", "WhenBackgroundChangesBrick", "WhenNfcBrick"
+        ]
+        if eventTypes.contains(typeName) { return "События" }
+
+        let motionTypes: Set<String> = [
+            "PlaceAtBrick", "SetXBrick", "SetYBrick", "ChangeXByNBrick", "ChangeYByNBrick",
+            "GoToBrick", "IfOnEdgeBounceBrick", "MoveNStepsBrick", "TurnLeftBrick", "TurnRightBrick",
+            "PointInDirectionBrick", "PointToBrick", "ArcBrick", "GoThroughBrick", "SetRotationStyleBrick",
+            "GlideToBrick", "GoNStepsBackBrick", "ComeToFrontBrick", "SetCameraFocusPointBrick",
+            "VibrationBrick", "SetPhysicsObjectTypeBrick", "SetVelocityBrick", "TurnLeftSpeedBrick",
+            "TurnRightSpeedBrick", "SetGravityBrick", "SetMassBrick", "SetBounceBrick", "SetFrictionBrick",
+            "PhiroMotorMoveForwardBrick", "PhiroMotorMoveBackwardBrick", "PhiroMotorStopBrick",
+            "FadeParticleEffectBrick"
+        ]
+        if motionTypes.contains(typeName) { return "Движение" }
+
+        let soundTypes: Set<String> = [
+            "PlaySoundBrick", "PlaySoundAndWaitBrick", "PlaySoundAtBrick", "StopSoundBrick",
+            "StopAllSoundsBrick", "SetVolumeToBrick", "ChangeVolumeByNBrick", "SpeakBrick",
+            "SpeakAndWaitBrick", "PhiroPlayToneBrick", "AskSpeechBrick", "StartListeningBrick",
+            "SetListeningLanguageBrick", "SetInstrumentBrick", "PlayNoteForBeatsBrick",
+            "PlayDrumForBeatsBrick", "SetTempoBrick", "ChangeTempoByNBrick", "PauseForBeatsBrick"
+        ]
+        if soundTypes.contains(typeName) { return "Звук" }
+
+        let looksTypes: Set<String> = [
+            "SetLookBrick", "SetLookByIndexBrick", "NextLookBrick", "PreviousLookBrick",
+            "SetSizeToBrick", "ChangeSizeByNBrick", "HideBrick", "ShowBrick", "AskBrick",
+            "SayBubbleBrick", "SayForBubbleBrick", "ThinkBubbleBrick", "ThinkForBubbleBrick",
+            "ShowTextBrick", "ShowTextColorSizeAlignmentBrick", "SetTransparencyBrick",
+            "ChangeTransparencyByNBrick", "SetBrightnessBrick", "ChangeBrightnessByNBrick",
+            "SetColorBrick", "ChangeColorByNBrick", "ParticleEffectAdditivityBrick", "SetParticleColorBrick",
+            "ClearGraphicEffectBrick", "SetBackgroundBrick", "SetBackgroundByIndexBrick",
+            "SetBackgroundAndWaitBrick", "SetBackgroundByIndexAndWaitBrick", "CameraBrick",
+            "ChooseCameraBrick", "FlashBrick", "LookRequestBrick", "BackgroundRequestBrick",
+            "PhiroRGBLightBrick", "PaintNewLookBrick", "EditLookBrick", "CopyLookBrick", "DeleteLookBrick"
+        ]
+        if looksTypes.contains(typeName) { return "Образы" }
+
+        let penTypes: Set<String> = [
+            "PenDownBrick", "PenUpBrick", "SetPenSizeBrick", "SetPenColorBrick", "StampBrick",
+            "ClearBackgroundBrick"
+        ]
+        if penTypes.contains(typeName) { return "Перо" }
+
+        let dataTypes: Set<String> = [
+            "SetVariableBrick", "ChangeVariableBrick", "HideTextBrick", "WriteVariableOnDeviceBrick",
+            "ReadVariableFromDeviceBrick", "WriteVariableToFileBrick", "ReadVariableFromFileBrick",
+            "AddItemToUserListBrick", "DeleteItemOfUserListBrick", "ClearUserListBrick",
+            "InsertItemIntoUserListBrick", "ReplaceItemInUserListBrick", "WriteListOnDeviceBrick",
+            "ReadListFromDeviceBrick", "StoreCSVIntoUserListBrick", "WebRequestBrick"
+        ]
+        if dataTypes.contains(typeName) { return "Данные" }
+
+        if typeName == "ResetTimerBrick" { return "Устройство" }
 
         if typeName.hasPrefix("LegoNxt") { return "LEGO NXT" }
         if typeName.hasPrefix("LegoEv3") { return "LEGO EV3" }
-        if typeName.hasPrefix("JumpingSumo") { return "Jumping Sumo" }
         if typeName.hasPrefix("Drone") { return "AR.Drone 2.0" }
-        if typeName.hasPrefix("Phiro") { return "Phiro" }
+        if typeName.hasPrefix("JumpingSumo") { return "Jumping Sumo" }
         if typeName.hasPrefix("Arduino") { return "Arduino" }
-        if typeName.hasPrefix("Raspi") || typeName.contains("Raspi") { return "Raspberry Pi" }
-        if typeName.contains("Chromecast") { return "Chromecast" }
+        if typeName.hasPrefix("Phiro") { return "Phiro" }
 
-        if typeName.contains("Embroidery") || typeName.contains("Stitch") || typeName.contains("SewUp") || typeName.contains("Thread") {
-            return "Вышивка"
-        }
         if typeName.contains("Laser") || typeName.contains("Engrave") ||
             typeName.contains("StartCut") || typeName.contains("StopCut") { return "Лазерный резак" }
         if typeName.contains("Plot") { return "Плоттер" }
-        if typeName.contains("Assert") || typeName.contains("FinishStage") || typeName.contains("Parameterized") { return "Тестирование" }
-        if typeName.contains("UserDefined") || typeName.contains("ReportBrick") || typeName.contains("SetTextBrick") {
-            return "Ваши блоки"
-        }
+        if typeName.contains("Embroidery") || typeName.contains("Stitch") ||
+            typeName.contains("SewUp") || typeName.contains("Thread") { return "Вышивка" }
 
-        if typeName.contains("ResetTimer") || typeName.contains("WhenNfc") || typeName.contains("Camera") || typeName.contains("Flash") ||
-            typeName.contains("Nfc") || typeName.contains("WebRequest") || typeName.contains("OpenUrl") ||
-            typeName.contains("TapAt") || typeName.contains("TapFor") || typeName.contains("TouchAndSlide") ||
-            typeName.contains("Listening") || typeName.contains("AskSpeech") || typeName.contains("Vibration") ||
-            typeName.contains("SetCameraFocus") || typeName.contains("ReadVariableFromDevice") ||
-            typeName.contains("WriteVariableOnDevice") || typeName.contains("ReadListFromDevice") ||
-            typeName.contains("WriteListOnDevice") {
-            return "Устройство"
-        }
+        if typeName.contains("Assert") || typeName.contains("FinishStage") ||
+            typeName.contains("Parameterized") { return "Тестирование" }
+        if typeName.contains("UserDefined") || typeName.contains("ReportBrick") ||
+            typeName.contains("SetTextBrick") { return "Ваши блоки" }
 
-        if typeName.contains("Broadcast") || typeName.contains("When") {
-            return "События"
-        }
-
-        if typeName.contains("Sound") || typeName.contains("Speak") || typeName.contains("Drum") ||
-            typeName.contains("PlayNote") || typeName.contains("Instrument") || typeName.contains("Tempo") ||
-            typeName.contains("Volume") || typeName.contains("PauseForBeats") {
-            return "Звук"
-        }
-
-        if typeName.contains("Pen") || typeName.contains("ClearBackground") { return "Перо" }
-
-        if typeName.contains("IfOnEdgeBounce") { return "Движение" }
-        if typeName.contains("SceneStart") || typeName.contains("SceneTransition") || typeName.contains("NoteBrick") ||
-            typeName.contains("ForVariable") || typeName.contains("ForItem") || typeName.contains("StopScript") ||
-            typeName.contains("Wait") || typeName.contains("Repeat") || typeName.contains("Forever") ||
-            typeName.contains("If") || typeName.contains("ExitStage") ||
-            typeName.contains("ResetTimer") || typeName.contains("DeleteThisClone") || typeName.contains("Clone") {
-            return "Управление"
-        }
-
-        if typeName.contains("Variable") || typeName.contains("UserList") || typeName.contains("CSV") ||
-            typeName.contains("AskBrick") || typeName.contains("ListSelector") {
-            return "Данные"
-        }
-
-        if typeName.contains("Move") || typeName.contains("Turn") || typeName.contains("SetX") ||
-            typeName.contains("SetY") || typeName.contains("ChangeX") || typeName.contains("ChangeY") ||
-            typeName.contains("PointInDirection") || typeName.contains("PointTo") || typeName.contains("GoTo") ||
-            typeName.contains("GoThrough") || typeName.contains("GlideTo") || typeName.contains("PlaceAt") ||
-            typeName.contains("Arc") || typeName.contains("SetVelocity") || typeName.contains("SetGravity") ||
-            typeName.contains("SetBounce") || typeName.contains("SetMass") || typeName.contains("SetFriction") ||
-            typeName.contains("SetPhysicsObjectType") || typeName.contains("RotationStyle") {
-            return "Движение"
-        }
-
-        if typeName.contains("Background") || typeName.contains("Look") || typeName.contains("Show") ||
-            typeName.contains("Hide") || typeName.contains("Particle") || typeName.contains("Say") ||
-            typeName.contains("Think") || typeName.contains("Stamp") || typeName.contains("Brightness") ||
-            typeName.contains("Color") || typeName.contains("Size") || typeName.contains("Transparency") ||
-            typeName.contains("ComeToFront") {
-            return "Образы"
-        }
-
+        // Keep imported/extension bricks visible in a real Pocket Code category.
         switch legacyGroup {
         case "События", "Дополнительные события": return "События"
         case "Движение", "Движение и физика", "Физика": return "Движение"
@@ -1495,8 +1514,7 @@ enum CatrobatBlockPalette {
         case "Роботы и устройства", "Роботы, плоттеры и вышивка": return "Устройство"
         default: return "Устройство"
         }
-    }
-}
+    }}
 
 /// Редактор вложенного стека. Изменяет тот же массив Brick, который исполняет runtime.
 private final class NestedBrickStackViewController: UIViewController, UITableViewDataSource, UITableViewDelegate {
