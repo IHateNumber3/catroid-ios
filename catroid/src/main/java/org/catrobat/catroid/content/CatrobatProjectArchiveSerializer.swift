@@ -131,10 +131,14 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
         let header = encodeHeader(project.xmlHeader, archived: root[child: "header"])
         root.setChild(header)
 
-        let settingsNode = CatrobatXMLNode(
-            name: "settings",
-            children: project.settings.compactMap { ($0 as? ArchivedSetting)?.catrobatXMLArchive.deepCopy() }
-        )
+        let oldSettings = root[child: "settings"]
+        let settingsNode = oldSettings?.deepCopy() ?? CatrobatXMLNode(name: "settings")
+        let encodedSettings = project.settings.compactMap {
+            ($0 as? ArchivedSetting)?.catrobatXMLArchive.deepCopy()
+        }
+        let settingExtensions = oldSettings?.children.filter { $0.name != "setting" }
+            .map { $0.deepCopy() } ?? []
+        settingsNode.children = encodedSettings + settingExtensions
         root.setChild(settingsNode)
 
         var sceneNodes: [CatrobatXMLNode] = []
@@ -151,13 +155,18 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
                 objectNodes.append(objectNode)
             }
             let objectList = oldObjects?.deepCopy() ?? CatrobatXMLNode(name: "objectList")
-            objectList.children = objectNodes
+            let objectExtensions = oldObjects?.children.filter { $0.name != "object" }
+                .map { $0.deepCopy() } ?? []
+            objectList.children = objectNodes + objectExtensions
             sceneNode.setChild(objectList)
             scene.catrobatXMLArchive = sceneNode
             sceneNodes.append(sceneNode)
         }
-        let scenes = root[child: "scenes"]?.deepCopy() ?? CatrobatXMLNode(name: "scenes")
-        scenes.children = sceneNodes
+        let oldScenes = root[child: "scenes"]
+        let scenes = oldScenes?.deepCopy() ?? CatrobatXMLNode(name: "scenes")
+        let sceneExtensions = oldScenes?.children.filter { $0.name != "scene" }
+            .map { $0.deepCopy() } ?? []
+        scenes.children = sceneNodes + sceneExtensions
         root.setChild(scenes)
 
         // Project-level user data is updated while all unrelated XStream fields
