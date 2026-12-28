@@ -156,7 +156,7 @@ public class StageScene: SKScene {
             var handledBySprite = false
             for look in actors.reversed().compactMap({ $0 as? Look }) {
                 guard look.hit(x: x, y: y, touchable: true) != nil else { continue }
-                if look.doTouchDown(x: x - look.x, y: y - look.y, pointer: pointer) {
+                if look.doTouchDown(stageX: x, stageY: y, pointer: pointer) {
                     handledBySprite = true
                     break
                 }
