@@ -1,5 +1,6 @@
-BUILD ERRORS: 0 unique
+BUILD ERRORS: 1 unique
 
 == Missing symbols (count) ==
 
 == First errors ==
+catroid/src/main/java/org/catrobat/catroid/formulaeditor/FormulaExpressionParser.swift:242:51: error: invalid escape sequence in literal
