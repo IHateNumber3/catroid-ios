@@ -643,7 +643,7 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
             brickFieldChanged = { [weak self] index, value in
                 guard let self, keys.indices.contains(index) else { return }
                 do {
-                    let parsed = try parseFormulaExpression(value, for: formula)
+                    let parsed = try self.parseFormulaExpression(value, for: formula)
                     formula.setFormulaWithBrickField(keys[index], parsed)
                     self.saveProject()
                 } catch {
