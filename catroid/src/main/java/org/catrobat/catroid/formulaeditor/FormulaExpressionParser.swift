@@ -212,8 +212,10 @@ public enum FormulaExpressionParser {
             let arguments = ([element.leftChild, element.rightChild] + element.additionalChildren)
                 .compactMap { $0 }.map { string(from: $0) }
             return arguments.isEmpty ? value : "\(value)(\(arguments.joined(separator: ", ")))"
-        case .sensor, .userDefinedBrickInput, .collisionFormula:
+        case .sensor, .collisionFormula:
             return value
+        case .userDefinedBrickInput:
+            return renderDataIdentifier(value)
         case .userList, .userVariable:
             return renderDataIdentifier(value)
         case .bracket:
@@ -222,7 +224,9 @@ public enum FormulaExpressionParser {
         }
     }
 
-    public static func parse(_ source: String, userListNames: Set<String> = []) throws -> Formula {
+    public static func parse(_ source: String,
+                             userListNames: Set<String> = [],
+                             userDefinedBrickInputNames: Set<String> = []) throws -> Formula {
         let pattern = #"`(?:\\.|[^`\\])*`|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[0-9]+(?:[.,][0-9]+)?|[A-Za-zА-Яа-яЁё_][A-Za-zА-Яа-яЁё0-9_]*|<=|>=|!=|==|[×÷−≤≥≠+*/%^(),<>=-]"#
         let regex = try NSRegularExpression(pattern: pattern)
         let ns = source as NSString
@@ -266,16 +270,19 @@ public enum FormulaExpressionParser {
         var parser = Parser(tokens: tokens)
         let root = try parser.expression()
         guard parser.current == .end else { throw ParseError.invalidExpression }
-        func resolveLists(_ element: FormulaElement) {
-            if element.elementType == .userVariable,
-               let name = element.rawValue, userListNames.contains(name) {
-                element.replaceElement(.userList, name)
+        func resolveContextIdentifiers(_ element: FormulaElement) {
+            if element.elementType == .userVariable, let name = element.rawValue {
+                if userDefinedBrickInputNames.contains(name) {
+                    element.replaceElement(.userDefinedBrickInput, name)
+                } else if userListNames.contains(name) {
+                    element.replaceElement(.userList, name)
+                }
             }
-            if let left = element.leftChild { resolveLists(left) }
-            if let right = element.rightChild { resolveLists(right) }
-            element.additionalChildren.compactMap { $0 }.forEach(resolveLists)
+            if let left = element.leftChild { resolveContextIdentifiers(left) }
+            if let right = element.rightChild { resolveContextIdentifiers(right) }
+            element.additionalChildren.compactMap { $0 }.forEach(resolveContextIdentifiers)
         }
-        resolveLists(root)
+        resolveContextIdentifiers(root)
         return Formula(root)
     }
 }
