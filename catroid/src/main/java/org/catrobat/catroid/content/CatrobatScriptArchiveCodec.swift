@@ -556,7 +556,7 @@ public enum CatrobatScriptArchiveCodec {
                 return merged
             }
 
-            var dataNodes = userBrick.userDefinedBrickDataList.map { item -> CatrobatXMLNode in
+            var dataNodes = userBrick.userDefinedBrickDataList.compactMap { item -> CatrobatXMLNode? in
                 let fresh: CatrobatXMLNode
                 let matches: (CatrobatXMLNode) -> Bool
                 if let input = item as? UserDefinedBrickInput {
@@ -575,7 +575,9 @@ public enum CatrobatScriptArchiveCodec {
                     ])
                     matches = { $0.name == "userDefinedBrickLabel" && $0[child: "label"]?.text == label.label }
                 } else {
-                    return CatrobatXMLNode(name: "unknownUserDefinedBrickData")
+                    // Unknown archived data is preserved from oldEntries below.
+                    // Do not invent a synthetic node for an unrecognized model item.
+                    return nil
                 }
 
                 if let oldIndex = oldEntries.indices.first(where: {
