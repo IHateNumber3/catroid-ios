@@ -203,22 +203,27 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
     private func decodeHeader(_ node: CatrobatXMLNode?) -> XmlHeader {
         let header = XmlHeader()
         guard let node = node else { return header }
+        // Keep user-authored text byte-for-byte at the String level. Only values
+        // interpreted as numbers, flags, or enum cases should be whitespace-normalized.
         func value(_ key: String) -> String? {
-            node[child: key]?.text.trimmingCharacters(in: .whitespacesAndNewlines)
+            node[child: key]?.text
+        }
+        func normalizedValue(_ key: String) -> String? {
+            value(key)?.trimmingCharacters(in: .whitespacesAndNewlines)
         }
         header.projectName = value("programName") ?? value("name")
         header.description = value("description")
         header.notesAndCredits = value("notesAndCredits")
-        header.virtualScreenWidth = Int(value("screenWidth") ?? value("virtualScreenWidth") ?? "") ?? 0
-        header.virtualScreenHeight = Int(value("screenHeight") ?? value("virtualScreenHeight") ?? "") ?? 0
-        header.catrobatLanguageVersion = Double(value("catrobatLanguageVersion") ?? "") ?? 0
-        header.landscapeMode = bool(value("landscapeMode"))
-        header.isCastProject = bool(value("isCastProject"))
-        header.scenesEnabled = value("scenesEnabled").map(bool) ?? true
+        header.virtualScreenWidth = Int(normalizedValue("screenWidth") ?? normalizedValue("virtualScreenWidth") ?? "") ?? 0
+        header.virtualScreenHeight = Int(normalizedValue("screenHeight") ?? normalizedValue("virtualScreenHeight") ?? "") ?? 0
+        header.catrobatLanguageVersion = Double(normalizedValue("catrobatLanguageVersion") ?? "") ?? 0
+        header.landscapeMode = bool(normalizedValue("landscapeMode"))
+        header.isCastProject = bool(normalizedValue("isCastProject"))
+        header.scenesEnabled = normalizedValue("scenesEnabled").map(bool) ?? true
         header.listeningLanguageTag = value("listeningLanguageTag") ?? ""
         header.projectUuid = value("projectUuid") ?? ""
         header.applicationBuildName = value("applicationBuildName") ?? ""
-        header.applicationBuildNumber = Int(value("applicationBuildNumber") ?? "") ?? 0
+        header.applicationBuildNumber = Int(normalizedValue("applicationBuildNumber") ?? "") ?? 0
         header.applicationName = value("applicationName") ?? ""
         header.applicationVersion = value("applicationVersion") ?? ""
         header.applicationBuildType = value("applicationBuildType") ?? ""
@@ -231,8 +236,8 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
         header.dateTimeUpload = value("dateTimeUpload") ?? ""
         header.mediaLicense = value("mediaLicense") ?? ""
         header.programLicense = value("programLicense") ?? ""
-        header.tags = (value("tags") ?? "").split(separator: ",").map(String.init)
-        if let raw = value("screenMode"), let mode = ScreenModes(rawValue: raw) {
+        header.tags = (normalizedValue("tags") ?? "").split(separator: ",").map(String.init)
+        if let raw = normalizedValue("screenMode"), let mode = ScreenModes(rawValue: raw) {
             header.screenMode = mode
         }
         return header
