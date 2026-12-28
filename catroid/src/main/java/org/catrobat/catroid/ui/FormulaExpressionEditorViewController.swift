@@ -80,7 +80,7 @@ public final class FormulaExpressionEditorViewController: UIViewController, UICo
         colorButton.addTarget(self, action: #selector(openColorPicker), for: .touchUpInside)
         colorButton.translatesAutoresizingMaskIntoConstraints = false
         colorButton.isHidden = !showsColorPicker
-        hexButton.setTitle("HEX: " + (field.text ?? "#FFFFFF"), for: .normal)
+        hexButton.setTitle("HEX: " + (Self.firstColor(in: field.text ?? "") ?? "#FFFFFF"), for: .normal)
         hexButton.titleLabel?.font = .monospacedSystemFont(ofSize: 13, weight: .semibold)
         hexButton.addTarget(self, action: #selector(editHex), for: .touchUpInside)
         hexButton.translatesAutoresizingMaskIntoConstraints = false
@@ -227,7 +227,6 @@ public final class FormulaExpressionEditorViewController: UIViewController, UICo
 
     private func applyHex(_ raw: String) {
         let hex = raw.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
-        guard Self.color(from: hex) != nil else { return }
         guard let color = Self.color(from: hex) else { return }
         applyColor(color)
     }
