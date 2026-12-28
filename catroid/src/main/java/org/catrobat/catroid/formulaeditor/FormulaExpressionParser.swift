@@ -74,9 +74,8 @@ public enum FormulaExpressionParser {
                 if case let .op(value) = current { op = value } else { op = "-" }
                 advance()
                 if op == "-" {
-                    // Android's operator priorities put POW above MINUS, so
-                    // -2^2 must be represented as -(2^2), not (-2)^2.
-                    let child = try expression(precedence["POW"] ?? 7)
+                    // Android's term() consumes exactly one term after unary minus.
+                    let child = try primary()
                     return FormulaElement(.operator, Operators.minus.rawValue, nil, nil, child)
                 }
                 // Android's term() consumes one term after NOT; equal-priority
