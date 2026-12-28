@@ -1399,7 +1399,9 @@ enum CatrobatBlockPalette {
                     .trimmingCharacters(in: .whitespacesAndNewlines)
                 let title = label.isEmpty ? "Пользовательский блок" : label
                 grouped["Ваши блоки", default: []].append((title, {
-                    UserDefinedBrick(copying: userBrick)
+                    let callingBrick = UserDefinedBrick(copying: userBrick)
+                    callingBrick.setCallingBrick(true)
+                    return callingBrick
                 }))
             }
         }
