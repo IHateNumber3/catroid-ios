@@ -15,7 +15,9 @@ public final class SceneEditorViewController: UIViewController {
         // a restoration/deep-link path rather than ProjectViewController.
         ProjectManager.shared.currentlyEditedScene = scene
         CatroidMaterial3.apply(to: self, title: scene.name)
-        navigationItem.rightBarButtonItem = UIBarButtonItem(barButtonSystemItem: .add, target: self, action: #selector(addSpriteTapped))
+        let playButton = UIBarButtonItem(image: UIImage(systemName: "play.fill"), style: .plain, target: self, action: #selector(playSceneTapped))
+        let addButton = UIBarButtonItem(barButtonSystemItem: .add, target: self, action: #selector(addSpriteTapped))
+        navigationItem.rightBarButtonItems = [playButton, addButton]
 
         tableView.translatesAutoresizingMaskIntoConstraints = false
         tableView.dataSource = self
@@ -33,6 +35,11 @@ public final class SceneEditorViewController: UIViewController {
             tableView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             tableView.bottomAnchor.constraint(equalTo: view.bottomAnchor)
         ])
+    }
+
+    @objc private func playSceneTapped() {
+        ProjectManager.shared.currentlyEditedScene = scene
+        StageViewController.launchProject(from: self, currentScene: scene)
     }
 
     @objc private func addSpriteTapped() {
