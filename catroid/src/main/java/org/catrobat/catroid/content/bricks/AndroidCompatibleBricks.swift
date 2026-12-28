@@ -129,6 +129,15 @@ open class AndroidCompatibleBrick: UserVariableBrickWithFormula, UserListSelecta
         return target.name
     }
 
+    /// Persist the selected scene using Android's exact XStream field name.
+    public func setTargetSceneName(_ name: String) {
+        let key = androidTypeName == "SceneStartBrick" ? "sceneToStart" : "sceneForTransition"
+        if catrobatXMLArchive == nil {
+            catrobatXMLArchive = CatrobatXMLNode(name: "brick")
+        }
+        catrobatXMLArchive?.setChild(CatrobatXMLNode(name: key, text: name))
+    }
+
     open override func copyState(from other: BrickBaseType) {
         super.copyState(from: other)
         if let other = other as? AndroidCompatibleBrick {
