@@ -400,6 +400,11 @@ public enum CatrobatScriptArchiveCodec {
                 for child in selection.children {
                     merged.setChild(child.deepCopy())
                 }
+                for (key, value) in selection.attributes {
+                    merged.attributes[key] = value
+                }
+                // A changed selection must not retain the previous XStream target.
+                merged.attributes.removeValue(forKey: "reference")
                 entry.children = [merged]
             } else {
                 // The Android converter emits every initialized map key, even
