@@ -121,8 +121,8 @@ public class StageViewController: UIViewController {
             message: "Выбери, с какой сцены начать.",
             preferredStyle: .actionSheet
         )
-        alert.addAction(UIAlertAction(title: "С этой сцены — \(currentScene.name)", style: .default) { _ in
-            launch(currentScene)
+        alert.addAction(UIAlertAction(title: "С этой сцены — \(selectedScene.name)", style: .default) { _ in
+            launch(selectedScene)
         })
         alert.addAction(UIAlertAction(title: "С начальной — \(initialScene.name)", style: .default) { _ in
             launch(initialScene)
