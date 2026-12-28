@@ -123,7 +123,6 @@ open class AndroidCompatibleBrick: UserVariableBrickWithFormula, UserListSelecta
     private func targetSceneName(_ sprite: Sprite) -> String? {
         let key = androidTypeName == "SceneStartBrick" ? "sceneToStart" : "sceneForTransition"
         let stored = archivedText(key).isEmpty ? archivedText("sceneName") : archivedText(key)
-        if !stored.isEmpty { return stored }
         guard !stored.isEmpty,
               let project = ProjectManager.shared.currentProject,
               let target = project.sceneList.first(where: { $0.name == stored }) else { return nil }
