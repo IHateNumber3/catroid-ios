@@ -149,7 +149,12 @@ public enum FormulaExpressionParser {
             case .greaterOrEqual: symbol = ">="
             case .logicalNot: symbol = "NOT"
             }
-            return "\(string(from: left)) \(symbol) \(string(from: right))"
+            func operand(_ child: FormulaElement?) -> String {
+                guard let child else { return "0" }
+                let rendered = string(from: child)
+                return child.elementType == .operator ? "(" + rendered + ")" : rendered
+            }
+            return operand(left) + " " + symbol + " " + operand(right)
         case .function:
             if value == Functions.trueFunction.rawValue { return "TRUE" }
             if value == Functions.falseFunction.rawValue { return "FALSE" }
