@@ -12,9 +12,9 @@ public final class ShowTextActor: SKNode {
     private let variableToShow: UserVariable
     private let sprite: Sprite
     private let androidStringProvider: AndroidStringProvider
-    private let textSize: CGFloat
-    private let color: UIColor
-    private let alignment: Int
+    private var textSize: CGFloat
+    private var color: UIColor
+    private var alignment: Int
     private var xPosition: Int
     private var yPosition: Int
     private let labelNode = SKLabelNode(fontNamed: "Helvetica")
@@ -66,6 +66,38 @@ public final class ShowTextActor: SKNode {
         labelNode.position = CGPoint(x: CGFloat(xPosition) + 3, y: CGFloat(yPosition))
     }
 
+    /// Resolve the actual runtime variable, not a detached variable copied from a brick.
+    public static func resolveLiveVariable(named name: String, sprite: Sprite) -> UserVariable? {
+        guard let project = ProjectManager.shared.currentProject else { return nil }
+        return project.userVariables.first(where: { $0.name == name })
+            ?? project.multiplayerVariables.first(where: { $0.name == name })
+            ?? sprite.userVariables.first(where: { $0.name == name })
+    }
+
+    public static func setVariableVisibility(named name: String, sprite: Sprite, visible: Bool) {
+        resolveLiveVariable(named: name, sprite: sprite)?.setVisible(visible)
+    }
+
+    /// Update an existing label in place. This keeps repeated Show Variable bricks
+    /// from deleting and recreating the node on every pass through a loop.
+    public func updateDisplay(xPosition: Int, yPosition: Int, relativeSize: Float,
+                              color: String, alignment: Int) {
+        self.xPosition = xPosition
+        self.yPosition = yPosition
+        self.textSize = min(max(0, Self.defaultTextSize * CGFloat(relativeSize)), Self.maximumTextSize)
+        self.color = Self.parseColor(color)
+        self.alignment = alignment
+        labelNode.fontSize = textSize
+        labelNode.fontColor = self.color
+        switch alignment {
+        case 0: labelNode.horizontalAlignmentMode = .left
+        case 2: labelNode.horizontalAlignmentMode = .right
+        default: labelNode.horizontalAlignmentMode = .center
+        }
+        updatePosition()
+        updateVariables()
+    }
+
     /// Resolve the live variable by name in project, multiplayer, then sprite scope.
     /// The brick's stored UserVariable can be a detached XML/editor instance; its value
     /// is not necessarily the object updated by Set Variable actions at runtime.
@@ -81,8 +113,7 @@ public final class ShowTextActor: SKNode {
             return
         }
 
-        let candidates = project.userVariables + project.multiplayerVariables + sprite.userVariables
-        guard let liveVariable = candidates.first(where: { $0.name == variableNameToCompare }),
+        guard let liveVariable = Self.resolveLiveVariable(named: variableNameToCompare, sprite: sprite),
               liveVariable.isVisible else {
             labelNode.isHidden = true
             return
