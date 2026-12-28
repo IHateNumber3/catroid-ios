@@ -73,14 +73,9 @@ public enum FormulaExpressionParser {
                 let op: String
                 if case let .op(value) = current { op = value } else { op = "-" }
                 advance()
-                let child: FormulaElement
-                if op == "-" {
-                    child = try primary()
-                } else {
-                    // NOT follows the interpreter's operator priority: it consumes
-                    // relational expressions, but stops before AND/OR.
-                    child = try expression(precedence["LOGICAL_NOT"] ?? 4)
-                }
+                // Android's term() consumes exactly one term after a prefix
+                // operator; infix operators are attached afterward by termList().
+                let child = try primary()
                 if op == "-" {
                     // Android stores unary minus with a nil left child and
                     // the operand in rightChild; do not synthesize a binary 0 - x.
