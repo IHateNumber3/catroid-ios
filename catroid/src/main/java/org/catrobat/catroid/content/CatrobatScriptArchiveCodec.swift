@@ -320,8 +320,6 @@ public enum CatrobatScriptArchiveCodec {
                 node.setChild(tagNode)
             } else {
                 node.removeChildren(named: "nfcTag")
-            } else {
-                node.removeChildren(named: "nfcTag")
             }
         }
         if let background = script as? WhenBackgroundChangesScript {
