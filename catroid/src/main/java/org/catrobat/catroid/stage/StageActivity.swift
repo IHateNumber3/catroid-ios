@@ -89,6 +89,51 @@ public class StageViewController: UIViewController {
         }
     }
 
+    /// Opens the runtime from the editor's current scene. With multiple scenes,
+    /// the user can explicitly choose the selected scene or the project's initial scene.
+    public static func launchProject(from presenter: UIViewController, currentScene: Scene) {
+        guard let project = ProjectManager.shared.currentProject,
+              let initialScene = project.defaultScene else { return }
+        let manager = ProjectManager.shared
+        let launch: (Scene) -> Void = { scene in
+            manager.currentlyPlayingScene = scene
+            manager.startScene = scene
+            let stage = StageViewController()
+            if let navigation = presenter.navigationController {
+                navigation.pushViewController(stage, animated: true)
+            } else {
+                let navigation = UINavigationController(rootViewController: stage)
+                navigation.modalPresentationStyle = .fullScreen
+                presenter.present(navigation, animated: true)
+            }
+        }
+
+        guard project.sceneList.count > 1 else {
+            launch(currentScene)
+            return
+        }
+
+        let alert = UIAlertController(
+            title: "Запуск проекта",
+            message: "Выбери, с какой сцены начать.",
+            preferredStyle: .actionSheet
+        )
+        alert.addAction(UIAlertAction(title: "С этой сцены — \(currentScene.name)", style: .default) { _ in
+            launch(currentScene)
+        })
+        alert.addAction(UIAlertAction(title: "С начальной — \(initialScene.name)", style: .default) { _ in
+            launch(initialScene)
+        })
+        alert.addAction(UIAlertAction(title: "Отмена", style: .cancel))
+        if let popover = alert.popoverPresentationController {
+            popover.sourceView = presenter.view
+            popover.sourceRect = CGRect(x: presenter.view.bounds.midX,
+                                        y: presenter.view.bounds.maxY - 24,
+                                        width: 1, height: 1)
+        }
+        presenter.present(alert, animated: true)
+    }
+
     private func setupUI() {
         EmbroideryPatternManager.shared.clear()
         view.backgroundColor = .black
