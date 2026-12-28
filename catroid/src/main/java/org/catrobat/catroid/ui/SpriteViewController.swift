@@ -182,7 +182,7 @@ public final class SpriteViewController: UIViewController, UIDocumentPickerDeleg
     }
 
     private func addScript() {
-        let sheet = UIAlertController(title: "Новый скрипт", message: "Выбери оригинальное событие Pocket Code.", preferredStyle: .actionSheet)
+        let sheet = UIAlertController(title: "Новое событие", message: "Выбери событие Pocket Code для этого объекта.", preferredStyle: .actionSheet)
         let events: [(String, () -> Script)] = [
             ("Когда программа запускается", { StartScript() }),
             ("Когда объект нажат", { WhenScript() }),
@@ -200,6 +200,20 @@ public final class SpriteViewController: UIViewController, UIDocumentPickerDeleg
             sheet.addAction(UIAlertAction(title: title, style: .default) { [weak self] _ in
                 guard let self else { return }
                 let script = factory()
+                script.setParents()
+                self.sprite.addScript(script)
+                self.save()
+            })
+        }
+
+        // User-defined bricks also have real receiver events. Offer one receiver
+        // for each defined custom block, but don't create duplicate receivers.
+        for brick in self.sprite.userDefinedBrickList.compactMap({ $0 as? UserDefinedBrick }) {
+            guard self.sprite.getUserDefinedScript(brick.userDefinedBrickID) == nil else { continue }
+            let label = brick.getUserDataListAsStrings(.label).first ?? "Пользовательский блок"
+            sheet.addAction(UIAlertAction(title: "Когда вызван блок «\\(label)»", style: .default) { [weak self] _ in
+                guard let self else { return }
+                let script = UserDefinedScript(userDefinedBrickID: brick.userDefinedBrickID)
                 script.setParents()
                 self.sprite.addScript(script)
                 self.save()
