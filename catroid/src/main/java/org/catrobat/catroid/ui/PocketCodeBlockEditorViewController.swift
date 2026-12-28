@@ -2032,13 +2032,12 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
             category = "Вышивка"
         } else if typeName.contains("Plot") {
             category = "Плоттер"
-        } else if typeName.contains("Assert") {
+        } else if typeName.contains("Assert") || typeName.contains("FinishStage") || typeName.contains("Parameterized") {
             category = "Тестирование"
-        } else if typeName.contains("Parameterized") || typeName.contains("UserDefined") ||
-                    typeName.contains("ReportBrick") || typeName.contains("SetTextBrick") ||
-                    typeName.contains("NoteBrick") {
+        } else if typeName.contains("UserDefined") || typeName.contains("ReportBrick") ||
+                    typeName.contains("SetTextBrick") {
             category = "Ваши блоки"
-        } else if typeName.contains("WhenNfc") || typeName.contains("Camera") ||
+        } else if typeName.contains("ResetTimer") || typeName.contains("WhenNfc") || typeName.contains("Camera") ||
                     typeName.contains("Flash") || typeName.contains("Nfc") ||
                     typeName.contains("WebRequest") || typeName.contains("OpenUrl") ||
                     typeName.contains("TapAt") || typeName.contains("TapFor") ||
@@ -2048,8 +2047,7 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
                     typeName.contains("WriteVariableOnDevice") || typeName.contains("ReadListFromDevice") ||
                     typeName.contains("WriteListOnDevice") {
             category = "Устройство"
-        } else if typeName.contains("Broadcast") || typeName.contains("When") ||
-                    typeName.contains("SceneStart") || typeName.contains("SceneTransition") {
+        } else if typeName.contains("Broadcast") || typeName.contains("When") {
             category = "События"
         } else if typeName.contains("Sound") || typeName.contains("Drum") ||
                     typeName.contains("PlayNote") || typeName.contains("Instrument") ||
@@ -2058,18 +2056,20 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
             category = "Звук"
         } else if typeName.contains("Pen") || typeName.contains("ClearBackground") {
             category = "Перо"
-        } else if typeName.contains("ForVariable") || typeName.contains("ForItem") ||
+        } else if typeName.contains("SceneStart") || typeName.contains("SceneTransition") || typeName.contains("NoteBrick") ||
+                    typeName.contains("ForVariable") || typeName.contains("ForItem") ||
                     typeName.contains("StopScript") || typeName.contains("Wait") ||
                     typeName.contains("Repeat") || typeName.contains("Forever") ||
-                    typeName.contains("If") || typeName.contains("FinishStage") ||
-                    typeName.contains("ExitStage") || typeName.contains("ResetTimer") ||
+                    typeName.contains("If") || typeName.contains("ExitStage") ||
                     typeName.contains("DeleteThisClone") || typeName.contains("Clone") {
             category = "Управление"
         } else if typeName.contains("Variable") || typeName.contains("UserList") ||
                     typeName.contains("CSV") || typeName.contains("AskBrick") ||
                     typeName.contains("ListSelector") {
             category = "Данные"
-        } else if typeName.contains("Move") || typeName.contains("Turn") ||
+        } else if typeName.contains("IfOnEdgeBounce") {
+            category = "Движение"
+        } else if typeName.contains("Move") ||
                     typeName.contains("SetX") || typeName.contains("SetY") ||
                     typeName.contains("ChangeX") || typeName.contains("ChangeY") ||
                     typeName.contains("PointInDirection") || typeName.contains("PointTo") ||
@@ -2121,7 +2121,7 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         if brick is PlaySoundBrick || brick is StopAllSoundsBrick || brick is SpeakBrick || brick is SpeakAndWaitBrick || brick is SetVolumeToBrick || brick is ChangeVolumeByNBrick || brick is SetTempoBrick || brick is ChangeTempoByNBrick || brick is PauseForBeatsBrick || brick is ThinkBubbleBrick { return UIColor(red: 0.80, green: 0.30, blue: 0.45, alpha: 1) }
         if brick is ClearBackgroundBrick { return UIColor(red: 0.05, green: 0.57, blue: 0.58, alpha: 1) }
         if brick is SetBounceBrick || brick is SetMassBrick || brick is SetFrictionBrick { return UIColor(red: 0.22, green: 0.52, blue: 0.50, alpha: 1) }
-        if brick is WaitUntilBrick || brick is ResetTimerBrick || brick is FinishStageBrick || brick is ExitStageBrick { return UIColor(red: 0.94, green: 0.52, blue: 0.13, alpha: 1) }
+        if brick is WaitUntilBrick || brick is ResetTimerBrick || brick is ExitStageBrick { return UIColor(red: 0.94, green: 0.52, blue: 0.13, alpha: 1) }
         if let category = androidCategory(for: brick),
            let tint = PocketCodeAndroidAssets.brickTint(for: category) {
             return tint
