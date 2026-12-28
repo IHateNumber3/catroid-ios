@@ -1136,8 +1136,10 @@ public enum CatrobatScriptArchiveCodec {
                   let selectedName = selectedNode.attributes["iosSelectedVariableName"] else { continue }
             let selectedKey = selectedNode.attributes["iosSelectedVariableKey"]
             let target = candidates.first { candidate in
-                if let selectedKey,
-                   targetValue(candidate, "deviceValueKey") == selectedKey { return true }
+                if let selectedKey, !selectedKey.isEmpty {
+                    return targetValue(candidate, "deviceValueKey")?
+                        .caseInsensitiveCompare(selectedKey) == .orderedSame
+                }
                 return targetValue(candidate, "name") == selectedName
             }
             if let target, target !== selectedNode,
@@ -1212,7 +1214,10 @@ public enum CatrobatScriptArchiveCodec {
             guard let selectedName = selected.attributes["iosSelectedListName"] else { continue }
             let selectedKey = selected.attributes["iosSelectedListKey"]
             let target = candidates.first { candidate in
-                if let selectedKey, value(candidate, "deviceListKey") == selectedKey { return true }
+                if let selectedKey, !selectedKey.isEmpty {
+                    return value(candidate, "deviceListKey")?
+                        .caseInsensitiveCompare(selectedKey) == .orderedSame
+                }
                 return value(candidate, "name") == selectedName
             }
             if let target, target !== selected, let path = relativePath(from: selected, to: target) {
@@ -1238,11 +1243,13 @@ public enum CatrobatScriptArchiveCodec {
                     let target = resolveArchivedReference(node, in: root) ?? node
                     let name = archivedUserDataText(target, keys: ["name"]) ?? ""
                     let key = UUID(uuidString: archivedUserDataText(target, keys: ["deviceListKey"]) ?? "")
-                    return sprite.userLists.first {
-                        (key != nil && $0.deviceListKey == key) || (!name.isEmpty && $0.name == name)
-                    } ?? project.userLists.first {
-                        (key != nil && $0.deviceListKey == key) || (!name.isEmpty && $0.name == name)
+                    if let key {
+                        return sprite.userLists.first { $0.deviceListKey == key }
+                            ?? project.userLists.first { $0.deviceListKey == key }
                     }
+                    guard !name.isEmpty else { return nil }
+                    return sprite.userLists.first { $0.name == name }
+                        ?? project.userLists.first { $0.name == name }
                 }
 
                 func resolveVariable(_ node: CatrobatXMLNode?) -> UserVariable? {
@@ -1250,13 +1257,15 @@ public enum CatrobatScriptArchiveCodec {
                     let target = resolveArchivedReference(node, in: root) ?? node
                     let name = archivedUserDataText(target, keys: ["name"]) ?? ""
                     let key = UUID(uuidString: archivedUserDataText(target, keys: ["deviceValueKey"]) ?? "")
-                    return sprite.userVariables.first {
-                        (key != nil && $0.deviceValueKey == key) || (!name.isEmpty && $0.name == name)
-                    } ?? project.userVariables.first {
-                        (key != nil && $0.deviceValueKey == key) || (!name.isEmpty && $0.name == name)
-                    } ?? project.multiplayerVariables.first {
-                        (key != nil && $0.deviceValueKey == key) || (!name.isEmpty && $0.name == name)
+                    if let key {
+                        return sprite.userVariables.first { $0.deviceValueKey == key }
+                            ?? project.userVariables.first { $0.deviceValueKey == key }
+                            ?? project.multiplayerVariables.first { $0.deviceValueKey == key }
                     }
+                    guard !name.isEmpty else { return nil }
+                    return sprite.userVariables.first { $0.name == name }
+                        ?? project.userVariables.first { $0.name == name }
+                        ?? project.multiplayerVariables.first { $0.name == name }
                 }
 
                 func resolve(_ brick: Brick) {
