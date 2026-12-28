@@ -223,11 +223,11 @@ public enum CatrobatScriptArchiveCodec {
         return CatrobatXMLNode(name: "userDefinedBrickList", children: encoded + unported)
     }
 
-    public static func encodeScriptList(_ scripts: [Script]) -> CatrobatXMLNode {
-        return CatrobatXMLNode(name: "scriptList", children: scripts.map(encodeScript))
+    public static func encodeScriptList(_ scripts: [Script], sprite: Sprite? = nil) -> CatrobatXMLNode {
+        return CatrobatXMLNode(name: "scriptList", children: scripts.map { encodeScript($0, sprite: sprite) })
     }
 
-    public static func encodeScript(_ script: Script) -> CatrobatXMLNode {
+    public static func encodeScript(_ script: Script, sprite: Sprite? = nil) -> CatrobatXMLNode {
         let node = script.catrobatXMLArchive?.deepCopy()
             ?? CatrobatXMLNode(name: "script", attributes: ["type": String(describing: type(of: script))])
         node.attributes["type"] = (script as? ArchivedScript)?.archivedTypeName
@@ -240,7 +240,7 @@ public enum CatrobatScriptArchiveCodec {
         // ScriptBrick triggers belong to the script header, never to its executable
         // brickList. Older iOS palette versions incorrectly inserted them as body bricks.
         let executableBricks = script.brickList.filter { !isScriptTriggerBrick($0) }
-        node.setChild(CatrobatXMLNode(name: "brickList", children: executableBricks.map(encodeBrick)))
+        node.setChild(CatrobatXMLNode(name: "brickList", children: executableBricks.map { encodeBrick($0, sprite: sprite) }))
         node.setText(String(script.commentedOut), forChild: "commentedOut")
         if let broadcast = script as? BroadcastScript {
             node.setText(broadcast.broadcastMessage ?? "", forChild: "receivedMessage")
@@ -309,7 +309,7 @@ public enum CatrobatScriptArchiveCodec {
         return node
     }
 
-    public static func encodeBrick(_ brick: Brick) -> CatrobatXMLNode {
+    public static func encodeBrick(_ brick: Brick, sprite: Sprite? = nil) -> CatrobatXMLNode {
         let archived = brick as? BrickBaseType
         let node = archived?.catrobatXMLArchive?.deepCopy() ?? CatrobatXMLNode(name: "brick")
         node.attributes["type"] = (brick as? ArchivedBrick)?.archivedTypeName
@@ -488,8 +488,12 @@ public enum CatrobatScriptArchiveCodec {
         if let soundBrick = brick as? PlaySoundBrick {
             if let sound = soundBrick.sound {
                 let soundNode = node[child: "sound"]?.deepCopy() ?? CatrobatXMLNode(name: "sound")
-                soundNode.attributes["name"] = sound.name
-                if let fileName = sound.fileName { soundNode.attributes["fileName"] = fileName }
+                if let sprite, sprite.soundList.contains(where: { $0 === sound }) {
+                    updateArchivedSoundReference(soundNode, selectedSound: sound, in: sprite)
+                } else {
+                    soundNode.attributes["name"] = sound.name
+                    if let fileName = sound.fileName { soundNode.attributes["fileName"] = fileName }
+                }
                 node.setChild(soundNode)
             } else {
                 node.removeChildren(named: "sound")
@@ -520,7 +524,7 @@ public enum CatrobatScriptArchiveCodec {
             let primaryContainer = node[child: fallbackPrimary] != nil
                 ? fallbackPrimary : legacyPrimary
             node.setChild(CatrobatXMLNode(name: primaryContainer,
-                                          children: composite.nestedBricks.map(encodeBrick)))
+                                          children: composite.nestedBricks.map { encodeBrick($0, sprite: sprite) }))
             // A block must have exactly one primary body container. Leaving an
             // alternate archived container behind lets stale blocks win on import.
             for containerName in ["loopBricks", "ifBranchBricks", "nestedBricks"]
@@ -535,7 +539,7 @@ public enum CatrobatScriptArchiveCodec {
                 let secondaryContainer = node[child: fallbackSecondary] != nil
                     ? fallbackSecondary : legacySecondary
                 node.setChild(CatrobatXMLNode(name: secondaryContainer,
-                                              children: composite.secondaryNestedBricks.map(encodeBrick)))
+                                              children: composite.secondaryNestedBricks.map { encodeBrick($0, sprite: sprite) }))
                 if secondaryContainer != "secondaryNestedBricks" {
                     node.removeChildren(named: "secondaryNestedBricks")
                 }
