@@ -649,14 +649,20 @@ public enum CatrobatScriptArchiveCodec {
 
     private static func encodeScriptInput(_ value: Any) -> CatrobatXMLNode? {
         if let variable = value as? UserVariable {
-            return CatrobatXMLNode(name: "userVariable", children: [
+            return CatrobatXMLNode(name: "userVariable",
+                                    attributes: ["iosSelectedVariableName": variable.name,
+                                                 "iosSelectedVariableKey": variable.deviceValueKey.uuidString],
+                                    children: [
                 CatrobatXMLNode(name: "name", text: variable.name),
                 CatrobatXMLNode(name: "initialIndex", text: String(variable.initialIndex)),
                 CatrobatXMLNode(name: "deviceValueKey", text: variable.deviceValueKey.uuidString)
             ])
         }
         if let list = value as? UserList {
-            return CatrobatXMLNode(name: "userList", children: [
+            return CatrobatXMLNode(name: "userList",
+                                    attributes: ["iosSelectedListName": list.name,
+                                                 "iosSelectedListKey": list.deviceListKey.uuidString],
+                                    children: [
                 CatrobatXMLNode(name: "name", text: list.name),
                 CatrobatXMLNode(name: "initialIndex", text: String(list.initialIndex)),
                 CatrobatXMLNode(name: "deviceListKey", text: list.deviceListKey.uuidString)
@@ -1195,21 +1201,10 @@ public enum CatrobatScriptArchiveCodec {
         }
 
         let candidates = canonicalCandidates()
-        var selectedNodes: [CatrobatXMLNode] = []
-        for brickNode in root.descendants(named: "brick") {
-            if let selected = brickNode[child: "userVariable"],
-               selected.attributes["iosSelectedVariableName"] != nil {
-                selectedNodes.append(selected)
-            }
-            // ForItemInUserListBrick stores its variable in UserData rather than
-            // the ordinary <userVariable> field. Rebind that aliased object too.
-            if let entry = brickNode.children.first(where: {
-                $0.name == "userData" && $0.attributes["category"] == "FOR_ITEM_IN_USERLIST_VARIABLE"
-            }), let selected = entry.children.first,
-               selected.name == "userVariable",
-               selected.attributes["iosSelectedVariableName"] != nil {
-                selectedNodes.append(selected)
-            }
+        // Covers ordinary selectors, UserData-backed loop variables, and
+        // UserDefinedScript input values: all are marked at serialization time.
+        let selectedNodes = root.descendants(named: "userVariable").filter {
+            $0.attributes["iosSelectedVariableName"] != nil
         }
         for selectedNode in selectedNodes {
             guard let selectedName = selectedNode.attributes["iosSelectedVariableName"] else { continue }
