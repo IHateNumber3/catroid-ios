@@ -963,16 +963,31 @@ public enum CatrobatScriptArchiveCodec {
         if let composite = brick as? CompositeBrick {
             // Read Android's native containers first, retaining compatibility with
             // archives previously written by this iOS port.
-            let primary = node[child: "loopBricks"]
-                ?? node[child: "ifBranchBricks"]
+            let primaryContainer: String
+            if brick is RepeatBrick || brick is ForeverBrick || brick is RepeatUntilBrick
+                || brick is ForItemInUserListBrick || brick is ForVariableFromToBrick
+                || brick is ParameterizedBrick {
+                primaryContainer = "loopBricks"
+            } else if brick is IfLogicBeginBrick || brick is IfThenLogicBeginBrick
+                || brick is PhiroIfLogicBeginBrick {
+                primaryContainer = "ifBranchBricks"
+            } else {
+                primaryContainer = "nestedBricks"
+            }
+            let primary = node[child: primaryContainer]
                 ?? node[child: "nestedBricks"]
+                ?? node[child: "loopBricks"]
+                ?? node[child: "ifBranchBricks"]
             if let primary {
                 composite.nestedBricks = primary.children
                     .filter { $0.name == "brick" }
                     .map { decodeBrick($0, sprite: sprite) }
             }
-            let secondary = node[child: "elseBranchBricks"]
+            let secondaryContainer = (brick is IfLogicBeginBrick || brick is PhiroIfLogicBeginBrick)
+                ? "elseBranchBricks" : "secondaryNestedBricks"
+            let secondary = node[child: secondaryContainer]
                 ?? node[child: "secondaryNestedBricks"]
+                ?? node[child: "elseBranchBricks"]
             if let secondary {
                 composite.secondaryNestedBricks = secondary.children
                     .filter { $0.name == "brick" }
