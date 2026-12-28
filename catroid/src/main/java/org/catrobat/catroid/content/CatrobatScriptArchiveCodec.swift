@@ -519,8 +519,11 @@ public enum CatrobatScriptArchiveCodec {
                 .first { node[child: $0] != nil } ?? fallbackPrimary
             node.setChild(CatrobatXMLNode(name: primaryContainer,
                                           children: composite.nestedBricks.map(encodeBrick)))
-            if primaryContainer != "nestedBricks" {
-                node.removeChildren(named: "nestedBricks")
+            // A block must have exactly one primary body container. Leaving an
+            // alternate archived container behind lets stale blocks win on import.
+            for containerName in ["loopBricks", "ifBranchBricks", "nestedBricks"]
+                where containerName != primaryContainer {
+                node.removeChildren(named: containerName)
             }
             if composite.hasSecondaryList {
                 let fallbackSecondary = (brick is IfLogicBeginBrick || brick is PhiroIfLogicBeginBrick)
