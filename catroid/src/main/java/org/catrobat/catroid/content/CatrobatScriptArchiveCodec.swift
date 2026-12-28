@@ -292,16 +292,29 @@ public enum CatrobatScriptArchiveCodec {
             node.setText(String(userScript.screenRefresh), forChild: "screenRefresh")
             let oldInputs = node[child: "userDefinedBrickInputs"]
             var remainingArchivedInputs = oldInputs?.children ?? []
+            func mergeScriptInputPreservingUnknown(_ old: CatrobatXMLNode,
+                                                   with new: CatrobatXMLNode) -> CatrobatXMLNode {
+                let merged = old.deepCopy()
+                merged.text = new.text
+                for (key, value) in new.attributes { merged.attributes[key] = value }
+                for child in new.children {
+                    if let previous = merged[child: child.name] {
+                        merged.setChild(mergeScriptInputPreservingUnknown(previous, with: child))
+                    } else {
+                        merged.setChild(child.deepCopy())
+                    }
+                }
+                return merged
+            }
             let knownInputs = userScript.userDefinedBrickInputs.compactMap { value -> CatrobatXMLNode? in
                 guard let fresh = encodeScriptInput(value) else { return nil }
                 guard let matchIndex = remainingArchivedInputs.firstIndex(where: {
                     Self.sameScriptInputIdentity($0, fresh)
                 }) else { return fresh }
-                let archived = remainingArchivedInputs.remove(at: matchIndex).deepCopy()
-                // Update the editable fields while retaining XStream fields that this
-                // iOS model does not understand (including custom input payload data).
-                for child in fresh.children { archived.setChild(child.deepCopy()) }
-                return archived
+                let archived = remainingArchivedInputs.remove(at: matchIndex)
+                // Update known values recursively while retaining unmodeled XStream
+                // fields at every level of the input object.
+                return mergeScriptInputPreservingUnknown(archived, with: fresh)
             }
             let unknownInputs = remainingArchivedInputs.map { $0.deepCopy() }
             node.setChild(CatrobatXMLNode(name: "userDefinedBrickInputs",
