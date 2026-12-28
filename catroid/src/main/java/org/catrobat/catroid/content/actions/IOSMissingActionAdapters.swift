@@ -1321,8 +1321,17 @@ public final class FinishStageAction: IOSMissingActionAdapter {
 public required init() { super.init() }
     private var applied = false
     public override func act(_ delta: Float) -> Bool {
-        guard !applied else { return true }; applied = true
-        StageActivity.finishStage()
+        guard !applied else { return true }
+        applied = true
+        let silent = configuration["setSilent"] as? Bool ?? false
+        if silent {
+            StageActivity.finishStage()
+        } else {
+            StageActivity.finishTestWithResult(TestResult(
+                message: "Success",
+                resultCode: TestResult.stageActivityTestSuccess
+            ))
+        }
         return true
     }
     public override func restart() { applied = false; super.restart() }
