@@ -241,7 +241,7 @@ public enum CatrobatScriptArchiveCodec {
 
     public static func encodeUserDefinedBrickDefinitions(_ bricks: [Brick],
                                                               archived: CatrobatXMLNode? = nil) -> CatrobatXMLNode {
-        let encoded = bricks.map(encodeBrick)
+        let encoded = bricks.map { encodeBrick($0) }
         // Definitions whose class is not implemented on iOS are not added to
         // Sprite.userDefinedBrickList during decoding. Keep those raw entries,
         // but do not resurrect a supported definition that the user deleted.
