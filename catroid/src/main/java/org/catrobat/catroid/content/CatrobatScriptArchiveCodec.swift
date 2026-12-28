@@ -317,8 +317,10 @@ public enum CatrobatScriptArchiveCodec {
                 return mergeScriptInputPreservingUnknown(archived, with: fresh)
             }
             let unknownInputs = remainingArchivedInputs.map { $0.deepCopy() }
-            node.setChild(CatrobatXMLNode(name: "userDefinedBrickInputs",
-                                          children: knownInputs + unknownInputs))
+            let inputsNode = oldInputs?.deepCopy()
+                ?? CatrobatXMLNode(name: "userDefinedBrickInputs")
+            inputsNode.children = knownInputs + unknownInputs
+            node.setChild(inputsNode)
         }
         if let nfc = script as? WhenNfcScript {
             node.setText(String(nfc.matchAll), forChild: "matchAll")
@@ -566,7 +568,10 @@ public enum CatrobatScriptArchiveCodec {
             dataNodes.append(contentsOf: oldEntries.enumerated().compactMap { index, entry in
                 !knownNames.contains(entry.name) && !usedOldEntries.contains(index) ? entry.deepCopy() : nil
             })
-            node.setChild(CatrobatXMLNode(name: "userDefinedBrickDataList", children: dataNodes))
+            let dataListNode = oldData?.deepCopy()
+                ?? CatrobatXMLNode(name: "userDefinedBrickDataList")
+            dataListNode.children = dataNodes
+            node.setChild(dataListNode)
             node.setText(userBrick.userDefinedBrickID.uuidString, forChild: "userDefinedBrickID")
             node.setText(String(userBrick.isCallingBrick), forChild: "callingBrick")
         }
