@@ -2056,6 +2056,8 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
             category = "Звук"
         } else if typeName.contains("Pen") || typeName.contains("ClearBackground") {
             category = "Перо"
+        } else if typeName.contains("IfOnEdgeBounce") {
+            category = "Движение"
         } else if typeName.contains("SceneStart") || typeName.contains("SceneTransition") || typeName.contains("NoteBrick") ||
                     typeName.contains("ForVariable") || typeName.contains("ForItem") ||
                     typeName.contains("StopScript") || typeName.contains("Wait") ||
@@ -2067,8 +2069,6 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
                     typeName.contains("CSV") || typeName.contains("AskBrick") ||
                     typeName.contains("ListSelector") {
             category = "Данные"
-        } else if typeName.contains("IfOnEdgeBounce") {
-            category = "Движение"
         } else if typeName.contains("Move") ||
                     typeName.contains("SetX") || typeName.contains("SetY") ||
                     typeName.contains("ChangeX") || typeName.contains("ChangeY") ||
