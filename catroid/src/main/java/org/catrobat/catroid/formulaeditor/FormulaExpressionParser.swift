@@ -28,6 +28,13 @@ public enum FormulaExpressionParser {
             while case let .op(symbol) = current, let priority = precedence[symbol], priority >= minimum {
                 advance()
                 let rhs = try expression(priority + (symbol == "^" ? 0 : 1))
+                if symbol == "%" {
+                    // MOD is a Catrobat function, not an executable Operators.MOD
+                    // node. Building a function node keeps evaluation consistent
+                    // with Android's MathFunctionProvider.
+                    lhs = FormulaElement(.function, Functions.mod.rawValue, nil, lhs, rhs)
+                    continue
+                }
                 let raw: String
                 switch symbol {
                 case "+": raw = Operators.plus.rawValue
