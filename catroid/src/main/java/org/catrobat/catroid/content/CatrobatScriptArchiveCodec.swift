@@ -371,29 +371,21 @@ public enum CatrobatScriptArchiveCodec {
                 CatrobatXMLNode(name: "deviceListKey", text: list.deviceListKey.uuidString)
             ])
         }
-        func userDataFields(for list: UserList) -> [CatrobatXMLNode] {
-            // XStreamUserDataHashMapConverter writes convertAnother(list) directly
-            // inside <userData>; there is no <userList> wrapper at this level.
-            [
-                CatrobatXMLNode(name: "name", text: list.name),
-                CatrobatXMLNode(name: "initialIndex", text: String(list.initialIndex)),
-                CatrobatXMLNode(name: "deviceListKey", text: list.deviceListKey.uuidString)
-            ]
-        }
-        func userDataFields(for variable: UserVariable) -> [CatrobatXMLNode] {
-            [
+        func userVariableNode(_ variable: UserVariable) -> CatrobatXMLNode {
+            CatrobatXMLNode(name: "userVariable", children: [
                 CatrobatXMLNode(name: "name", text: variable.name),
                 CatrobatXMLNode(name: "initialIndex", text: String(variable.initialIndex)),
                 CatrobatXMLNode(name: "deviceValueKey", text: variable.deviceValueKey.uuidString)
-            ]
+            ])
         }
-        func setUserDataSelection(category: BrickData, fields: [CatrobatXMLNode]?) {
+        func setUserDataSelection(category: BrickData, selection: CatrobatXMLNode?) {
             let entry = node.children.first {
                 $0.name == "userData" && $0.attributes["category"] == category.rawValue
             } ?? CatrobatXMLNode(name: "userData", attributes: ["category": category.rawValue])
-            // Keep an empty category node for an unset selection. The Android
-            // converter emits every initialized map key, even when its value is nil.
-            entry.children = fields ?? []
+            // XStream's aliases wrap convertAnother(UserList/UserVariable) in
+            // <userList> / <userVariable>. A nil value still leaves an empty
+            // category node because the Android converter emits every map key.
+            entry.children = selection.map { [$0] } ?? []
             entry.text = ""
             if !node.children.contains(where: { $0 === entry }) {
                 node.children.append(entry)
@@ -401,16 +393,13 @@ public enum CatrobatScriptArchiveCodec {
         }
 
         if let itemLoop = brick as? ForItemInUserListBrick {
-            // ForItemInUserListBrick stores both selections inside userData entries;
-            // remove any legacy iOS-only top-level variable marker to avoid a stale
-            // second source of truth.
             node.removeChildren(named: "userVariable")
             node.removeChildren(named: "userVariableName")
             node.removeChildren(named: "variableName")
             setUserDataSelection(category: .forItemInUserlistList,
-                                 fields: itemLoop.selectedUserList.map(userDataFields(for:)))
+                                 selection: itemLoop.selectedUserList.map(userListNode))
             setUserDataSelection(category: .forItemInUserlistVariable,
-                                 fields: itemLoop.userVariable.map(userDataFields(for:)))
+                                 selection: itemLoop.userVariable.map(userVariableNode))
         } else if let selectable = brick as? UserListSelectableBrick {
             if let list = selectable.selectedUserList {
                 node.setChild(userListNode(list))
@@ -422,7 +411,7 @@ public enum CatrobatScriptArchiveCodec {
         if let compatible = brick as? AndroidCompatibleBrick {
             for category in [BrickData.assertListsActual, .assertListsExpected] {
                 setUserDataSelection(category: category,
-                                     fields: compatible.selectedUserDataLists[category].map(userDataFields(for:)))
+                                     selection: compatible.selectedUserDataLists[category].map(userListNode))
             }
         }
 
