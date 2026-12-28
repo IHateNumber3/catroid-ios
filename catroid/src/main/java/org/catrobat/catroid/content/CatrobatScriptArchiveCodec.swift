@@ -389,6 +389,12 @@ public enum CatrobatScriptArchiveCodec {
         }
 
         if let itemLoop = brick as? ForItemInUserListBrick {
+            // ForItemInUserListBrick stores both selections inside userData entries;
+            // remove any legacy iOS-only top-level variable marker to avoid a stale
+            // second source of truth.
+            node.removeChildren(named: "userVariable")
+            node.removeChildren(named: "userVariableName")
+            node.removeChildren(named: "variableName")
             if let list = itemLoop.selectedUserList {
                 setUserDataSelection(category: .forItemInUserlistList, selection: userListNode(list))
             } else {
