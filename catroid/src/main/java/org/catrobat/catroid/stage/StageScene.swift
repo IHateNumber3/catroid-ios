@@ -23,7 +23,15 @@ public class StageScene: SKScene {
 
     public func addActor(_ actor: Actor) {
         if !actors.contains(where: { $0 === actor }) { actors.append(actor) }
-        if let look = actor as? Look, look.node.parent !== self { addChild(look.node) }
+
+        // TextActor owns an SKLabelNode rather than being an SKNode itself.
+        // Registering the Actor without attaching its label silently leaves
+        // Set Text bricks invisible (including when executed inside loops).
+        if let look = actor as? Look {
+            if look.node.parent !== self { addChild(look.node) }
+        } else if let textActor = actor as? TextActor {
+            if textActor.node.parent !== self { addChild(textActor.node) }
+        }
     }
 
     public func addActor(_ node: SKNode) {
