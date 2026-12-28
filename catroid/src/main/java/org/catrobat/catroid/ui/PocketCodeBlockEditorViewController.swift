@@ -673,63 +673,12 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         wrapper.addArrangedSubview(card)
 
         if let composite = brick as? CompositeBrick {
-            let nested = UIStackView()
-            nested.axis = .vertical
-            nested.spacing = 3
-            nested.isLayoutMarginsRelativeArrangement = true
-            nested.layoutMargins = UIEdgeInsets(top: 8, left: 22, bottom: 8, right: 8)
-            nested.backgroundColor = CatroidMaterial3.surface.withAlphaComponent(0.72)
-            nested.layer.cornerRadius = 12
-            for child in composite.nestedBricks {
-                let childTitle = title(for: child)
-                let childDetail = detail(for: child)
-                let childCategory = androidCategory(for: child) ?? "Движение"
-                let childFieldValues = (child as? FormulaBrick).map { formula in
-                    formulaFields(for: formula).map { formula.getFormulaWithBrickField($0).root.map { FormulaExpressionParser.string(from: $0) } ?? "0" }
-                } ?? []
-                let childFieldChanged: ((Int, String) -> Void)?
-                if let formula = child as? FormulaBrick {
-                    let keys = formulaFields(for: formula)
-                    childFieldChanged = { [weak self] index, value in
-                        guard let self, keys.indices.contains(index) else { return }
-                        do {
-                            let parsed = try parseFormulaExpression(value, for: formula)
-                            formula.setFormulaWithBrickField(keys[index], parsed)
-                            self.saveProject()
-                        } catch {
-                            self.showFormulaError(error.localizedDescription)
-                        }
-                    }
-                } else {
-                    childFieldChanged = nil
-                }
-                let childLayout = androidLayoutName(for: child).flatMap {
-                    PocketCodeAndroidLayoutRenderer.makeView(layoutName: $0, title: childTitle,
-                                                               detail: childDetail, fieldValues: childFieldValues,
-                                                               category: childCategory, onFieldChanged: childFieldChanged)
-                }
-                let childCard = PocketCodeBrickCard(title: childTitle,
-                                                    detail: childDetail,
-                                                    color: color(for: child),
-                                                    isControl: child is CompositeBrick,
-                                                    androidBackground: androidBackground(for: child),
-                                                    minimumHeight: androidHeight(for: child),
-                                                    layoutContent: childLayout)
-                childCard.addTarget(self, action: #selector(nestedBrickTapped(_:)), for: .touchUpInside)
-                childCard.accessibilityHint = "Вложенный блок"
-                childCard.accessibilityIdentifier = String(describing: child.brickID)
-                nested.addArrangedSubview(childCard)
-            }
-            let end = UILabel()
-            end.text = "  ⤷  Конец " + (brick is ForeverBrick ? "цикла" : "вложенного блока")
-            end.textColor = UIColor.white.withAlphaComponent(0.8)
-            end.font = .systemFont(ofSize: 13, weight: .semibold)
-            end.backgroundColor = color(for: brick).withAlphaComponent(0.75)
-            end.layer.cornerRadius = 9
-            end.clipsToBounds = true
-            end.heightAnchor.constraint(equalToConstant: 30).isActive = true
-            nested.addArrangedSubview(end)
+            let nested = makeNestedContainer(composite.nestedBricks, owner: brick, branchTitle: "Вложенные блоки")
             wrapper.addArrangedSubview(nested)
+            if composite.hasSecondaryList {
+                let secondary = makeNestedContainer(composite.secondaryNestedBricks, owner: brick, branchTitle: "Иначе")
+                wrapper.addArrangedSubview(secondary)
+            }
         }
 
         if !singleBrickMode {
@@ -745,6 +694,152 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
             wrapper.addArrangedSubview(reorder)
         }
         return wrapper
+    }
+
+    /// Builds nested stacks with the same full block renderer, recursively.
+    private func makeNestedContainer(_ bricks: [Brick], owner: Brick, branchTitle: String) -> UIView {
+        let container = UIStackView()
+        container.axis = .vertical
+        container.spacing = 3
+        container.isLayoutMarginsRelativeArrangement = true
+        container.layoutMargins = UIEdgeInsets(top: 8, left: 22, bottom: 8, right: 8)
+        container.backgroundColor = CatroidMaterial3.surface.withAlphaComponent(0.72)
+        container.layer.cornerRadius = 12
+
+        let heading = UILabel()
+        heading.text = branchTitle
+        heading.textColor = CatroidMaterial3.onSurface
+        heading.font = .systemFont(ofSize: 12, weight: .semibold)
+        container.addArrangedSubview(heading)
+
+        for child in bricks {
+            container.addArrangedSubview(makeNestedBrickRow(child))
+        }
+
+        let add = reorderButton("＋ Добавить блок", enabled: true) { [weak self, weak owner] in
+            guard let self, let owner, let composite = owner as? CompositeBrick else { return }
+            self.openNested(owner, composite: composite, secondary: branchTitle == "Иначе")
+        }
+        container.addArrangedSubview(add)
+
+        let end = UILabel()
+        end.text = "  ⤷  Конец вложенного блока"
+        end.textColor = UIColor.white.withAlphaComponent(0.8)
+        end.font = .systemFont(ofSize: 12, weight: .semibold)
+        end.backgroundColor = color(for: owner).withAlphaComponent(0.75)
+        end.layer.cornerRadius = 9
+        end.clipsToBounds = true
+        end.heightAnchor.constraint(equalToConstant: 28).isActive = true
+        container.addArrangedSubview(end)
+        return container
+    }
+
+    /// A nested brick uses the same title, formula fields, Android layout and settings dispatch as a root brick.
+    private func makeNestedBrickRow(_ brick: Brick) -> UIView {
+        let wrapper = UIStackView()
+        wrapper.axis = .vertical
+        wrapper.spacing = 2
+
+        let values: [String] = {
+            if let formula = brick as? FormulaBrick {
+                return formulaFields(for: formula).map {
+                    formula.getFormulaWithBrickField($0).root.map { FormulaExpressionParser.string(from: $0) } ?? "0"
+                }
+            }
+            if let broadcast = brick as? BroadcastBrick { return [broadcast.broadcastMessage] }
+            return []
+        }()
+        let changed: ((Int, String) -> Void)?
+        if let formula = brick as? FormulaBrick {
+            let keys = formulaFields(for: formula)
+            changed = { [weak self] index, value in
+                guard let self, keys.indices.contains(index) else { return }
+                do {
+                    let parsed = try self.parseFormulaExpression(value, for: formula)
+                    formula.setFormulaWithBrickField(keys[index], parsed)
+                    self.script.setParents()
+                    self.saveProject()
+                } catch {
+                    self.showFormulaError(error.localizedDescription)
+                }
+            }
+        } else {
+            changed = nil
+        }
+        let layout = androidLayoutName(for: brick).flatMap {
+            PocketCodeAndroidLayoutRenderer.makeView(layoutName: $0, title: title(for: brick),
+                detail: detail(for: brick), fieldValues: values,
+                category: androidCategory(for: brick) ?? "Движение", onFieldChanged: changed)
+        }
+        let card = PocketCodeBrickCard(title: title(for: brick), detail: detail(for: brick),
+            color: color(for: brick), isControl: brick is CompositeBrick,
+            androidBackground: androidBackground(for: brick),
+            minimumHeight: androidHeight(for: brick), layoutContent: layout)
+        card.accessibilityHint = "Вложенный блок"
+        card.accessibilityIdentifier = String(describing: brick.brickID)
+        card.addAction(UIAction { [weak self] _ in self?.handleNestedBrickTap(brick) }, for: .touchUpInside)
+        wrapper.addArrangedSubview(card)
+
+        if let composite = brick as? CompositeBrick {
+            wrapper.addArrangedSubview(makeNestedContainer(composite.nestedBricks, owner: brick, branchTitle: "Вложенные блоки"))
+            if composite.hasSecondaryList {
+                wrapper.addArrangedSubview(makeNestedContainer(composite.secondaryNestedBricks, owner: brick, branchTitle: "Иначе"))
+            }
+        }
+        return wrapper
+    }
+
+    private func findNestedBrick(_ id: UUID, in bricks: [Brick]) -> Brick? {
+        for brick in bricks {
+            if brick.brickID == id { return brick }
+            if let composite = brick as? CompositeBrick {
+                if let found = findNestedBrick(id, in: composite.nestedBricks) { return found }
+                if let found = findNestedBrick(id, in: composite.secondaryNestedBricks) { return found }
+            }
+        }
+        return nil
+    }
+
+    private func handleNestedBrickTap(_ brick: Brick) {
+        if let sceneBrick = brick as? AndroidCompatibleBrick,
+           ["SceneStartBrick", "SceneTransitionBrick"].contains(sceneBrick.androidTypeName) {
+            presentAndroidScenePicker(for: sceneBrick, sprite: sprite, from: self) { [weak self] in
+                guard let self else { return }
+                self.script.setParents(); self.saveProject(); self.rebuild()
+            }
+        } else if let parameterized = brick as? ParameterizedBrick {
+            presentParameterizedOptions(parameterized)
+        } else if let parameterizedEnd = brick as? ParameterizedEndBrick {
+            chooseExpectedList(for: parameterizedEnd)
+        } else if let variableBrick = brick as? SetVariableBrick {
+            presentSetVariableSettings(variableBrick)
+        } else if let broadcast = brick as? BroadcastBrick {
+            editBroadcastMessage(broadcast)
+        } else if let soundBrick = brick as? PlaySoundBrick {
+            presentSoundPicker(from: self, sprite: sprite, brick: soundBrick) { [weak self] in
+                guard let self else { return }
+                self.script.setParents(); self.saveProject(); self.rebuild()
+            }
+        } else if let rotation = brick as? SetRotationStyleBrick {
+            presentRotationStyleSettings(rotation)
+        } else if let physics = brick as? SetPhysicsObjectTypeBrick {
+            presentPhysicsTypeSettings(physics)
+        } else if let compatible = brick as? AndroidCompatibleBrick,
+                  ["PlaySoundAndWaitBrick", "PlaySoundAtBrick"].contains(compatible.androidTypeName) {
+            presentAndroidSoundPicker(for: compatible)
+        } else if let compatible = brick as? AndroidCompatibleBrick, compatible.requiresVariableSelection {
+            presentAndroidBrickSettings(compatible)
+        } else if let listBrick = brick as? UserListSelectableBrick {
+            chooseUserList(for: listBrick)
+        } else if let variableBrick = brick as? UserVariableSelectableBrick {
+            chooseVariable(for: variableBrick)
+        } else if let formula = brick as? FormulaBrick, formula.hasEditableFormulaField {
+            editFormulaFields(formula)
+        } else if let composite = brick as? CompositeBrick {
+            openNested(brick, composite: composite)
+        } else if let compatible = brick as? AndroidCompatibleBrick {
+            presentAndroidBrickSettings(compatible)
+        }
     }
 
     private func reorderButton(_ title: String, enabled: Bool, action: @escaping () -> Void) -> UIButton {
@@ -860,60 +955,21 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
     @objc private func nestedBrickTapped(_ sender: PocketCodeBrickCard) {
         guard let identifier = sender.accessibilityIdentifier,
               let id = UUID(uuidString: identifier),
-              let parent = getBricks().first(where: { ($0 as? CompositeBrick)?.nestedBricks.contains(where: { $0.brickID == id }) == true }) as? CompositeBrick,
-              let child = parent.nestedBricks.first(where: { $0.brickID == id }) else { return }
-        if let sceneBrick = child as? AndroidCompatibleBrick,
-           ["SceneStartBrick", "SceneTransitionBrick"].contains(sceneBrick.androidTypeName) {
-            presentAndroidScenePicker(for: sceneBrick, sprite: sprite, from: self) { [weak self] in
-                guard let self else { return }
-                self.script.setParents()
-                self.saveProject()
-                self.rebuild()
-            }
-        } else if let broadcast = child as? BroadcastBrick {
-            editBroadcastMessage(broadcast)
-        } else if let variableBrick = child as? SetVariableBrick {
-            presentSetVariableSettings(variableBrick)
-        } else if let soundBrick = child as? PlaySoundBrick {
-            presentSoundPicker(from: self, sprite: sprite, brick: soundBrick) { [weak self] in
-                guard let self else { return }
-                self.script.setParents()
-                self.saveProject()
-                self.rebuild()
-            }
-        } else if let parameterized = child as? ParameterizedBrick {
-            presentParameterizedOptions(parameterized)
-        } else if let parameterizedEnd = child as? ParameterizedEndBrick {
-            chooseExpectedList(for: parameterizedEnd)
-        } else if let rotation = child as? SetRotationStyleBrick {
-            presentRotationStyleSettings(rotation)
-        } else if let physics = child as? SetPhysicsObjectTypeBrick {
-            presentPhysicsTypeSettings(physics)
-        } else if let compatibleBrick = child as? AndroidCompatibleBrick,
-                  ["PlaySoundAndWaitBrick", "PlaySoundAtBrick"].contains(compatibleBrick.androidTypeName) {
-            presentAndroidSoundPicker(for: compatibleBrick)
-        } else if let compatibleBrick = child as? AndroidCompatibleBrick,
-                  compatibleBrick.requiresVariableSelection {
-            presentAndroidBrickSettings(compatibleBrick)
-        } else if let listBrick = child as? UserListSelectableBrick {
-            chooseUserList(for: listBrick)
-        } else if let variableBrick = child as? UserVariableSelectableBrick {
-            chooseVariable(for: variableBrick)
-        } else if let formula = child as? FormulaBrick, formula.hasEditableFormulaField {
-            editFormulaFields(formula)
-        } else if let composite = child as? CompositeBrick,
-                  let variableBrick = child as? UserVariableSelectableBrick {
-            presentCompositeOptions(child, composite: composite, variableBrick: variableBrick)
-        } else if let composite = child as? CompositeBrick {
-            openNested(child, composite: composite)
-        } else if let compatibleBrick = child as? AndroidCompatibleBrick {
-            presentAndroidBrickSettings(compatibleBrick)
-        }
+              let child = findNestedBrick(id, in: getBricks()) else { return }
+        handleNestedBrickTap(child)
     }
 
-    private func openNested(_ brick: Brick, composite: CompositeBrick) {
+
+    private func openNested(_ brick: Brick, composite: CompositeBrick, secondary: Bool = false) {
         let editor = PocketCodeBlockEditorViewController(sprite: sprite, script: script,
-            title: title(for: brick), get: { composite.nestedBricks }, set: { composite.nestedBricks = $0 })
+            title: secondary ? "Иначе" : title(for: brick),
+            get: { secondary ? composite.secondaryNestedBricks : composite.nestedBricks },
+            set: {
+                if secondary { composite.secondaryNestedBricks = $0 }
+                else { composite.nestedBricks = $0 }
+                self.script.setParents()
+                self.saveProject()
+            })
         navigationController?.pushViewController(editor, animated: true)
     }
 
