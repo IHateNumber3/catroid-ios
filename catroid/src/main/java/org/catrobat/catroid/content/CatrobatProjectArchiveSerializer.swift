@@ -396,7 +396,9 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
             archived.setText(String(look.isWebRequest), forChild: "isWebRequest")
             return archived
         }
-        node.setChild(CatrobatXMLNode(name: "lookList", children: lookNodes))
+        let lookList = oldLooks?.deepCopy() ?? CatrobatXMLNode(name: "lookList")
+        lookList.children = lookNodes + (oldLooks?.children.filter { $0.name != "look" }.map { $0.deepCopy() } ?? [])
+        node.setChild(lookList)
 
         let oldSounds = node[child: "soundList"]
         let soundNodes = try sprite.soundList.compactMap { sound -> CatrobatXMLNode? in
@@ -411,9 +413,13 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
             archived.setText(String(sound.isMidiFile), forChild: "midiFile")
             return archived
         }
-        node.setChild(CatrobatXMLNode(name: "soundList", children: soundNodes))
+        let soundList = oldSounds?.deepCopy() ?? CatrobatXMLNode(name: "soundList")
+        soundList.children = soundNodes + (oldSounds?.children.filter { $0.name != "sound" }.map { $0.deepCopy() } ?? [])
+        node.setChild(soundList)
         // Preserve XStream's Sprite field order for newly created objects.
-        node.setChild(CatrobatScriptArchiveCodec.encodeScriptList(sprite.scriptList, sprite: sprite))
+        node.setChild(CatrobatScriptArchiveCodec.encodeScriptList(
+            sprite.scriptList, sprite: sprite, archived: node[child: "scriptList"]
+        ))
         let oldTags = node[child: "nfcTagList"]
         let tagNodes = sprite.nfcTagList.map { tag -> CatrobatXMLNode in
             let tagEntries = oldTags?.children.filter { $0.name == "nfcTag" } ?? []
@@ -430,7 +436,9 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
             archived.setText(tag.nfcTagUid, forChild: "uid")
             return archived
         }
-        node.setChild(CatrobatXMLNode(name: "nfcTagList", children: tagNodes))
+        let tagList = oldTags?.deepCopy() ?? CatrobatXMLNode(name: "nfcTagList")
+        tagList.children = tagNodes + (oldTags?.children.filter { $0.name != "nfcTag" }.map { $0.deepCopy() } ?? [])
+        node.setChild(tagList)
         if let group = sprite as? GroupSprite {
             node.setText(String(group.isCollapsed), forChild: "collapsed")
         } else if let item = sprite as? GroupItemSprite {
