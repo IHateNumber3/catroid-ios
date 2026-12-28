@@ -131,8 +131,8 @@ public enum FormulaExpressionParser {
     }
 
     /// Converts a FormulaElement tree back to editable expression text.
-    /// Reading only root.getValue() loses operands: a negative literal is stored
-    /// as a MINUS operator node whose children contain 0 and the magnitude.
+    /// Reading only root.getValue() loses operands: Android stores unary minus
+    /// as a MINUS operator node with a nil leftChild and the operand in rightChild.
     public static func string(from element: FormulaElement?) -> String {
         guard let element else { return "0" }
         let value = element.rawValue ?? element.getValue()
