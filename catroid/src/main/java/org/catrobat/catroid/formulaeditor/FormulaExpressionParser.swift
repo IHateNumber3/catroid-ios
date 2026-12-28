@@ -171,6 +171,7 @@ public enum FormulaExpressionParser {
             let escaped = value
                 .replacingOccurrences(of: "\\", with: "\\\\")
                 .replacingOccurrences(of: "\"", with: "\\\"")
+                .replacingOccurrences(of: "\r", with: "\\r")
                 .replacingOccurrences(of: "\n", with: "\\n")
                 .replacingOccurrences(of: "\t", with: "\\t")
             return "\"\(escaped)\""
@@ -247,6 +248,7 @@ public enum FormulaExpressionParser {
             } else if value.hasPrefix("\"") || value.hasPrefix("'") {
                 let unquoted = String(value.dropFirst().dropLast())
                 let decoded = unquoted
+                    .replacingOccurrences(of: "\\r", with: "\r")
                     .replacingOccurrences(of: "\\n", with: "\n")
                     .replacingOccurrences(of: "\\t", with: "\t")
                     .replacingOccurrences(of: "\\\"", with: "\"")
