@@ -899,6 +899,7 @@ public required init() { super.init() }
     public override func act(_ delta: Float) -> Bool {
         guard !started else { return true }; started = true
         guard let sceneName = configuration["setScene"] as? String else { return true }
+        (configuration["setSprite"] as? Sprite)?.releaseAllPointers()
         StageListener.shared.startScene(sceneName)
         return true
     }
