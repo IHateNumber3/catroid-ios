@@ -2121,7 +2121,7 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         if brick is PlaySoundBrick || brick is StopAllSoundsBrick || brick is SpeakBrick || brick is SpeakAndWaitBrick || brick is SetVolumeToBrick || brick is ChangeVolumeByNBrick || brick is SetTempoBrick || brick is ChangeTempoByNBrick || brick is PauseForBeatsBrick || brick is ThinkBubbleBrick { return UIColor(red: 0.80, green: 0.30, blue: 0.45, alpha: 1) }
         if brick is ClearBackgroundBrick { return UIColor(red: 0.05, green: 0.57, blue: 0.58, alpha: 1) }
         if brick is SetBounceBrick || brick is SetMassBrick || brick is SetFrictionBrick { return UIColor(red: 0.22, green: 0.52, blue: 0.50, alpha: 1) }
-        if brick is WaitUntilBrick || brick is ResetTimerBrick || brick is ExitStageBrick { return UIColor(red: 0.94, green: 0.52, blue: 0.13, alpha: 1) }
+        if brick is WaitUntilBrick || brick is ExitStageBrick { return UIColor(red: 0.94, green: 0.52, blue: 0.13, alpha: 1) }
         if let category = androidCategory(for: brick),
            let tint = PocketCodeAndroidAssets.brickTint(for: category) {
             return tint
