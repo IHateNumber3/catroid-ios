@@ -3,4 +3,4 @@ BUILD ERRORS: 1 unique
 == Missing symbols (count) ==
 
 == First errors ==
-catroid/src/main/java/org/catrobat/catroid/ui/PocketCodeBlockEditorViewController.swift:778:38: error: call to method 'parseFormulaExpression' in closure requires explicit use of 'self' to make capture semantics explicit
+catroid/src/main/java/org/catrobat/catroid/content/CatrobatScriptArchiveCodec.swift:244:34: error: cannot convert value of type '(any Brick, Sprite?) -> CatrobatXMLNode' to expected argument type '(any Brick) -> CatrobatXMLNode'
