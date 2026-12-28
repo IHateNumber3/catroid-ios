@@ -82,9 +82,9 @@ public enum FormulaExpressionParser {
                     child = try expression(precedence["LOGICAL_NOT"] ?? 4)
                 }
                 if op == "-" {
-                    // Unary minus is represented by the interpreter as 0 - value.
-                    return FormulaElement(.operator, Operators.minus.rawValue, nil,
-                                          FormulaElement(.number, "0", nil), child)
+                    // Android stores unary minus with a nil left child and
+                    // the operand in rightChild; do not synthesize a binary 0 - x.
+                    return FormulaElement(.operator, Operators.minus.rawValue, nil, nil, child)
                 }
                 // LOGICAL_NOT is unary and intentionally has no left child.
                 return FormulaElement(.operator, Operators.logicalNot.rawValue, nil, nil, child)
