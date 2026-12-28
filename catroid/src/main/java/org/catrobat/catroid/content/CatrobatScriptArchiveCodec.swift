@@ -661,6 +661,24 @@ public enum CatrobatScriptArchiveCodec {
         }
     }
 
+    /// Migrates projects whose script brickList still contains Android's flat
+    /// begin/body/else/end sequence. Already-tree-shaped scripts are left untouched.
+    public static func rebuildScriptTreeIfNeeded(_ script: Script) {
+        let structuralNames: Set<String> = [
+            "IfLogicElseBrick", "ElseBrick", "IfLogicEndBrick",
+            "IfThenLogicEndBrick", "LoopEndBrick", "EndBrick"
+        ]
+        let hasFlatMarkers = script.brickList.contains { brick in
+            let name = (brick as? ArchivedBrick)?.archivedTypeName
+                ?? (brick as? AndroidCompatibleBrick)?.androidTypeName
+                ?? String(describing: type(of: brick))
+            return structuralNames.contains(name)
+        }
+        guard hasFlatMarkers else { return }
+        script.replaceBrickList(buildBrickTree(from: script.brickList))
+        script.setParents()
+    }
+
     /// Rebuilds Android's flat brick stream into the composite tree used by the
     /// runtime/editor. Android's BrickTreeBuilder performs this step after XStream
     /// deserialization; skipping it makes loop bodies and if/else branches appear
@@ -1155,7 +1173,11 @@ public enum CatrobatScriptArchiveCodec {
     /// intermediate <value> or <formulaTree> wrapper in the Catrobat archive).
     private static func decodeFormula(_ node: CatrobatXMLNode) -> Formula? {
         guard let root = decodeFormulaElement(node) else { return nil }
-        return Formula(root)
+        let formula = Formula(root)
+        // Match Android ProjectManager.flattenAllLists(): raw list values used
+        // outside list-aware functions must be wrapped in FLATTEN.
+        formula.flattenAllLists()
+        return formula
     }
 
     private static func decodeFormulaElement(_ node: CatrobatXMLNode) -> FormulaElement? {
