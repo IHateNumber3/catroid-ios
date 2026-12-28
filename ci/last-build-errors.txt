@@ -3,4 +3,4 @@ BUILD ERRORS: 1 unique
 == Missing symbols (count) ==
 
 == First errors ==
-catroid/src/main/java/org/catrobat/catroid/content/actions/ShowTextColorSizeAlignmentAction.swift:28:86: error: 'sprite' is inaccessible due to 'private' protection level
+catroid/src/main/java/org/catrobat/catroid/content/actions/IOSMissingActionAdapters.swift:1082:64: error: 'sprite' is inaccessible due to 'private' protection level
