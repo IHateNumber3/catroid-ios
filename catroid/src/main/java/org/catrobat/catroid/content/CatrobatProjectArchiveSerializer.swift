@@ -483,9 +483,13 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
               URL(fileURLWithPath: fileName).lastPathComponent == fileName else {
             throw ProjectError.loading("The project contains an unsafe \\(kind) filename.")
         }
-        let base = directory.standardizedFileURL
+        // Resolve existing symlinks before accepting the destination. A harmless-looking
+        // filename can otherwise escape the asset folder when that entry is a symlink.
+        let base = directory.resolvingSymlinksInPath().standardizedFileURL
         let file = base.appendingPathComponent(fileName).standardizedFileURL
-        guard file.path.hasPrefix(base.path.hasSuffix("/") ? base.path : base.path + "/") else {
+        let resolvedFile = file.resolvingSymlinksInPath().standardizedFileURL
+        let basePrefix = base.path.hasSuffix("/") ? base.path : base.path + "/"
+        guard resolvedFile.path.hasPrefix(basePrefix) else {
             throw ProjectError.loading("The project contains an unsafe \\(kind) path.")
         }
         return file
