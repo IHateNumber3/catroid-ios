@@ -262,8 +262,21 @@ public enum FormulaExpressionParser {
                 let followingText = ns.substring(from: match.range.location + match.range.length)
                     .trimmingCharacters(in: .whitespacesAndNewlines)
                 // MOD is both an infix operator and a two-argument Catrobat
-                // function. Preserve function-call syntax when followed by "(".
-                if value.uppercased() == "MOD" && followingText.hasPrefix("(") {
+                // function. A following "(" means a function only where a new
+                // operand is expected; "5 MOD (2 + 1)" is still infix MOD.
+                let previousExpectsOperand: Bool
+                if let previous = tokens.last {
+                    switch previous {
+                    case .op(_), .left, .comma:
+                        previousExpectsOperand = true
+                    default:
+                        previousExpectsOperand = false
+                    }
+                } else {
+                    previousExpectsOperand = true
+                }
+                if value.uppercased() == "MOD" && followingText.hasPrefix("(")
+                    && previousExpectsOperand {
                     tokens.append(.identifier(value))
                 } else {
                     tokens.append(.op(normalized[value.uppercased()] ?? value.uppercased()))
