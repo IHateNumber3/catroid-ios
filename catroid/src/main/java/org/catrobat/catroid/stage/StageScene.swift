@@ -115,12 +115,27 @@ public class StageScene: SKScene {
     }
 
     /// Rebuilds the visible actor layer for the selected Catrobat scene.
-    public func loadScene(_ scene: Scene) {
+    public func loadScene(_ scene: Scene, freshStart: Bool = false) {
+        // Detach every actor owned by the outgoing scene before replacing sprite looks.
         for sprite in sprites { sprite.look.node.removeFromParent() }
         for textActor in actors.compactMap({ $0 as? TextActor }) {
             textActor.node.removeFromParent()
         }
+        for node in textNodes { node.removeFromParent() }
+        textNodes.removeAll()
+        for bubble in bubbleActors.values { bubble.close() }
+        bubbleActors.removeAll()
         actors.removeAll { $0 is Look || $0 is TextActor }
+
+        if freshStart {
+            // Android StageListener.create() resets the physics world and each sprite
+            // before constructing a fresh scene. Set current scene before this call so
+            // PhysicsLook instances bind to the correct world's bodies.
+            _ = scene.resetPhysicsWorld()
+            scene.firstStart = true
+            for sprite in scene.spriteList { sprite.resetSprite() }
+        }
+
         sprites = scene.spriteList
         for sprite in sprites {
             if sprite.look.lookData == nil, let firstLook = sprite.lookList.first { sprite.look.setLookData(firstLook) }
@@ -129,6 +144,7 @@ public class StageScene: SKScene {
             sprite.initIfConditionBrickTriggers()
             sprite.initializeEventThreads(startType: .start)
         }
+        isFinished = false
         cameraPositionerResetIfAvailable()
     }
 
