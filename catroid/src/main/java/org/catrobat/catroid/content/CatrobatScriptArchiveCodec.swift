@@ -342,7 +342,10 @@ public enum CatrobatScriptArchiveCodec {
         }
         if let parameterized = brick as? ParameterizedBrick {
             node.setChild(CatrobatXMLNode(name: "userLists", children: parameterized.userLists.map { list in
-                CatrobatXMLNode(name: "userList", children: [
+                CatrobatXMLNode(name: "userList",
+                                attributes: ["iosSelectedListName": list.name,
+                                             "iosSelectedListKey": list.deviceListKey.uuidString],
+                                children: [
                     CatrobatXMLNode(name: "name", text: list.name),
                     CatrobatXMLNode(name: "initialIndex", text: String(list.initialIndex)),
                     CatrobatXMLNode(name: "deviceListKey", text: list.deviceListKey.uuidString)
@@ -351,7 +354,10 @@ public enum CatrobatScriptArchiveCodec {
         }
         if let parameterizedEnd = brick as? ParameterizedEndBrick {
             if let list = parameterizedEnd.userList {
-                node.setChild(CatrobatXMLNode(name: "userList", children: [
+                node.setChild(CatrobatXMLNode(name: "userList",
+                                                    attributes: ["iosSelectedListName": list.name,
+                                                                 "iosSelectedListKey": list.deviceListKey.uuidString],
+                                                    children: [
                     CatrobatXMLNode(name: "name", text: list.name),
                     CatrobatXMLNode(name: "initialIndex", text: String(list.initialIndex)),
                     CatrobatXMLNode(name: "deviceListKey", text: list.deviceListKey.uuidString)
@@ -365,7 +371,10 @@ public enum CatrobatScriptArchiveCodec {
         // Otherwise changing a list in the editor silently saves the old XStream
         // reference and the next import selects the wrong list.
         func userListNode(_ list: UserList) -> CatrobatXMLNode {
-            CatrobatXMLNode(name: "userList", children: [
+            CatrobatXMLNode(name: "userList",
+                            attributes: ["iosSelectedListName": list.name,
+                                         "iosSelectedListKey": list.deviceListKey.uuidString],
+                            children: [
                 CatrobatXMLNode(name: "name", text: list.name),
                 CatrobatXMLNode(name: "initialIndex", text: String(list.initialIndex)),
                 CatrobatXMLNode(name: "deviceListKey", text: list.deviceListKey.uuidString)
@@ -1116,6 +1125,80 @@ public enum CatrobatScriptArchiveCodec {
             } else {
                 selectedNode.attributes.removeValue(forKey: "iosSelectedVariableName")
                 selectedNode.attributes.removeValue(forKey: "iosSelectedVariableKey")
+            }
+        }
+    }
+
+    /// Replace iOS list-selection markers with XStream object references.
+    /// Selected lists must point to the canonical project/sprite UserList instance;
+    /// serializing a second inline copy can break identity-sensitive list operations.
+    public static func rebindSelectedUserListReferences(in root: CatrobatXMLNode) {
+        var parents: [ObjectIdentifier: CatrobatXMLNode] = [:]
+        func indexParents(_ current: CatrobatXMLNode) {
+            for child in current.children {
+                parents[ObjectIdentifier(child)] = current
+                indexParents(child)
+            }
+        }
+        indexParents(root)
+
+        func value(_ node: CatrobatXMLNode, _ key: String) -> String? {
+            if let direct = node[child: key]?.text, !direct.isEmpty { return direct }
+            if let nested = node.descendants(named: key).first?.text, !nested.isEmpty { return nested }
+            return node.attributes[key]
+        }
+        func relativePath(from source: CatrobatXMLNode, to target: CatrobatXMLNode) -> String? {
+            var sourceAncestors: [CatrobatXMLNode] = [source]
+            while let parent = parents[ObjectIdentifier(sourceAncestors.last!)] {
+                sourceAncestors.append(parent)
+            }
+            var targetAncestors: [CatrobatXMLNode] = [target]
+            while let parent = parents[ObjectIdentifier(targetAncestors.last!)] {
+                targetAncestors.append(parent)
+            }
+            guard let common = sourceAncestors.first(where: { candidate in
+                targetAncestors.contains(where: { $0 === candidate })
+            }) else { return nil }
+            let upwardCount = sourceAncestors.firstIndex(where: { $0 === common }) ?? 0
+            var parts = Array(repeating: "..", count: upwardCount)
+            let downward = Array(targetAncestors.prefix(while: { $0 !== common }).reversed())
+            var current = common
+            for child in downward {
+                let siblings = current.children.filter { $0.name == child.name }
+                guard let index = siblings.firstIndex(where: { $0 === child }) else { return nil }
+                parts.append(child.name + (index == 0 ? "" : "[\\(index + 1)]"))
+                current = child
+            }
+            return parts.joined(separator: "/")
+        }
+
+        var candidates: [CatrobatXMLNode] = []
+        let containers = root.descendants(named: "programListOfLists")
+            + root.descendants(named: "userLists").filter { container in
+                guard let parent = parents[ObjectIdentifier(container)] else { return false }
+                return parent.name == "object"
+            }
+        for container in containers {
+            for entry in container.children where entry.name == "userList" {
+                let target = resolveArchivedReference(entry, in: root) ?? entry
+                if !candidates.contains(where: { $0 === target }) { candidates.append(target) }
+            }
+        }
+
+        for selected in root.descendants(named: "userList") {
+            guard let selectedName = selected.attributes["iosSelectedListName"] else { continue }
+            let selectedKey = selected.attributes["iosSelectedListKey"]
+            let target = candidates.first { candidate in
+                if let selectedKey, value(candidate, "deviceListKey") == selectedKey { return true }
+                return value(candidate, "name") == selectedName
+            }
+            if let target, target !== selected, let path = relativePath(from: selected, to: target) {
+                selected.attributes = ["reference": path]
+                selected.text = ""
+                selected.children.removeAll()
+            } else {
+                selected.attributes.removeValue(forKey: "iosSelectedListName")
+                selected.attributes.removeValue(forKey: "iosSelectedListKey")
             }
         }
     }
