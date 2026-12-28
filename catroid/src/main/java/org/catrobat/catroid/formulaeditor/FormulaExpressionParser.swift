@@ -137,6 +137,25 @@ public enum FormulaExpressionParser {
     public static func string(from element: FormulaElement?) -> String {
         guard let element else { return "0" }
         let value = element.rawValue ?? element.getValue()
+        func renderDataIdentifier(_ name: String) -> String {
+            let upper = name.uppercased()
+            let reserved: Set<String> = [
+                "TRUE", "FALSE", "PI", "E", "AND", "OR", "NOT",
+                "LOGICAL_AND", "LOGICAL_OR", "LOGICAL_NOT"
+            ]
+            let isPlainIdentifier = name.range(
+                of: #"^[A-Za-zА-Яа-яЁё_][A-Za-zА-Яа-яЁё0-9_]*$"#,
+                options: .regularExpression
+            ) != nil
+            if isPlainIdentifier && !reserved.contains(upper)
+                && Functions(rawValue: upper) == nil && Sensors(rawValue: upper) == nil {
+                return name
+            }
+            let escaped = name
+                .replacingOccurrences(of: "\\", with: "\\\\")
+                .replacingOccurrences(of: "`", with: "\\`")
+            return "`" + escaped + "`"
+        }
         switch element.elementType {
         case .number:
             return value
@@ -186,16 +205,10 @@ public enum FormulaExpressionParser {
             let arguments = ([element.leftChild, element.rightChild] + element.additionalChildren)
                 .compactMap { $0 }.map { string(from: $0) }
             return arguments.isEmpty ? value : "\(value)(\(arguments.joined(separator: ", ")))"
-        case .sensor, .userList, .userDefinedBrickInput, .collisionFormula:
+        case .sensor, .userDefinedBrickInput, .collisionFormula:
             return value
-        case .userVariable:
-            if value.contains(" ") || value.contains("`") {
-                let escaped = value
-                    .replacingOccurrences(of: "\\", with: "\\\\")
-                    .replacingOccurrences(of: "`", with: "\\`")
-                return "`" + escaped + "`"
-            }
-            return value
+        case .userList, .userVariable:
+            return renderDataIdentifier(value)
         case .bracket:
             let nested = element.additionalChildren.last ?? element.rightChild
             return "(\(string(from: nested)))"
