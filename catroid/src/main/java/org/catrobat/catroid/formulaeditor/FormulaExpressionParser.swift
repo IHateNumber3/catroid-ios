@@ -210,7 +210,13 @@ public enum FormulaExpressionParser {
             let gap = ns.substring(with: NSRange(location: end, length: match.range.location - end))
             guard gap.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw ParseError.invalidExpression }
             let value = ns.substring(with: match.range)
-            if value.hasPrefix("\"") || value.hasPrefix("'") {
+            if value.hasPrefix("`") {
+                let unquoted = String(value.dropFirst().dropLast())
+                let decoded = unquoted
+                    .replacingOccurrences(of: "\\\`", with: "`")
+                    .replacingOccurrences(of: "\\\\", with: "\\")
+                tokens.append(.quotedIdentifier(decoded))
+            } else if value.hasPrefix("\"") || value.hasPrefix("'") {
                 let unquoted = String(value.dropFirst().dropLast())
                 let decoded = unquoted
                     .replacingOccurrences(of: "\\n", with: "\n")
