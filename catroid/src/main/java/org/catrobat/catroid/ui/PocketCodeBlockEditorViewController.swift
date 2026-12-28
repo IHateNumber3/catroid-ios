@@ -1389,7 +1389,7 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         guard let project = ProjectManager.shared.currentProject else { return }
         let currentScene = project.sceneList.first { scene in
             scene.spriteList.contains { $0 === sprite }
-        }
+        } ?? ProjectManager.shared.currentlyEditedScene
         let isTransition = brick.androidTypeName == "SceneTransitionBrick"
         let archiveKey = isTransition ? "sceneForTransition" : "sceneToStart"
         let availableScenes = project.sceneList.filter { scene in
