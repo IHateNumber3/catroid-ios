@@ -8,7 +8,8 @@ public final class FormulaExpressionEditorViewController: UIViewController, UICo
     private var lists: [String]
     private let onSave: (String) -> Void
     private let onCreateVariable: ((String) -> Void)?
-    private var showsColorPicker = false
+    private var showsColorPicker = true
+    private var pendingPickedColor: UIColor?
     private let colorButton = UIButton(type: .system)
     private let hexButton = UIButton(type: .system)
     private let field = UITextField()
@@ -185,19 +186,20 @@ public final class FormulaExpressionEditorViewController: UIViewController, UICo
     }
 
     public func colorPickerViewControllerDidSelectColor(_ viewController: UIColorPickerViewController) {
-        applyColor(viewController.selectedColor)
+        pendingPickedColor = viewController.selectedColor
     }
 
     public func colorPickerViewControllerDidFinish(_ viewController: UIColorPickerViewController) {
-        applyColor(viewController.selectedColor)
+        applyColor(pendingPickedColor ?? viewController.selectedColor)
+        pendingPickedColor = nil
     }
 
     private func applyColor(_ color: UIColor) {
         var red: CGFloat = 1, green: CGFloat = 1, blue: CGFloat = 1
         color.getRed(&red, green: &green, blue: &blue, alpha: nil)
         let hex = String(format: "#%02X%02X%02X", Int(red * 255), Int(green * 255), Int(blue * 255))
-        field.text = hex
         hexButton.setTitle("HEX: " + hex, for: .normal)
+        insert("'\(hex)'")
     }
 
     @objc private func editHex() {
@@ -226,8 +228,8 @@ public final class FormulaExpressionEditorViewController: UIViewController, UICo
     private func applyHex(_ raw: String) {
         let hex = raw.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
         guard Self.color(from: hex) != nil else { return }
-        field.text = hex
-        hexButton.setTitle("HEX: " + hex, for: .normal)
+        guard let color = Self.color(from: hex) else { return }
+        applyColor(color)
     }
 
     private static func color(from raw: String) -> UIColor? {
@@ -287,6 +289,54 @@ public final class FormulaExpressionEditorViewController: UIViewController, UICo
         present(alert, animated: true)
     }
 
+    /// Localized captions mirror the original Pocket Code formula keyboard.
+    /// The raw token is still inserted, so parsing and saved XML remain canonical.
+    private func displayTitle(for token: String) -> String {
+        let language = Locale.current.language.languageCode?.identifier ?? "en"
+        let russian = language == "ru" || language == "uk"
+        let labels: [String: (String, String)] = [
+            "SIN(": ("синус", "sine"), "COS(": ("косинус", "cosine"),
+            "TAN(": ("тангенс", "tangent"), "LN(": ("натуральный логарифм", "natural logarithm"),
+            "LOG(": ("десятичный логарифм", "decimal logarithm"), "SQRT(": ("квадратный корень", "square root"),
+            "RAND(": ("случайное число", "random value"), "ABS(": ("модуль", "absolute value"),
+            "PI": ("пи", "pi"), "ROUND(": ("округлить", "round"),
+            "MOD(": ("остаток от деления", "modulo"), "ARCSIN(": ("арксинус", "arcsine"),
+            "ARCCOS(": ("арккосинус", "arccosine"), "ARCTAN(": ("арктангенс", "arctangent"),
+            "ARCTAN2(": ("арктангенс 2", "arctangent 2"), "EXP(": ("экспонента", "exponent"),
+            "POWER(": ("степень", "power"), "FLOOR(": ("округлить вниз", "floor"),
+            "CEIL(": ("округлить вверх", "ceiling"), "MAX(": ("максимум", "maximum"),
+            "MIN(": ("минимум", "minimum"), "IF(": ("если — то — иначе", "if then else"),
+            "TRUE": ("истина", "true"), "FALSE": ("ложь", "false"),
+            "LENGTH(": ("длина", "length"), "LETTER(": ("символ", "letter"),
+            "SUBTEXT(": ("часть текста", "subtext"), "JOIN(": ("объединить текст", "join"),
+            "JOIN3(": ("объединить три текста", "join three"), "REGEX(": ("регулярное выражение", "regular expression"),
+            "LIST_ITEM(": ("элемент списка", "list item"), "CONTAINS(": ("содержит", "contains"),
+            "INDEX_OF_ITEM(": ("индекс элемента", "item index"), "NUMBER_OF_ITEMS(": ("количество элементов", "number of items"),
+            "FLATTEN(": ("развернуть список", "flatten list"),
+            "MULTI_FINGER_X(": ("X касания", "touch X"), "MULTI_FINGER_Y(": ("Y касания", "touch Y"),
+            "MULTI_FINGER_TOUCHED(": ("есть касание", "is touched"), "INDEX_CURRENT_TOUCH(": ("индекс касания", "touch index"),
+            "COLLIDES_WITH_COLOR(": ("касается цвета", "touches color"), "COLOR_TOUCHES_COLOR(": ("цвет касается цвета", "color touches color"),
+            "COLOR_AT_XY(": ("цвет в точке", "color at position"), "COLOR_EQUALS_COLOR(": ("цвет совпадает", "color matches"),
+            "TEXT_BLOCK_X(": ("X текстового блока", "text block X"), "TEXT_BLOCK_Y(": ("Y текстового блока", "text block Y"),
+            "TEXT_BLOCK_SIZE(": ("размер текстового блока", "text block size"),
+            "TEXT_BLOCK_FROM_CAMERA(": ("текст с камеры", "text from camera"),
+            "TEXT_BLOCK_LANGUAGE_FROM_CAMERA(": ("язык текста с камеры", "text language from camera"),
+            "ID_OF_DETECTED_OBJECT(": ("ID найденного объекта", "detected object ID"),
+            "OBJECT_WITH_ID_VISIBLE(": ("объект с ID виден", "object with ID visible"),
+            "ARDUINOANALOG(": ("аналоговый вход Arduino", "Arduino analog pin"),
+            "ARDUINODIGITAL(": ("цифровой вход Arduino", "Arduino digital pin"),
+            "RASPIDIGITAL(": ("цифровой вход Raspberry Pi", "Raspberry Pi digital pin"),
+            "AND": ("и", "and"), "OR": ("или", "or"), "NOT": ("не", "not")
+        ]
+        if let label = labels[token] { return russian ? label.0 : label.1 }
+        if token == "⌫" { return token }
+        if token.range(of: #"^[A-Z][A-Z0-9_]*$"#, options: .regularExpression) != nil {
+            let words = token.lowercased().replacingOccurrences(of: "_", with: " ")
+            return words.prefix(1).uppercased() + words.dropFirst()
+        }
+        return token
+    }
+
     private func renderKeys() {
         keys.arrangedSubviews.forEach { keys.removeArrangedSubview($0); $0.removeFromSuperview() }
         var values = groups[category.selectedSegmentIndex]
@@ -308,7 +358,8 @@ public final class FormulaExpressionEditorViewController: UIViewController, UICo
             row.setContentCompressionResistancePriority(.required, for: .vertical)
             for value in values[offset..<min(offset + 4, values.count)] {
                 let button = UIButton(type: .system)
-                button.setTitle(value, for: .normal)
+                button.setTitle(displayTitle(for: value), for: .normal)
+                button.accessibilityLabel = displayTitle(for: value)
                 button.setTitleColor(CatroidMaterial3.onSurface, for: .normal)
                 button.titleLabel?.font = .systemFont(ofSize: 15, weight: .semibold)
                 button.titleLabel?.adjustsFontSizeToFitWidth = true
