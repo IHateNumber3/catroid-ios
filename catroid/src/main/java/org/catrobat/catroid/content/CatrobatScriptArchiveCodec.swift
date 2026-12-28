@@ -313,6 +313,7 @@ public enum CatrobatScriptArchiveCodec {
         let archived = brick as? BrickBaseType
         let node = archived?.catrobatXMLArchive?.deepCopy() ?? CatrobatXMLNode(name: "brick")
         node.attributes["type"] = (brick as? ArchivedBrick)?.archivedTypeName
+            ?? (brick as? AndroidCompatibleBrick)?.androidTypeName
             ?? String(describing: type(of: brick))
         if let base = archived {
             node.setText(String(base.isCommentedOut), forChild: "commentedOut")
