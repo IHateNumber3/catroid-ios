@@ -671,6 +671,36 @@ private func presentAndroidScenePicker(for brick: AndroidCompatibleBrick,
             onChange()
         })
     }
+    sheet.addAction(UIAlertAction(title: "Создать новую сцену…", style: .default) { _ in
+        let namePrompt = UIAlertController(title: "Новая сцена",
+                                           message: "Введи уникальное имя сцены.",
+                                           preferredStyle: .alert)
+        namePrompt.addTextField { field in
+            field.placeholder = "Имя сцены"
+            field.autocapitalizationType = .sentences
+        }
+        namePrompt.addAction(UIAlertAction(title: "Отмена", style: .cancel))
+        namePrompt.addAction(UIAlertAction(title: "Создать", style: .default) { _ in
+            let name = namePrompt.textFields?.first?.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            guard !name.isEmpty,
+                  !project.sceneList.contains(where: { $0.name.caseInsensitiveCompare(name) == .orderedSame }) else {
+                let error = UIAlertController(title: "Невозможно создать сцену",
+                                              message: name.isEmpty ? "Имя сцены не может быть пустым." : "Сцена с таким именем уже существует.",
+                                              preferredStyle: .alert)
+                error.addAction(UIAlertAction(title: "ОК", style: .default))
+                controller.present(error, animated: true)
+                return
+            }
+            let newScene = Scene(name: name, project: project)
+            let background = Sprite(name: NSLocalizedString("background", value: "Background", comment: ""))
+            background.look.zIndex = Constants.zIndexBackground
+            newScene.addSprite(background)
+            project.addScene(newScene)
+            brick.setTargetSceneName(newScene.name)
+            onChange()
+        })
+        controller.present(namePrompt, animated: true)
+    })
     sheet.addAction(UIAlertAction(title: "Отмена", style: .cancel))
     if let popover = sheet.popoverPresentationController {
         popover.sourceView = controller.view
