@@ -181,7 +181,7 @@ public final class FormulaExpressionEditorViewController: UIViewController, UICo
         let picker = UIColorPickerViewController()
         picker.delegate = self
         picker.supportsAlpha = false
-        picker.selectedColor = Self.color(from: field.text ?? "#FFFFFF") ?? .white
+        picker.selectedColor = Self.firstColor(in: field.text ?? "").flatMap { Self.color(from: $0) } ?? .white
         present(picker, animated: true)
     }
 
@@ -206,7 +206,7 @@ public final class FormulaExpressionEditorViewController: UIViewController, UICo
         let alert = UIAlertController(title: "Цвет HEX", message: "Введи #RRGGBB. Можно скопировать или вставить значение.", preferredStyle: .alert)
         alert.addTextField { text in
             text.placeholder = "#RRGGBB"
-            text.text = self.field.text
+            text.text = Self.firstColor(in: self.field.text ?? "") ?? "#FFFFFF"
             text.autocapitalizationType = .allCharacters
             text.autocorrectionType = .no
         }
@@ -230,6 +230,11 @@ public final class FormulaExpressionEditorViewController: UIViewController, UICo
         guard Self.color(from: hex) != nil else { return }
         guard let color = Self.color(from: hex) else { return }
         applyColor(color)
+    }
+
+    private static func firstColor(in expression: String) -> String? {
+        guard let range = expression.range(of: "#[0-9A-Fa-f]{6}", options: .regularExpression) else { return nil }
+        return String(expression[range])
     }
 
     private static func color(from raw: String) -> UIColor? {
@@ -292,8 +297,8 @@ public final class FormulaExpressionEditorViewController: UIViewController, UICo
     /// Localized captions mirror the original Pocket Code formula keyboard.
     /// The raw token is still inserted, so parsing and saved XML remain canonical.
     private func displayTitle(for token: String) -> String {
-        let language = Locale.current.language.languageCode?.identifier ?? "en"
-        let russian = language == "ru" || language == "uk"
+        let language = Locale.current.languageCode ?? "en"
+        let russian = language == "ru"
         let labels: [String: (String, String)] = [
             "SIN(": ("синус", "sine"), "COS(": ("косинус", "cosine"),
             "TAN(": ("тангенс", "tangent"), "LN(": ("натуральный логарифм", "natural logarithm"),
