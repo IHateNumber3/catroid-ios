@@ -1397,6 +1397,8 @@ public enum CatrobatScriptArchiveCodec {
         case "ChangeYByNBrick": return ChangeYByNBrick()
         case "SetSizeToBrick": return SetSizeToBrick()
         case "ChangeSizeByNBrick": return ChangeSizeByNBrick()
+        case "SetRotationStyleBrick": return SetRotationStyleBrick()
+        case "SetPhysicsObjectTypeBrick": return SetPhysicsObjectTypeBrick()
         case "SetVariableBrick": return SetVariableBrick()
         case "ChangeVariableBrick": return ChangeVariableBrick()
         case "ReadVariableFromDeviceBrick": return ReadVariableFromDeviceBrick()
