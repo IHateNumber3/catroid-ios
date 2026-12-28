@@ -44,7 +44,14 @@ public final class ProjectViewController: UIViewController {
         alert.addAction(UIAlertAction(title: "Отмена", style: .cancel))
         alert.addAction(UIAlertAction(title: "Добавить", style: .default) { [weak self, weak alert] _ in
             guard let self, let project = self.project,
-                  let name = alert?.textFields?.first?.text?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty else { return }
+                  let name = alert?.textFields?.first?.text?.trimmingCharacters(in: .whitespacesAndNewlines),
+                  !name.isEmpty else { return }
+            guard !project.sceneList.contains(where: { $0.name.caseInsensitiveCompare(name) == .orderedSame }) else {
+                let duplicate = UIAlertController(title: "Имя уже занято", message: "У проекта уже есть сцена с таким именем.", preferredStyle: .alert)
+                duplicate.addAction(UIAlertAction(title: "ОК", style: .default))
+                self.present(duplicate, animated: true)
+                return
+            }
             let scene = Scene(name: name, project: project)
             scene.addSprite(Sprite(name: NSLocalizedString("background", value: "Background", comment: "")))
             project.addScene(scene)
