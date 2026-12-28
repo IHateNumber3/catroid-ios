@@ -63,8 +63,14 @@ public enum FormulaExpressionParser {
                 if case let .op(value) = current { op = value } else { op = "-" }
                 advance()
                 let child = try primary()
-                let raw = op == "-" ? Operators.minus.rawValue : Operators.logicalNot.rawValue
-                return FormulaElement(.operator, raw, nil, FormulaElement(.number, "0", nil), child)
+                if op == "-" {
+                    // Unary minus is represented by the interpreter as 0 - value.
+                    return FormulaElement(.operator, Operators.minus.rawValue, nil,
+                                          FormulaElement(.number, "0", nil), child)
+                }
+                // LOGICAL_NOT is unary: a synthetic left child makes the interpreter
+                // route it through the binary-operator path, which evaluates to false.
+                return FormulaElement(.operator, Operators.logicalNot.rawValue, nil, nil, child)
             case let .quotedIdentifier(name):
                 advance()
                 return FormulaElement(.userVariable, name, nil)
