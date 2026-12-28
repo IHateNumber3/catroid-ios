@@ -400,7 +400,7 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
         let oldLooks = node[child: "lookList"]
         let lookNodes = try sprite.lookList.compactMap { look -> CatrobatXMLNode? in
             guard let fileName = look.fileName, !fileName.isEmpty else { return nil }
-            let destination = imageDirectory.appendingPathComponent(fileName)
+            let destination = try validatedAssetURL(fileName, in: imageDirectory, kind: "look")
             try copyResource(from: look.file, to: destination)
             let archived = archivedAsset("look", in: oldLooks,
                                          fileName: fileName, name: look.name)
@@ -417,7 +417,7 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
         let oldSounds = node[child: "soundList"]
         let soundNodes = try sprite.soundList.compactMap { sound -> CatrobatXMLNode? in
             guard let fileName = sound.fileName, !fileName.isEmpty else { return nil }
-            let destination = soundDirectory.appendingPathComponent(fileName)
+            let destination = try validatedAssetURL(fileName, in: soundDirectory, kind: "sound")
             try copyResource(from: sound.file, to: destination)
             let archived = archivedAsset("sound", in: oldSounds,
                                          fileName: fileName, name: sound.name)
