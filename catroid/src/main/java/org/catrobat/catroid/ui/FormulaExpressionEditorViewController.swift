@@ -73,7 +73,7 @@ public final class FormulaExpressionEditorViewController: UIViewController, UICo
         listButton.layer.borderColor = CatroidMaterial3.outline.withAlphaComponent(0.55).cgColor
         listButton.addTarget(self, action: #selector(chooseList), for: .touchUpInside)
         listButton.translatesAutoresizingMaskIntoConstraints = false
-        colorButton.setTitle("🎨  Цвет", for: .normal)
+        colorButton.setTitle(Locale.current.languageCode == "ru" ? "🎨  Цвет" : "🎨  Color", for: .normal)
         colorButton.backgroundColor = CatroidMaterial3.surfaceContainerHigh
         colorButton.setTitleColor(CatroidMaterial3.primary, for: .normal)
         colorButton.layer.cornerRadius = 12
