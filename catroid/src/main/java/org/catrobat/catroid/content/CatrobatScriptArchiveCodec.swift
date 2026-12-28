@@ -875,7 +875,11 @@ public enum CatrobatScriptArchiveCodec {
         } else {
             lookNode.attributes.removeValue(forKey: "reference")
             lookNode.attributes["name"] = selectedLook.name
-            if let fileName = selectedLook.fileName { lookNode.attributes["fileName"] = fileName }
+            if let fileName = selectedLook.fileName {
+                lookNode.attributes["fileName"] = fileName
+            } else {
+                lookNode.attributes.removeValue(forKey: "fileName")
+            }
         }
     }
 
