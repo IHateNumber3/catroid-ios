@@ -1188,7 +1188,7 @@ public enum CatrobatScriptArchiveCodec {
                     }
                 }
             }
-            for node in root.descendants(named: "userVariable") where node.attributes["reference"] == nil {
+            for node in root.descendants(named: "userVariable") where node.attributes["reference"] == nil && node.attributes["iosSelectedVariableKey"] == nil && node.attributes["iosSelectedVariableName"] == nil {
                 if !result.contains(where: { $0 === node }) { result.append(node) }
             }
             return result
