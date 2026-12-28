@@ -1734,6 +1734,14 @@ public enum CatrobatScriptArchiveCodec {
         return list
     }
 
+    /// Whether an archived FormulaElement uses a type understood by this build.
+    /// Unknown types must remain opaque so a newer Android block can survive an iOS save.
+    private static func isKnownFormulaElementNode(_ node: CatrobatXMLNode) -> Bool {
+        guard let rawType = node[child: "type"]?.text
+            .trimmingCharacters(in: .whitespacesAndNewlines) else { return false }
+        return FormulaElement.ElementType(rawValue: rawType) != nil
+    }
+
     /// Update known FormulaElement fields without discarding fields introduced by
     /// newer Catrobat versions. Unknown children survive at every tree depth.
     private static func mergeFormulaElementChildren(_ encodedChildren: [CatrobatXMLNode],
@@ -1744,8 +1752,23 @@ public enum CatrobatScriptArchiveCodec {
             let old = oldChildren.first { $0.name == encoded.name }
             return mergeFormulaElementNode(encoded, archived: old)
         }
+
+        // decodeFormulaElement intentionally returns nil for future element types.
+        // If a known parent is edited, those opaque operands still must not vanish.
+        var opaqueOperands: [CatrobatXMLNode] = []
+        for old in oldChildren where !encodedChildren.contains(where: { $0.name == old.name }) {
+            if old.name == "leftChild" || old.name == "rightChild" {
+                if !isKnownFormulaElementNode(old) { opaqueOperands.append(old.deepCopy()) }
+            } else if old.name == "additionalChildren" {
+                let preserved = old.deepCopy()
+                preserved.children = preserved.children.filter {
+                    $0.name != "FormulaElement" || !isKnownFormulaElementNode($0)
+                }
+                if !preserved.children.isEmpty { opaqueOperands.append(preserved) }
+            }
+        }
         let unknown = oldChildren.filter { !knownNames.contains($0.name) }.map { $0.deepCopy() }
-        archived.children = merged + unknown
+        archived.children = merged + opaqueOperands + unknown
     }
 
     private static func mergeFormulaElementNode(_ encoded: CatrobatXMLNode,
@@ -1756,16 +1779,21 @@ public enum CatrobatScriptArchiveCodec {
 
         if encoded.name == "additionalChildren" {
             let oldChildren = result.children
+            let oldFormulaChildren = oldChildren.filter { $0.name == "FormulaElement" }
             let formulaChildren = encoded.children.enumerated().map { index, child in
-                let old = oldChildren.filter { $0.name == child.name }
-                let matchingOld = old.indices.contains(index) ? old[index] : nil
+                let old = oldFormulaChildren.indices.contains(index) ? oldFormulaChildren[index] : nil
+                // Do not merge extension fields from a different/future element type
+                // into a newly edited argument merely because it occupies the same slot.
+                let matchingOld = old.flatMap {
+                    $0[child: "type"]?.text == child[child: "type"]?.text ? $0 : nil
+                }
                 return mergeFormulaElementNode(child, archived: matchingOld)
             }
-            // Preserve extension nodes inside additionalChildren without keeping
-            // stale FormulaElement nodes when the user changes the argument count.
-            let unknownChildren = oldChildren
-                .filter { $0.name != "FormulaElement" }
-                .map { $0.deepCopy() }
+            // Known old arguments removed by an edit are stale; future/unknown
+            // FormulaElement types and non-formula extension nodes remain lossless.
+            let unknownChildren = oldChildren.filter {
+                $0.name != "FormulaElement" || !isKnownFormulaElementNode($0)
+            }.map { $0.deepCopy() }
             result.children = formulaChildren + unknownChildren
             return result
         }
