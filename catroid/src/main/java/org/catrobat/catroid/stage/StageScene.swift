@@ -30,8 +30,10 @@ public class StageScene: SKScene {
         if let look = actor as? Look {
             if look.node.parent !== self { addChild(look.node) }
         } else if let textActor = actor as? TextActor {
-            // TextActor is already an SKNode and owns its SKLabelNode child.
-            if textActor.parent !== self { addChild(textActor) }
+            // Keep Set Text in the scene actor lifecycle and render its label
+            // above sprite artwork, matching the Android Stage.addActor behavior.
+            textActor.node.zPosition = 10_000
+            if textActor.node.parent !== self { addChild(textActor.node) }
         }
     }
 
@@ -115,7 +117,10 @@ public class StageScene: SKScene {
     /// Rebuilds the visible actor layer for the selected Catrobat scene.
     public func loadScene(_ scene: Scene) {
         for sprite in sprites { sprite.look.node.removeFromParent() }
-        actors.removeAll { $0 is Look }
+        for textActor in actors.compactMap({ $0 as? TextActor }) {
+            textActor.node.removeFromParent()
+        }
+        actors.removeAll { $0 is Look || $0 is TextActor }
         sprites = scene.spriteList
         for sprite in sprites {
             if sprite.look.lookData == nil, let firstLook = sprite.lookList.first { sprite.look.setLookData(firstLook) }
