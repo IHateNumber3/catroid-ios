@@ -258,8 +258,14 @@ public enum CatrobatScriptArchiveCodec {
         return list
     }
 
-    public static func encodeScriptList(_ scripts: [Script], sprite: Sprite? = nil) -> CatrobatXMLNode {
-        return CatrobatXMLNode(name: "scriptList", children: scripts.map { encodeScript($0, sprite: sprite) })
+    public static func encodeScriptList(_ scripts: [Script], sprite: Sprite? = nil,
+                                        archived: CatrobatXMLNode? = nil) -> CatrobatXMLNode {
+        let list = archived?.deepCopy() ?? CatrobatXMLNode(name: "scriptList")
+        list.name = "scriptList"
+        let encoded = scripts.map { encodeScript($0, sprite: sprite) }
+        let extensions = archived?.children.filter { $0.name != "script" }.map { $0.deepCopy() } ?? []
+        list.children = encoded + extensions
+        return list
     }
 
     public static func encodeScript(_ script: Script, sprite: Sprite? = nil) -> CatrobatXMLNode {
