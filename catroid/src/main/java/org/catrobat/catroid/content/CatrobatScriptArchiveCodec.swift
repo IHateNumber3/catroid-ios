@@ -371,18 +371,30 @@ public enum CatrobatScriptArchiveCodec {
                 CatrobatXMLNode(name: "deviceListKey", text: list.deviceListKey.uuidString)
             ])
         }
-        func userVariableNode(_ variable: UserVariable) -> CatrobatXMLNode {
-            CatrobatXMLNode(name: "userVariable", children: [
+        func userDataFields(for list: UserList) -> [CatrobatXMLNode] {
+            // XStreamUserDataHashMapConverter writes convertAnother(list) directly
+            // inside <userData>; there is no <userList> wrapper at this level.
+            [
+                CatrobatXMLNode(name: "name", text: list.name),
+                CatrobatXMLNode(name: "initialIndex", text: String(list.initialIndex)),
+                CatrobatXMLNode(name: "deviceListKey", text: list.deviceListKey.uuidString)
+            ]
+        }
+        func userDataFields(for variable: UserVariable) -> [CatrobatXMLNode] {
+            [
                 CatrobatXMLNode(name: "name", text: variable.name),
                 CatrobatXMLNode(name: "initialIndex", text: String(variable.initialIndex)),
                 CatrobatXMLNode(name: "deviceValueKey", text: variable.deviceValueKey.uuidString)
-            ])
+            ]
         }
-        func setUserDataSelection(category: BrickData, selection: CatrobatXMLNode) {
+        func setUserDataSelection(category: BrickData, fields: [CatrobatXMLNode]?) {
             let entry = node.children.first {
                 $0.name == "userData" && $0.attributes["category"] == category.rawValue
             } ?? CatrobatXMLNode(name: "userData", attributes: ["category": category.rawValue])
-            entry.setChild(selection)
+            // Keep an empty category node for an unset selection. The Android
+            // converter emits every initialized map key, even when its value is nil.
+            entry.children = fields ?? []
+            entry.text = ""
             if !node.children.contains(where: { $0 === entry }) {
                 node.children.append(entry)
             }
@@ -395,20 +407,10 @@ public enum CatrobatScriptArchiveCodec {
             node.removeChildren(named: "userVariable")
             node.removeChildren(named: "userVariableName")
             node.removeChildren(named: "variableName")
-            if let list = itemLoop.selectedUserList {
-                setUserDataSelection(category: .forItemInUserlistList, selection: userListNode(list))
-            } else {
-                node.children.removeAll {
-                    $0.name == "userData" && $0.attributes["category"] == BrickData.forItemInUserlistList.rawValue
-                }
-            }
-            if let variable = itemLoop.userVariable {
-                setUserDataSelection(category: .forItemInUserlistVariable, selection: userVariableNode(variable))
-            } else {
-                node.children.removeAll {
-                    $0.name == "userData" && $0.attributes["category"] == BrickData.forItemInUserlistVariable.rawValue
-                }
-            }
+            setUserDataSelection(category: .forItemInUserlistList,
+                                 fields: itemLoop.selectedUserList.map(userDataFields(for:)))
+            setUserDataSelection(category: .forItemInUserlistVariable,
+                                 fields: itemLoop.userVariable.map(userDataFields(for:)))
         } else if let selectable = brick as? UserListSelectableBrick {
             if let list = selectable.selectedUserList {
                 node.setChild(userListNode(list))
@@ -419,13 +421,8 @@ public enum CatrobatScriptArchiveCodec {
 
         if let compatible = brick as? AndroidCompatibleBrick {
             for category in [BrickData.assertListsActual, .assertListsExpected] {
-                if let list = compatible.selectedUserDataLists[category] {
-                    setUserDataSelection(category: category, selection: userListNode(list))
-                } else {
-                    node.children.removeAll {
-                        $0.name == "userData" && $0.attributes["category"] == category.rawValue
-                    }
-                }
+                setUserDataSelection(category: category,
+                                     fields: compatible.selectedUserDataLists[category].map(userDataFields(for:)))
             }
         }
 
