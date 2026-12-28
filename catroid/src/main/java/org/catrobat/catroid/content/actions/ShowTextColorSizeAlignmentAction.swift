@@ -40,7 +40,8 @@ open class ShowTextColorSizeAlignmentAction: TemporalAction {
             let newActor = ShowTextActor(userVariable: variableToShow,
                                          xPosition: x, yPosition: y,
                                          relativeSize: size, color: resolvedColor,
-                                         sprite: scope.sprite, alignment: alignment)
+                                         sprite: scope.sprite, alignment: alignment,
+                                         androidStringProvider: androidStringProvider)
             showTextActor = newActor
             actor = nil
             scene.addActor(newActor)
