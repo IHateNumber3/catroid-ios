@@ -597,13 +597,15 @@ public enum CatrobatScriptArchiveCodec {
         }
         let isCommentedOut = node[child: "commentedOut"]?.text.trimmingCharacters(in: .whitespacesAndNewlines)
         if let brickList = node[child: "brickList"] {
+            var decodedBricks: [Brick] = []
             for brickNode in brickList.children where brickNode.name == "brick" {
                 let brickType = brickNode.attributes["type"] ?? ""
                 // Migrate legacy duplicate event-trigger blocks back to their native
                 // Script type. Their real trigger already lives in the script header.
                 guard !isScriptTriggerBrickType(brickType) else { continue }
-                script.addBrick(decodeBrick(brickNode, sprite: sprite))
+                decodedBricks.append(decodeBrick(brickNode, sprite: sprite))
             }
+            script.replaceBrickList(buildBrickTree(from: decodedBricks))
         }
         // Do not call Script.setCommentedOut here: that API intentionally propagates
         // the state to every brick for an interactive bulk action. During decoding,
@@ -657,6 +659,70 @@ public enum CatrobatScriptArchiveCodec {
             (!fileName.isEmpty && $0.fileName?.caseInsensitiveCompare(fileName) == .orderedSame) ||
             (!name.isEmpty && $0.name.localizedCaseInsensitiveCompare(name) == .orderedSame)
         }
+    }
+
+    /// Rebuilds Android's flat brick stream into the composite tree used by the
+    /// runtime/editor. Android's BrickTreeBuilder performs this step after XStream
+    /// deserialization; skipping it makes loop bodies and if/else branches appear
+    /// as unrelated root-level blocks on iOS.
+    private static func buildBrickTree(from flatBricks: [Brick]) -> [Brick] {
+        var index = 0
+
+        func typeName(_ brick: Brick) -> String {
+            (brick as? ArchivedBrick)?.archivedTypeName
+                ?? (brick as? AndroidCompatibleBrick)?.androidTypeName
+                ?? String(describing: type(of: brick))
+        }
+
+        func parse(until terminators: Set<String>) -> ([Brick], String?) {
+            var result: [Brick] = []
+            while index < flatBricks.count {
+                let brick = flatBricks[index]
+                let name = typeName(brick)
+                if terminators.contains(name) { return (result, name) }
+
+                // End/else markers are structural tokens, not executable bricks.
+                if name == "IfLogicElseBrick" || name == "IfLogicEndBrick"
+                    || name == "IfThenLogicEndBrick" || name == "LoopEndBrick" {
+                    index += 1
+                    continue
+                }
+
+                guard let composite = brick as? CompositeBrick else {
+                    result.append(brick)
+                    index += 1
+                    continue
+                }
+
+                result.append(brick)
+                index += 1
+
+                if composite.hasSecondaryList {
+                    let (ifBranch, stop) = parse(until: ["IfLogicElseBrick", "IfLogicEndBrick"])
+                    composite.nestedBricks = ifBranch
+                    if stop == "IfLogicElseBrick" {
+                        index += 1
+                        let (elseBranch, end) = parse(until: ["IfLogicEndBrick"])
+                        composite.secondaryNestedBricks = elseBranch
+                        if end == "IfLogicEndBrick" { index += 1 }
+                    } else if stop == "IfLogicEndBrick" {
+                        index += 1
+                    }
+                } else {
+                    let endMarker = name == "IfThenLogicBeginBrick"
+                        ? "IfThenLogicEndBrick" : "LoopEndBrick"
+                    let (body, stop) = parse(until: [endMarker])
+                    composite.nestedBricks = body
+                    if stop == endMarker { index += 1 }
+                }
+                for child in composite.nestedBricks + composite.secondaryNestedBricks {
+                    child.setParent(brick)
+                }
+            }
+            return (result, nil)
+        }
+
+        return parse(until: []).0
     }
 
     private static func decodeBrick(_ node: CatrobatXMLNode, sprite: Sprite?) -> Brick {
