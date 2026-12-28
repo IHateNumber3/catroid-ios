@@ -178,7 +178,7 @@ public enum FormulaExpressionParser {
         }
     }
 
-    public static func parse(_ source: String) throws -> Formula {
+    public static func parse(_ source: String, userListNames: Set<String> = []) throws -> Formula {
         let pattern = #""(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[0-9]+(?:[.,][0-9]+)?|[A-Za-zА-Яа-яЁё_][A-Za-zА-Яа-яЁё0-9_]*|<=|>=|!=|==|[×÷−≤≥≠+*/%^(),<>=-]"#
         let regex = try NSRegularExpression(pattern: pattern)
         let ns = source as NSString
@@ -216,6 +216,16 @@ public enum FormulaExpressionParser {
         var parser = Parser(tokens: tokens)
         let root = try parser.expression()
         guard parser.current == .end else { throw ParseError.invalidExpression }
+        func resolveLists(_ element: FormulaElement) {
+            if element.elementType == .userVariable,
+               let name = element.rawValue, userListNames.contains(name) {
+                element.replaceElement(.userList, name)
+            }
+            if let left = element.leftChild { resolveLists(left) }
+            if let right = element.rightChild { resolveLists(right) }
+            element.additionalChildren.compactMap { $0 }.forEach(resolveLists)
+        }
+        resolveLists(root)
         return Formula(root)
     }
 }
