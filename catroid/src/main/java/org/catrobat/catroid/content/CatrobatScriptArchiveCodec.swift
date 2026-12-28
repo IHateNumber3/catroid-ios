@@ -415,6 +415,10 @@ public enum CatrobatScriptArchiveCodec {
             for category in [BrickData.assertListsActual, .assertListsExpected] {
                 if let list = compatible.selectedUserDataLists[category] {
                     setUserDataSelection(category: category, selection: userListNode(list))
+                } else {
+                    node.children.removeAll {
+                        $0.name == "userData" && $0.attributes["category"] == category.rawValue
+                    }
                 }
             }
         }
