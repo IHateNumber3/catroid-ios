@@ -15,12 +15,16 @@ public enum FormulaExpressionParser {
         var current: Token { tokens[min(index, tokens.count - 1)] }
         mutating func advance() { if index < tokens.count - 1 { index += 1 } }
 
+        // Keep these levels aligned with Operators.priority in the
+        // interpreter: equality, relational comparisons, arithmetic, then power.
         private let precedence: [String: Int] = [
             "OR": 1, "LOGICAL_OR": 1, "AND": 2, "LOGICAL_AND": 2,
             "=": 3, "==": 3, "EQUAL": 3, "!=": 3, "NOT_EQUAL": 3,
-            "<": 3, "SMALLER_THAN": 3, ">": 3, "GREATER_THAN": 3,
-            "<=": 3, "SMALLER_OR_EQUAL": 3, ">=": 3, "GREATER_OR_EQUAL": 3,
-            "+": 4, "PLUS": 4, "-": 4, "MINUS": 4, "*": 5, "MULT": 5, "/": 5, "DIVIDE": 5, "%": 5, "MOD": 5, "^": 6, "POW": 6
+            "<": 4, "SMALLER_THAN": 4, ">": 4, "GREATER_THAN": 4,
+            "<=": 4, "SMALLER_OR_EQUAL": 4, ">=": 4, "GREATER_OR_EQUAL": 4,
+            "+": 5, "PLUS": 5, "-": 5, "MINUS": 5,
+            "*": 6, "MULT": 6, "/": 6, "DIVIDE": 6, "%": 6, "MOD": 6,
+            "^": 7, "POW": 7
         ]
 
         mutating func expression(_ minimum: Int = 0) throws -> FormulaElement {
