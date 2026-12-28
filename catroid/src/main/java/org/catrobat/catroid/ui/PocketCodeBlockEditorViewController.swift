@@ -833,7 +833,7 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
             presentAndroidSoundPicker(for: compatibleBrick)
         } else if let compatibleBrick = brick as? AndroidCompatibleBrick,
                   compatibleBrick.requiresVariableSelection {
-            presentAndroidVariablePicker(for: compatibleBrick, from: self)
+            presentAndroidBrickSettings(compatibleBrick)
         } else if let listBrick = brick as? UserListSelectableBrick {
             chooseUserList(for: listBrick)
         } else if let compatibleBrick = brick as? AndroidCompatibleBrick {
@@ -879,7 +879,7 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
             presentAndroidSoundPicker(for: compatibleBrick)
         } else if let compatibleBrick = child as? AndroidCompatibleBrick,
                   compatibleBrick.requiresVariableSelection {
-            presentAndroidVariablePicker(for: compatibleBrick, from: self)
+            presentAndroidBrickSettings(compatibleBrick)
         } else if let listBrick = child as? UserListSelectableBrick {
             chooseUserList(for: listBrick)
         } else if let compatibleBrick = child as? AndroidCompatibleBrick {
