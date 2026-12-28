@@ -123,7 +123,6 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
     }
 
     public func saveProject(_ project: Project) throws {
-        persistDeviceData(for: project)
         let root = project.catrobatXMLArchive?.deepCopy()
             ?? CatrobatXMLNode(name: "program")
         root.name = "program"
@@ -196,6 +195,10 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
         } else {
             try FileManager.default.moveItem(at: temporaryURL, to: destinationURL)
         }
+        // Device values are committed only after the XML archive has been
+        // validated and replaced successfully; a failed save must not partially
+        // persist the project's edited state.
+        persistDeviceData(for: project)
         // Keep the latest successfully written tree as the next save's base.
         project.catrobatXMLArchive = root
     }
