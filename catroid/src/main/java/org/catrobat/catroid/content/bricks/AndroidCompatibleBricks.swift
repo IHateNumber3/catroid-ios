@@ -120,7 +120,7 @@ open class AndroidCompatibleBrick: UserVariableBrickWithFormula, UserListSelecta
         return currentScene(for: sprite)?.spriteList.first { $0 !== sprite }
     }
 
-    private func targetSceneName(_ sprite: Sprite) -> String? {
+    private func targetSceneName() -> String? {
         let key = androidTypeName == "SceneStartBrick" ? "sceneToStart" : "sceneForTransition"
         let stored = archivedText(key).isEmpty ? archivedText("sceneName") : archivedText(key)
         guard !stored.isEmpty,
@@ -203,7 +203,7 @@ open class AndroidCompatibleBrick: UserVariableBrickWithFormula, UserListSelecta
         case "ShowTextColorSizeAlignmentBrick":
             sequence.addAction(factory.createShowVariableColorAndSizeAction(sprite, sequence, formula(.xPosition), formula(.yPosition), formula(.size), formula(.color), selectedOrCreateVariable(in: sprite), archivedInt("alignment", 0), AndroidStringProvider()))
         case "SceneStartBrick", "SceneTransitionBrick":
-            if let sceneName = targetSceneName(sprite) {
+            if let sceneName = targetSceneName() {
                 let action = androidTypeName == "SceneStartBrick"
                     ? factory.createSceneStartAction(sceneName, sprite)
                     : factory.createSceneTransitionAction(sceneName, sprite)
