@@ -259,7 +259,15 @@ public enum FormulaExpressionParser {
             else if value == "," { tokens.append(.comma) }
             else if ["+", "-", "*", "/", "%", "^", "<", ">", "<=", ">=", "=", "==", "!=", "AND", "OR", "NOT", "LOGICAL_AND", "LOGICAL_OR", "LOGICAL_NOT", "EQUAL", "NOT_EQUAL", "SMALLER_THAN", "GREATER_THAN", "SMALLER_OR_EQUAL", "GREATER_OR_EQUAL", "PLUS", "MINUS", "MULT", "DIVIDE", "MOD", "POW", "×", "÷", "−", "≤", "≥", "≠"].contains(value.uppercased()) {
                 let normalized: [String: String] = ["×": "*", "÷": "/", "−": "-", "≤": "<=", "≥": ">=", "≠": "!="]
-                tokens.append(.op(normalized[value.uppercased()] ?? value.uppercased()))
+                let followingText = ns.substring(from: end + match.range.length)
+                    .trimmingCharacters(in: .whitespacesAndNewlines)
+                // MOD is both an infix operator and a two-argument Catrobat
+                // function. Preserve function-call syntax when followed by "(".
+                if value.uppercased() == "MOD" && followingText.hasPrefix("(") {
+                    tokens.append(.identifier(value))
+                } else {
+                    tokens.append(.op(normalized[value.uppercased()] ?? value.uppercased()))
+                }
             } else { tokens.append(.identifier(value)) }
             end = match.range.location + match.range.length
         }
