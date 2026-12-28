@@ -93,7 +93,8 @@ public class StageViewController: UIViewController {
     /// the user can explicitly choose the selected scene or the project's initial scene.
     public static func launchProject(from presenter: UIViewController, currentScene: Scene) {
         guard let project = ProjectManager.shared.currentProject,
-              let initialScene = project.defaultScene else { return }
+              !project.sceneList.isEmpty else { return }
+        let initialScene = project.defaultScene
         let manager = ProjectManager.shared
         let launch: (Scene) -> Void = { scene in
             manager.currentlyPlayingScene = scene
