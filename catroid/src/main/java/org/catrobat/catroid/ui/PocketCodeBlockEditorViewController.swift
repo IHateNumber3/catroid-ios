@@ -775,7 +775,7 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
             previewFieldChanged = { index, value in
                 guard keys.indices.contains(index) else { return }
                 do {
-                    let parsed = try parseFormulaExpression(value, for: formula)
+                    let parsed = try self.parseFormulaExpression(value, for: formula)
                     formula.setFormulaWithBrickField(keys[index], parsed)
                 } catch {
                     return
