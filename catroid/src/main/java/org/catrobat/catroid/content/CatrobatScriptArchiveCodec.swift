@@ -327,6 +327,7 @@ public enum CatrobatScriptArchiveCodec {
                 if let sprite, sprite.nfcTagList.contains(where: { $0 === tag }) {
                     updateArchivedNfcTagReference(tagNode, selectedTag: tag, in: sprite)
                 } else {
+                    tagNode.attributes.removeValue(forKey: "reference")
                     tagNode.setText(tag.name, forChild: "name")
                     tagNode.setText(tag.nfcTagUid, forChild: "uid")
                 }
@@ -341,8 +342,13 @@ public enum CatrobatScriptArchiveCodec {
                 if let sprite, sprite.lookList.contains(where: { $0 === look }) {
                     updateArchivedLookReference(archivedLook, selectedLook: look, in: sprite)
                 } else {
+                    archivedLook.attributes.removeValue(forKey: "reference")
                     archivedLook.attributes["name"] = look.name
-                    if let fileName = look.fileName { archivedLook.attributes["fileName"] = fileName }
+                    if let fileName = look.fileName {
+                        archivedLook.attributes["fileName"] = fileName
+                    } else {
+                        archivedLook.attributes.removeValue(forKey: "fileName")
+                    }
                 }
                 node.setChild(archivedLook)
             } else {
@@ -588,8 +594,13 @@ public enum CatrobatScriptArchiveCodec {
                 if let sprite, sprite.soundList.contains(where: { $0 === sound }) {
                     updateArchivedSoundReference(soundNode, selectedSound: sound, in: sprite)
                 } else {
+                    soundNode.attributes.removeValue(forKey: "reference")
                     soundNode.attributes["name"] = sound.name
-                    if let fileName = sound.fileName { soundNode.attributes["fileName"] = fileName }
+                    if let fileName = sound.fileName {
+                        soundNode.attributes["fileName"] = fileName
+                    } else {
+                        soundNode.attributes.removeValue(forKey: "fileName")
+                    }
                 }
                 node.setChild(soundNode)
             } else {
@@ -842,6 +853,10 @@ public enum CatrobatScriptArchiveCodec {
            let marker = reference.range(of: "soundList/sound", options: .backwards) {
             let prefix = String(reference[..<marker.upperBound])
             soundNode.attributes["reference"] = prefix + (index == 0 ? "" : "[\(index + 1)]")
+        } else {
+            // The previous reference may point at a different object shape or
+            // another archive version. Fall back to the selected sound inline.
+            soundNode.attributes.removeValue(forKey: "reference")
         }
     }
 
