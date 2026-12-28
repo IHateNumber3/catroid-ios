@@ -73,14 +73,20 @@ public enum FormulaExpressionParser {
                 let op: String
                 if case let .op(value) = current { op = value } else { op = "-" }
                 advance()
-                let child = try primary()
+                let child: FormulaElement
+                if op == "-" {
+                    child = try primary()
+                } else {
+                    // NOT follows the interpreter's operator priority: it consumes
+                    // relational expressions, but stops before AND/OR.
+                    child = try expression(precedence["LOGICAL_NOT"] ?? 4)
+                }
                 if op == "-" {
                     // Unary minus is represented by the interpreter as 0 - value.
                     return FormulaElement(.operator, Operators.minus.rawValue, nil,
                                           FormulaElement(.number, "0", nil), child)
                 }
-                // LOGICAL_NOT is unary: a synthetic left child makes the interpreter
-                // route it through the binary-operator path, which evaluates to false.
+                // LOGICAL_NOT is unary and intentionally has no left child.
                 return FormulaElement(.operator, Operators.logicalNot.rawValue, nil, nil, child)
             case let .quotedIdentifier(name):
                 advance()
