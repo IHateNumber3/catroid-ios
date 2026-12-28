@@ -832,13 +832,17 @@ public enum CatrobatScriptArchiveCodec {
     public static func updateArchivedLookReference(_ lookNode: CatrobatXMLNode,
                                                    selectedLook: LookData,
                                                    in sprite: Sprite) {
-        lookNode.attributes["name"] = selectedLook.name
-        if let fileName = selectedLook.fileName { lookNode.attributes["fileName"] = fileName }
         guard let index = sprite.lookList.firstIndex(where: { $0 === selectedLook }),
               let reference = lookNode.attributes["reference"],
-              let marker = reference.range(of: "lookList/look", options: .backwards) else { return }
+              let marker = reference.range(of: "lookList/look", options: .backwards) else {
+            lookNode.attributes["name"] = selectedLook.name
+            if let fileName = selectedLook.fileName { lookNode.attributes["fileName"] = fileName }
+            return
+        }
         let prefix = String(reference[..<marker.upperBound])
-        lookNode.attributes["reference"] = prefix + (index == 0 ? "" : "[\(index + 1)]")
+        lookNode.attributes = ["reference": prefix + (index == 0 ? "" : "[\(index + 1)]")]
+        lookNode.text = ""
+        lookNode.children.removeAll()
     }
 
     /// Keep NFC script selections attached to the canonical tag in nfcTagList.
