@@ -1286,6 +1286,39 @@ public enum CatrobatScriptArchiveCodec {
                     }
                 }
                 for script in sprite.scriptList { script.brickList.forEach(resolve) }
+
+                // User-defined receiver inputs can themselves be XStream references
+                // to canonical variables. Rebind them after every project/sprite scope
+                // has been restored, just like variable-selecting bricks.
+                for script in sprite.scriptList {
+                    guard let userScript = script as? UserDefinedScript,
+                          let archivedInputs = script.catrobatXMLArchive?[child: "userDefinedBrickInputs"] else {
+                        continue
+                    }
+                    let inputNodes = archivedInputs.children.filter {
+                        ["userVariable", "userList", "userDefinedBrickInput"].contains($0.name)
+                    }
+                    for index in userScript.userDefinedBrickInputs.indices
+                        where inputNodes.indices.contains(index) {
+                        guard inputNodes[index].name == "userVariable",
+                              userScript.userDefinedBrickInputs[index] is UserVariable else { continue }
+                        let target = resolveArchivedReference(inputNodes[index], in: root) ?? inputNodes[index]
+                        let name = archivedUserDataText(target, keys: ["name"]) ?? ""
+                        let keyText = archivedUserDataText(target, keys: ["deviceValueKey"]) ?? ""
+                        let key = UUID(uuidString: keyText)
+                        let canonical: UserVariable?
+                        if let key {
+                            canonical = sprite.userVariables.first { $0.deviceValueKey == key }
+                                ?? project.userVariables.first { $0.deviceValueKey == key }
+                                ?? project.multiplayerVariables.first { $0.deviceValueKey == key }
+                        } else {
+                            canonical = name.isEmpty ? nil : (sprite.userVariables.first { $0.name == name }
+                                ?? project.userVariables.first { $0.name == name }
+                                ?? project.multiplayerVariables.first { $0.name == name })
+                        }
+                        if let canonical { userScript.userDefinedBrickInputs[index] = canonical }
+                    }
+                }
             }
         }
     }
@@ -1570,6 +1603,36 @@ public enum CatrobatScriptArchiveCodec {
                     }
                 }
                 for script in sprite.scriptList { script.brickList.forEach(resolve) }
+
+                // Receiver inputs that reference lists must share the canonical
+                // UserList instance so their values and deviceListKey stay intact.
+                for script in sprite.scriptList {
+                    guard let userScript = script as? UserDefinedScript,
+                          let archivedInputs = script.catrobatXMLArchive?[child: "userDefinedBrickInputs"] else {
+                        continue
+                    }
+                    let inputNodes = archivedInputs.children.filter {
+                        ["userVariable", "userList", "userDefinedBrickInput"].contains($0.name)
+                    }
+                    for index in userScript.userDefinedBrickInputs.indices
+                        where inputNodes.indices.contains(index) {
+                        guard inputNodes[index].name == "userList",
+                              userScript.userDefinedBrickInputs[index] is UserList else { continue }
+                        let target = resolveArchivedReference(inputNodes[index], in: root) ?? inputNodes[index]
+                        let name = archivedUserDataText(target, keys: ["name"]) ?? ""
+                        let keyText = archivedUserDataText(target, keys: ["deviceListKey"]) ?? ""
+                        let key = UUID(uuidString: keyText)
+                        let canonical: UserList?
+                        if let key {
+                            canonical = sprite.userLists.first { $0.deviceListKey == key }
+                                ?? project.userLists.first { $0.deviceListKey == key }
+                        } else {
+                            canonical = name.isEmpty ? nil : (sprite.userLists.first { $0.name == name }
+                                ?? project.userLists.first { $0.name == name })
+                        }
+                        if let canonical { userScript.userDefinedBrickInputs[index] = canonical }
+                    }
+                }
             }
         }
     }
