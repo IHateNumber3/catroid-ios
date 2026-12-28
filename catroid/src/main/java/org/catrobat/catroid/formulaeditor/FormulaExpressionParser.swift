@@ -190,7 +190,10 @@ public enum FormulaExpressionParser {
             return value
         case .userVariable:
             if value.contains(" ") || value.contains("`") {
-                return "`" + value.replacingOccurrences(of: "`", with: "\\`") + "`"
+                let escaped = value
+                    .replacingOccurrences(of: "\\\\", with: "\\\\\\\\")
+                    .replacingOccurrences(of: "`", with: "\\\\`")
+                return "`" + escaped + "`"
             }
             return value
         case .bracket:
