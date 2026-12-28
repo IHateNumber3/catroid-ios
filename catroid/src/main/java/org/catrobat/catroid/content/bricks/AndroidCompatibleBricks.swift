@@ -124,8 +124,10 @@ open class AndroidCompatibleBrick: UserVariableBrickWithFormula, UserListSelecta
         let key = androidTypeName == "SceneStartBrick" ? "sceneToStart" : "sceneForTransition"
         let stored = archivedText(key).isEmpty ? archivedText("sceneName") : archivedText(key)
         if !stored.isEmpty { return stored }
-        let current = currentScene(for: sprite)
-        return ProjectManager.shared.currentProject?.sceneList.first { $0 !== current }?.name
+        guard !stored.isEmpty,
+              let project = ProjectManager.shared.currentProject,
+              let target = project.sceneList.first(where: { $0.name == stored }) else { return nil }
+        return target.name
     }
 
     open override func copyState(from other: BrickBaseType) {
