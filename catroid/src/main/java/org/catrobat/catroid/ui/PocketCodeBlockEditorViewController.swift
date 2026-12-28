@@ -816,11 +816,8 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
             presentParameterizedOptions(parameterized)
         } else if let parameterizedEnd = brick as? ParameterizedEndBrick {
             chooseExpectedList(for: parameterizedEnd)
-        } else if let composite = brick as? CompositeBrick,
-           let variableBrick = brick as? UserVariableSelectableBrick {
-            presentCompositeOptions(brick, composite: composite, variableBrick: variableBrick)
-        } else if let composite = brick as? CompositeBrick {
-            openNested(brick, composite: composite)
+        } else if let variableBrick = brick as? SetVariableBrick {
+            presentSetVariableSettings(variableBrick)
         } else if let broadcast = brick as? BroadcastBrick {
             editBroadcastMessage(broadcast)
         } else if let variableBrick = brick as? SetVariableBrick {
@@ -844,12 +841,19 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
             presentAndroidBrickSettings(compatibleBrick)
         } else if let listBrick = brick as? UserListSelectableBrick {
             chooseUserList(for: listBrick)
-        } else if let compatibleBrick = brick as? AndroidCompatibleBrick {
-            presentAndroidBrickSettings(compatibleBrick)
         } else if let variableBrick = brick as? UserVariableSelectableBrick {
             chooseVariable(for: variableBrick)
         } else if let formula = brick as? FormulaBrick, formula.hasEditableFormulaField {
+            // Formula-bearing control blocks (If / If-Else and similar) must open
+            // their condition editor before the generic CompositeBrick navigation.
             editFormulaFields(formula)
+        } else if let composite = brick as? CompositeBrick,
+                  let variableBrick = brick as? UserVariableSelectableBrick {
+            presentCompositeOptions(brick, composite: composite, variableBrick: variableBrick)
+        } else if let composite = brick as? CompositeBrick {
+            openNested(brick, composite: composite)
+        } else if let compatibleBrick = brick as? AndroidCompatibleBrick {
+            presentAndroidBrickSettings(compatibleBrick)
         }
     }
 
@@ -881,11 +885,6 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
             presentParameterizedOptions(parameterized)
         } else if let parameterizedEnd = child as? ParameterizedEndBrick {
             chooseExpectedList(for: parameterizedEnd)
-        } else if let composite = child as? CompositeBrick,
-           let variableBrick = child as? UserVariableSelectableBrick {
-            presentCompositeOptions(child, composite: composite, variableBrick: variableBrick)
-        } else if let composite = child as? CompositeBrick {
-            openNested(child, composite: composite)
         } else if let rotation = child as? SetRotationStyleBrick {
             presentRotationStyleSettings(rotation)
         } else if let physics = child as? SetPhysicsObjectTypeBrick {
@@ -898,12 +897,17 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
             presentAndroidBrickSettings(compatibleBrick)
         } else if let listBrick = child as? UserListSelectableBrick {
             chooseUserList(for: listBrick)
-        } else if let compatibleBrick = child as? AndroidCompatibleBrick {
-            presentAndroidBrickSettings(compatibleBrick)
         } else if let variableBrick = child as? UserVariableSelectableBrick {
             chooseVariable(for: variableBrick)
         } else if let formula = child as? FormulaBrick, formula.hasEditableFormulaField {
             editFormulaFields(formula)
+        } else if let composite = child as? CompositeBrick,
+                  let variableBrick = child as? UserVariableSelectableBrick {
+            presentCompositeOptions(child, composite: composite, variableBrick: variableBrick)
+        } else if let composite = child as? CompositeBrick {
+            openNested(child, composite: composite)
+        } else if let compatibleBrick = child as? AndroidCompatibleBrick {
+            presentAndroidBrickSettings(compatibleBrick)
         }
     }
 
