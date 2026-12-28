@@ -1224,7 +1224,7 @@ public enum CatrobatScriptArchiveCodec {
             "FACE_X_POSITION": "FACE_X",
             "FACE_Y_POSITION": "FACE_Y",
             "SECOND_FACE_X_POSITION": "SECOND_FACE_X",
-            "SECOND_FACE_Y_POSITION": "FACE_Y"
+            "SECOND_FACE_Y_POSITION": "SECOND_FACE_Y"
         ]
         return legacyNames[value] ?? value
     }
