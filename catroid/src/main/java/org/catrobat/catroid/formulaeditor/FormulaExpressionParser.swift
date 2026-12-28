@@ -32,20 +32,15 @@ public enum FormulaExpressionParser {
             while case let .op(symbol) = current, let priority = precedence[symbol], priority >= minimum {
                 advance()
                 let rhs = try expression(priority + 1)
-                if symbol == "%" || symbol == "MOD" {
-                    // MOD is a Catrobat function, not an executable Operators.MOD
-                    // node. Building a function node keeps evaluation consistent
-                    // with Android's MathFunctionProvider.
-                    lhs = FormulaElement(.function, Functions.mod.rawValue, nil, lhs, rhs)
-                    continue
-                }
+                // Infix MOD/% is an Operators.MOD node in Android. The
+                // separate MOD(a, b) function is parsed in primary() as a function.
                 let raw: String
                 switch symbol {
                 case "+", "PLUS": raw = Operators.plus.rawValue
                 case "-", "MINUS": raw = Operators.minus.rawValue
                 case "*", "MULT": raw = Operators.mult.rawValue
                 case "/", "DIVIDE": raw = Operators.divide.rawValue
-                case "%": raw = Operators.mod.rawValue
+                case "%", "MOD": raw = Operators.mod.rawValue
                 case "^", "POW": raw = Operators.pow.rawValue
                 case "AND", "LOGICAL_AND": raw = Operators.logicalAnd.rawValue
                 case "OR", "LOGICAL_OR": raw = Operators.logicalOr.rawValue
