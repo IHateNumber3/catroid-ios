@@ -60,6 +60,59 @@ public final class ProjectViewController: UIViewController {
         }
         tableView.reloadData()
     }
+
+    private func confirmDeleteScene(_ scene: Scene) {
+        guard let project else { return }
+        guard project.sceneList.count > 1 else {
+            let alert = UIAlertController(title: "Нельзя удалить сцену", message: "В проекте должна остаться хотя бы одна сцена.", preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: "ОК", style: .default))
+            present(alert, animated: true)
+            return
+        }
+
+        let alert = UIAlertController(
+            title: "Удалить сцену «\\(scene.name)»?",
+            message: "Сцена и её объекты будут удалены из проекта.",
+            preferredStyle: .alert
+        )
+        alert.addAction(UIAlertAction(title: "Отмена", style: .cancel))
+        alert.addAction(UIAlertAction(title: "Удалить", style: .destructive) { [weak self] _ in
+            self?.deleteScene(scene)
+        })
+        present(alert, animated: true)
+    }
+
+    private func deleteScene(_ scene: Scene) {
+        guard let project,
+              project.sceneList.count > 1,
+              project.sceneList.contains(where: { $0 === scene }) else { return }
+
+        let manager = ProjectManager.shared
+        guard let replacement = project.sceneList.first(where: { $0 !== scene }) else { return }
+
+        // No manager pointer may keep a deleted scene alive as the current/start scene.
+        if manager.startScene === scene { manager.startScene = replacement }
+        if manager.currentlyEditedScene === scene {
+            manager.currentlyEditedScene = replacement
+            manager.currentSprite = nil
+        }
+        if manager.currentlyPlayingScene === scene {
+            manager.currentlyPlayingScene = replacement
+        }
+
+        project.removeScene(scene)
+        let saved = ProjectStore.save(project)
+        if saved {
+            // Scene assets live in their own scene directory. Remove them only after
+            // the updated project archive has been written successfully.
+            try? FileManager.default.removeItem(at: scene.directory)
+        } else {
+            let alert = UIAlertController(title: "Ошибка сохранения", message: "Сцена удалена из текущего проекта, но сохранить изменения не удалось.", preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: "ОК", style: .default))
+            present(alert, animated: true)
+        }
+        tableView.reloadData()
+    }
     @objc private func playTapped() {
         guard let project, !project.sceneList.isEmpty else { return }
         ProjectManager.shared.currentlyPlayingScene = ProjectManager.shared.startScene
@@ -78,7 +131,22 @@ extension ProjectViewController: UITableViewDataSource, UITableViewDelegate {
         content.image = UIImage(systemName: "rectangle.on.rectangle")
         cell.contentConfiguration = content
         CatroidMaterial3.styleCell(cell)
-        cell.accessoryType = .disclosureIndicator
+        let overflow = UIButton(type: .system)
+        overflow.setImage(UIImage(systemName: "ellipsis"), for: .normal)
+        overflow.tintColor = CatroidMaterial3.onSurfaceVariant
+        overflow.menu = UIMenu(children: [
+            UIAction(title: "Открыть") { [weak self] _ in
+                guard let self, let scene else { return }
+                ProjectManager.shared.currentlyEditedScene = scene
+                self.navigationController?.pushViewController(SceneEditorViewController(scene: scene), animated: true)
+            },
+            UIAction(title: "Удалить сцену", image: UIImage(systemName: "trash"), attributes: .destructive) { [weak self] _ in
+                guard let self, let scene else { return }
+                self.confirmDeleteScene(scene)
+            }
+        ])
+        overflow.showsMenuAsPrimaryAction = true
+        cell.accessoryView = overflow
         return cell
     }
     public func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
@@ -86,5 +154,21 @@ extension ProjectViewController: UITableViewDataSource, UITableViewDelegate {
         guard let scene = project?.sceneList[indexPath.row] else { return }
         ProjectManager.shared.currentlyEditedScene = scene
         navigationController?.pushViewController(SceneEditorViewController(scene: scene), animated: true)
+    }
+
+    public func tableView(_ tableView: UITableView, canEditRowAt indexPath: IndexPath) -> Bool {
+        return (project?.sceneList.count ?? 0) > 1
+    }
+
+    public func tableView(_ tableView: UITableView,
+                          trailingSwipeActionsConfigurationForRowAt indexPath: IndexPath) -> UISwipeActionsConfiguration? {
+        guard let scene = project?.sceneList[indexPath.row] else { return nil }
+        let delete = UIContextualAction(style: .destructive, title: "Удалить") { [weak self] _, _, completion in
+            guard let self else { completion(false); return }
+            self.confirmDeleteScene(scene)
+            completion(true)
+        }
+        delete.image = UIImage(systemName: "trash")
+        return UISwipeActionsConfiguration(actions: [delete])
     }
 }
