@@ -650,7 +650,10 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
                 let target = CatrobatScriptArchiveCodec.resolveArchivedReference(oldNode, in: referenceRoot) ?? oldNode
                 let key = archivedUserDataText(target, key: "deviceValueKey")
                 let name = archivedUserDataText(target, key: "name")
-                return key == variable.deviceValueKey.uuidString || name == variable.name
+                if let key, !key.isEmpty {
+                    return key.caseInsensitiveCompare(variable.deviceValueKey.uuidString) == .orderedSame
+                }
+                return name == variable.name
             }
             if let match {
                 let target = CatrobatScriptArchiveCodec.resolveArchivedReference(match, in: referenceRoot)
@@ -687,7 +690,10 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
                 let target = CatrobatScriptArchiveCodec.resolveArchivedReference(oldNode, in: referenceRoot) ?? oldNode
                 let key = archivedUserDataText(target, key: "deviceListKey")
                 let name = archivedUserDataText(target, key: "name")
-                return key == item.deviceListKey.uuidString || name == item.name
+                if let key, !key.isEmpty {
+                    return key.caseInsensitiveCompare(item.deviceListKey.uuidString) == .orderedSame
+                }
+                return name == item.name
             }
             if let match {
                 let target = CatrobatScriptArchiveCodec.resolveArchivedReference(match, in: referenceRoot)
