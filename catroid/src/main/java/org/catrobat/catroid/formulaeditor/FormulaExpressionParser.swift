@@ -73,15 +73,15 @@ public enum FormulaExpressionParser {
                 let op: String
                 if case let .op(value) = current { op = value } else { op = "-" }
                 advance()
-                // Android's term() consumes exactly one term after a prefix
-                // operator; infix operators are attached afterward by termList().
-                let child = try primary()
                 if op == "-" {
-                    // Android stores unary minus with a nil left child and
-                    // the operand in rightChild; do not synthesize a binary 0 - x.
+                    // Android's operator priorities put POW above MINUS, so
+                    // -2^2 must be represented as -(2^2), not (-2)^2.
+                    let child = try expression(precedence["POW"] ?? 7)
                     return FormulaElement(.operator, Operators.minus.rawValue, nil, nil, child)
                 }
-                // LOGICAL_NOT is unary and intentionally has no left child.
+                // Android's term() consumes one term after NOT; equal-priority
+                // comparisons are attached outside the unary NOT node.
+                let child = try primary()
                 return FormulaElement(.operator, Operators.logicalNot.rawValue, nil, nil, child)
             case let .quotedIdentifier(name):
                 advance()
