@@ -1171,7 +1171,7 @@ public enum CatrobatScriptArchiveCodec {
             for child in downward {
                 let siblings = current.children.filter { $0.name == child.name }
                 guard let index = siblings.firstIndex(where: { $0 === child }) else { return nil }
-                parts.append(child.name + (index == 0 ? "" : "[\\(index + 1)]"))
+                parts.append(child.name + (index == 0 ? "" : "[\(index + 1)]"))
                 current = child
             }
             return parts.joined(separator: "/")
