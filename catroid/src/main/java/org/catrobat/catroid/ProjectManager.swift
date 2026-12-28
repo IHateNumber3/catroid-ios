@@ -168,8 +168,11 @@ public final class ProjectManager {
     }
 
     private func restorePreviousProject(_ previous: Project?) {
+        // Loading and version validation happen before the editor/playing scene
+        // pointers are replaced. Restore only the project reference here: forcing
+        // the previous project to its default scene would discard the user's
+        // exact previously selected/playing scene after a failed import.
         project = previous
-        if let p = previous { playingScene = p.defaultScene }
     }
 
     // MARK: - Create
