@@ -30,7 +30,8 @@ public class StageScene: SKScene {
         if let look = actor as? Look {
             if look.node.parent !== self { addChild(look.node) }
         } else if let textActor = actor as? TextActor {
-            if textActor.node.parent !== self { addChild(textActor.node) }
+            // TextActor is already an SKNode and owns its SKLabelNode child.
+            if textActor.parent !== self { addChild(textActor) }
         }
     }
 
