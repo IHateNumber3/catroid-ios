@@ -2073,7 +2073,17 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
     }
 
     private func color(for brick: Brick) -> UIColor {
-        if brick is UserVariableSelectableBrick {
+        // AndroidCompatibleBrick inherits UserVariableSelectableBrick through
+        // UserVariableBrickWithFormula, even when its Android type has no
+        // variable picker. Only genuinely variable-selecting bricks use the
+        // data/variable tint.
+        let selectsVariable: Bool
+        if let compatible = brick as? AndroidCompatibleBrick {
+            selectsVariable = compatible.requiresVariableSelection
+        } else {
+            selectsVariable = brick is UserVariableSelectableBrick
+        }
+        if selectsVariable {
             return PocketCodeAndroidAssets.brickTint(for: "Данные")
                 ?? UIColor(red: 0.22, green: 0.56, blue: 0.43, alpha: 1)
         }
