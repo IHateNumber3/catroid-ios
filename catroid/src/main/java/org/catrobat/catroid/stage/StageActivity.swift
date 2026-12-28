@@ -50,9 +50,35 @@ public class StageViewController: UIViewController {
 
     override public func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
+        saveLastStageScreenshot()
         currentStageScene?.pauseScene()
         stopAllSceneAudio()
         // Эквивалент StageLifeCycleController.stagePause(self)
+    }
+
+    /// Pocket Code's visual-placement editor uses the last rendered stage frame
+    /// as a static, dimmed background. Save it when leaving the stage without
+    /// starting or recreating the project during visual placement.
+    private func saveLastStageScreenshot() {
+        guard let stageScene = currentStageScene,
+              let texture = skView.texture(from: stageScene),
+              let projectScene = ProjectManager.shared.currentlyPlayingScene
+                ?? ProjectManager.shared.currentlyEditedScene,
+              let imageData = UIImage(cgImage: texture.cgImage()).pngData() else {
+            return
+        }
+
+        let directory = projectScene.directory
+        let screenshotURL = directory.appendingPathComponent(Constants.screenshotAutomaticFileName)
+        do {
+            try FileManager.default.createDirectory(
+                at: directory,
+                withIntermediateDirectories: true
+            )
+            try imageData.write(to: screenshotURL, options: .atomic)
+        } catch {
+            print("[\\(StageViewController.tag)] Could not save stage screenshot: \\(error)")
+        }
     }
 
     override public func viewDidDisappear(_ animated: Bool) {
