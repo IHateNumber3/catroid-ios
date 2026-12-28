@@ -717,6 +717,14 @@ public enum CatrobatScriptArchiveCodec {
         guard lhs.name == rhs.name else { return false }
         switch lhs.name {
         case "userVariable", "userList":
+            let keyName = lhs.name == "userVariable" ? "deviceValueKey" : "deviceListKey"
+            let leftKey = lhs[child: keyName]?.text ?? lhs.attributes[keyName] ?? ""
+            let rightKey = rhs[child: keyName]?.text ?? rhs.attributes[keyName] ?? ""
+            if !leftKey.isEmpty && !rightKey.isEmpty {
+                return leftKey.caseInsensitiveCompare(rightKey) == .orderedSame
+            }
+            // Legacy entries without stable keys can still be matched by name.
+            // If both keys exist, a same-name but different object is not a match.
             return (lhs[child: "name"]?.text ?? lhs.attributes["name"] ?? lhs.text)
                 .trimmingCharacters(in: .whitespacesAndNewlines)
                 == (rhs[child: "name"]?.text ?? rhs.attributes["name"] ?? rhs.text)
