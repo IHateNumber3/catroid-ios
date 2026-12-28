@@ -122,9 +122,9 @@ public final class ProjectViewController: UIViewController {
         tableView.reloadData()
     }
     @objc private func playTapped() {
-        guard let project, !project.sceneList.isEmpty else { return }
-        ProjectManager.shared.currentlyPlayingScene = ProjectManager.shared.startScene
-        navigationController?.pushViewController(StageViewController(), animated: true)
+        guard let project, !project.sceneList.isEmpty,
+              let scene = ProjectManager.shared.currentlyEditedScene ?? project.defaultScene else { return }
+        StageViewController.launchProject(from: self, currentScene: scene)
     }
 }
 extension ProjectViewController: UITableViewDataSource, UITableViewDelegate {
