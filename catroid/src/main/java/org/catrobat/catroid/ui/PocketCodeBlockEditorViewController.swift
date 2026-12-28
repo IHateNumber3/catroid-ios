@@ -1609,7 +1609,6 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
             value: current,
             variables: variableNames,
             lists: Array(listNames).sorted(),
-            showsColorPicker: true,
             onCreateVariable: { [weak self] name in
                 guard let self else { return }
                 guard !availableVariables.contains(where: { $0.name == name }) else { return }
@@ -1617,7 +1616,8 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
                 self.sprite.addUserVariable(variable)
                 availableVariables.append(variable)
                 self.saveProject()
-            }
+            },
+            showsColorPicker: true
         ) { [weak self] value in
             guard let self else { return }
             do {
@@ -1669,7 +1669,7 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
             self.rebuild()
         }
         let nav = UINavigationController(rootViewController: editor)
-        nav.modalPresentationStyle = .fullScreen
+        nav.modalPresentationStyle = UIModalPresentationStyle.fullScreen
         (presenter ?? self).present(nav, animated: true)
     }
 
