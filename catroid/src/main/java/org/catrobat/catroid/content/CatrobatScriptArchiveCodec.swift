@@ -515,8 +515,9 @@ public enum CatrobatScriptArchiveCodec {
             } else {
                 fallbackPrimary = "nestedBricks"
             }
-            let primaryContainer = ["loopBricks", "ifBranchBricks", "nestedBricks"]
-                .first { node[child: $0] != nil } ?? fallbackPrimary
+            let legacyPrimary = node[child: "nestedBricks"] != nil ? "nestedBricks" : fallbackPrimary
+            let primaryContainer = node[child: fallbackPrimary] != nil
+                ? fallbackPrimary : legacyPrimary
             node.setChild(CatrobatXMLNode(name: primaryContainer,
                                           children: composite.nestedBricks.map(encodeBrick)))
             // A block must have exactly one primary body container. Leaving an
@@ -528,8 +529,10 @@ public enum CatrobatScriptArchiveCodec {
             if composite.hasSecondaryList {
                 let fallbackSecondary = (brick is IfLogicBeginBrick || brick is PhiroIfLogicBeginBrick)
                     ? "elseBranchBricks" : "secondaryNestedBricks"
-                let secondaryContainer = ["elseBranchBricks", "secondaryNestedBricks"]
-                    .first { node[child: $0] != nil } ?? fallbackSecondary
+                let legacySecondary = node[child: "secondaryNestedBricks"] != nil
+                    ? "secondaryNestedBricks" : fallbackSecondary
+                let secondaryContainer = node[child: fallbackSecondary] != nil
+                    ? fallbackSecondary : legacySecondary
                 node.setChild(CatrobatXMLNode(name: secondaryContainer,
                                               children: composite.secondaryNestedBricks.map(encodeBrick)))
                 if secondaryContainer != "secondaryNestedBricks" {
