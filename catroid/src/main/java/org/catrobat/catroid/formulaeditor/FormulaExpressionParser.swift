@@ -145,7 +145,10 @@ public enum FormulaExpressionParser {
             let upper = name.uppercased()
             let reserved: Set<String> = [
                 "TRUE", "FALSE", "PI", "E", "AND", "OR", "NOT",
-                "LOGICAL_AND", "LOGICAL_OR", "LOGICAL_NOT"
+                "LOGICAL_AND", "LOGICAL_OR", "LOGICAL_NOT",
+                "EQUAL", "NOT_EQUAL", "SMALLER_THAN", "GREATER_THAN",
+                "SMALLER_OR_EQUAL", "GREATER_OR_EQUAL",
+                "PLUS", "MINUS", "MULT", "DIVIDE", "MOD", "POW"
             ]
             let isPlainIdentifier = name.range(
                 of: #"^[A-Za-zА-Яа-яЁё_][A-Za-zА-Яа-яЁё0-9_]*$"#,
