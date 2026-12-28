@@ -16,7 +16,7 @@ open class HideTextAction: TemporalAction {
                     scene.removeTextNode(textActor)
                 }
             }
-            variable.setVisible(false)
+            ShowTextActor.setVariableVisibility(named: variable.name, sprite: sprite, visible: false)
         }
     }
 
