@@ -1609,6 +1609,7 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
             value: current,
             variables: variableNames,
             lists: Array(listNames).sorted(),
+            showsColorPicker: true,
             onCreateVariable: { [weak self] name in
                 guard let self else { return }
                 guard !availableVariables.contains(where: { $0.name == name }) else { return }
@@ -1619,25 +1620,49 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
             }
         ) { [weak self] value in
             guard let self else { return }
-            if isTextFormula {
-                brick.setFormulaWithBrickField(field, Formula(value))
-            } else {
-                do {
-                    let formula = try parseFormulaExpression(value, for: brick)
-                    var unknown: [String] = []
-                    func collect(_ node: FormulaElement?) {
-                        guard let node else { return }
-                        if node.elementType == .userVariable, let name = node.rawValue,
-                           !availableVariables.contains(where: { $0.name == name }) {
-                            unknown.append(name)
-                        }
-                        collect(node.leftChild); collect(node.rightChild)
-                        node.additionalChildren.forEach { collect($0) }
+            do {
+                // Text blocks and speech/thought fields are formulas too: a value
+                // such as FLATTEN(List) must be parsed and evaluated, not stored as
+                // a literal string. Plain unquoted prose remains supported.
+                let formula = try parseFormulaExpression(value, for: brick)
+                var unknown: [String] = []
+                func collect(_ node: FormulaElement?) {
+                    guard let node else { return }
+                    if node.elementType == .userVariable, let name = node.rawValue,
+                       !availableVariables.contains(where: { $0.name == name }) {
+                        unknown.append(name)
                     }
-                    collect(formula.root)
-                    guard unknown.isEmpty else { self.showFormulaError("Переменная не найдена: " + unknown.joined(separator: ", ")); return }
+                    collect(node.leftChild); collect(node.rightChild)
+                    node.additionalChildren.forEach { collect($0) }
+                }
+                collect(formula.root)
+
+                if isTextFormula,
+                   formula.root?.elementType == .userVariable,
+                   !unknown.isEmpty,
+                   !value.contains("("),
+                   !value.contains(")"),
+                   !value.contains("+"),
+                   !value.contains("-"),
+                   !value.contains("*"),
+                   !value.contains("/") {
+                    // An ordinary word/sentence is text, not an unknown variable.
+                    brick.setFormulaWithBrickField(field, Formula(value))
+                } else {
+                    guard unknown.isEmpty else {
+                        self.showFormulaError("Переменная не найдена: " + unknown.joined(separator: ", "))
+                        return
+                    }
                     brick.setFormulaWithBrickField(field, formula)
-                } catch { self.showFormulaError("Не удалось разобрать формулу. Проверь операторы, функции и скобки."); return }
+                }
+            } catch {
+                if isTextFormula {
+                    // Keep free-form text usable even when it is not a formula.
+                    brick.setFormulaWithBrickField(field, Formula(value))
+                } else {
+                    self.showFormulaError("Не удалось разобрать формулу. Проверь операторы, функции и скобки.")
+                    return
+                }
             }
             self.script.setParents()
             self.saveProject()
