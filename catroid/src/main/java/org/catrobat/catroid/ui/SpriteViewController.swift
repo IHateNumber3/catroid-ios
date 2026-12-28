@@ -22,7 +22,8 @@ public final class SpriteViewController: UIViewController, UIDocumentPickerDeleg
         // Keep the navigation controller's native Back button on the left.
         // Reordering belongs on the right, next to Add, never in its place.
         navigationItem.leftBarButtonItem = nil
-        navigationItem.rightBarButtonItems = [addButton, reorderButton]
+        let playButton = UIBarButtonItem(image: UIImage(systemName: "play.fill"), style: .plain, target: self, action: #selector(playFromSpriteTapped))
+        navigationItem.rightBarButtonItems = [playButton, addButton, reorderButton]
         configureAndroidTabs()
         tabs.translatesAutoresizingMaskIntoConstraints = false
         tableView.translatesAutoresizingMaskIntoConstraints = false
@@ -106,6 +107,18 @@ public final class SpriteViewController: UIViewController, UIDocumentPickerDeleg
                 indicator.backgroundColor = selected ? CatroidMaterial3.primary : .clear
             }
         }
+    }
+
+    @objc private func playFromSpriteTapped() {
+        guard let scene = ProjectManager.shared.currentProject?.sceneList.first(where: {
+            $0.spriteList.contains(where: { $0 === sprite })
+        }) else {
+            showInfo("Сцена не найдена", message: "Не удалось определить сцену этого объекта.")
+            return
+        }
+        ProjectManager.shared.currentlyEditedScene = scene
+        ProjectManager.shared.currentSprite = sprite
+        StageViewController.launchProject(from: self, currentScene: scene)
     }
 
     @objc private func tabChanged(_ sender: UIButton) {
