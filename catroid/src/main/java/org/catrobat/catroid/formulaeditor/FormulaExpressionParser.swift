@@ -191,8 +191,8 @@ public enum FormulaExpressionParser {
         case .userVariable:
             if value.contains(" ") || value.contains("`") {
                 let escaped = value
-                    .replacingOccurrences(of: "\\\\", with: "\\\\\\\\")
-                    .replacingOccurrences(of: "`", with: "\\\\`")
+                    .replacingOccurrences(of: "\\", with: "\\\\")
+                    .replacingOccurrences(of: "`", with: "\\`")
                 return "`" + escaped + "`"
             }
             return value
