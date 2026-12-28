@@ -1075,18 +1075,22 @@ public required init() { super.init() }
               let yFormula = configuration["positionY"] as? Formula,
               let x = try? xFormula.interpretInteger(scope),
               let y = try? yFormula.interpretInteger(scope) else { return true }
-        variable.setVisible(true)
-        for node in StageListener.shared.stage.textNodes {
-            if let old = node as? ShowTextActor,
-               old.variableNameToCompare == variable.name, old.associatedSprite === scope.sprite {
-                StageListener.shared.stage.removeTextNode(old)
-            }
+        let scene = StageListener.shared.stage
+        ShowTextActor.setVariableVisibility(named: variable.name, sprite: scope.sprite, visible: true)
+        if let existing = scene.textNodes.compactMap({ $0 as? ShowTextActor }).first(where: {
+            $0.variableNameToCompare == variable.name && $0.associatedSprite === scope.sprite
+        }) {
+            existing.setPositionX(x)
+            existing.setPositionY(y)
+            shownActor = existing
+            existing.updateVariables()
+        } else {
+            let textActor = ShowTextActor(userVariable: variable, xPosition: x, yPosition: y,
+                                          relativeSize: 1, color: "#FFFFFF", sprite: scope.sprite)
+            shownActor = textActor
+            scene.addActor(textActor)
+            textActor.updateVariables()
         }
-        let textActor = ShowTextActor(userVariable: variable, xPosition: x, yPosition: y,
-                                      relativeSize: 1, color: "#FFFFFF", sprite: scope.sprite)
-        shownActor = textActor
-        StageListener.shared.addActor(textActor)
-        textActor.updateVariables()
         return true
     }
     public override func restart() { applied = false; shownActor = nil; super.restart() }
