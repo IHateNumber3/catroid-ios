@@ -366,15 +366,30 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
         try FileManager.default.createDirectory(at: imageDirectory, withIntermediateDirectories: true)
         try FileManager.default.createDirectory(at: soundDirectory, withIntermediateDirectories: true)
 
+        func archivedAsset(_ element: String, in container: CatrobatXMLNode?,
+                           fileName: String, name: String) -> CatrobatXMLNode? {
+            let entries = container?.children.filter { $0.name == element } ?? []
+            // Filenames are the stable asset identity. Display names are not unique,
+            // so use them only when exactly one archived entry matches.
+            if let exact = entries.first(where: {
+                ($0.attributes["fileName"] ?? $0[child: "fileName"]?.text) == fileName
+            }) {
+                return exact.deepCopy()
+            }
+            let named = entries.filter {
+                ($0.attributes["name"] ?? $0[child: "name"]?.text) == name
+            }
+            return named.count == 1 ? named[0].deepCopy() : nil
+        }
+
         let oldLooks = node[child: "lookList"]
         let lookNodes = try sprite.lookList.compactMap { look -> CatrobatXMLNode? in
             guard let fileName = look.fileName, !fileName.isEmpty else { return nil }
             let destination = imageDirectory.appendingPathComponent(fileName)
             try copyResource(from: look.file, to: destination)
-            let archived = oldLooks?.children.first {
-                $0.name == "look" && ($0.attributes["fileName"] == fileName ||
-                                      $0.attributes["name"] == look.name)
-            }?.deepCopy() ?? CatrobatXMLNode(name: "look")
+            let archived = archivedAsset("look", in: oldLooks,
+                                         fileName: fileName, name: look.name)
+                ?? CatrobatXMLNode(name: "look")
             archived.attributes["name"] = look.name
             archived.attributes["fileName"] = fileName
             archived.setText(String(look.isWebRequest), forChild: "isWebRequest")
@@ -387,10 +402,9 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
             guard let fileName = sound.fileName, !fileName.isEmpty else { return nil }
             let destination = soundDirectory.appendingPathComponent(fileName)
             try copyResource(from: sound.file, to: destination)
-            let archived = oldSounds?.children.first {
-                $0.name == "sound" && ($0.attributes["fileName"] == fileName ||
-                                       $0.attributes["name"] == sound.name)
-            }?.deepCopy() ?? CatrobatXMLNode(name: "sound")
+            let archived = archivedAsset("sound", in: oldSounds,
+                                         fileName: fileName, name: sound.name)
+                ?? CatrobatXMLNode(name: "sound")
             archived.attributes["name"] = sound.name
             archived.attributes["fileName"] = fileName
             archived.setText(String(sound.isMidiFile), forChild: "midiFile")
@@ -401,10 +415,13 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
         node.setChild(CatrobatScriptArchiveCodec.encodeScriptList(sprite.scriptList, sprite: sprite))
         let oldTags = node[child: "nfcTagList"]
         let tagNodes = sprite.nfcTagList.map { tag -> CatrobatXMLNode in
-            let archived = oldTags?.children.first {
-                $0.name == "nfcTag" && (($0[child: "uid"]?.text ?? $0[child: "nfcTagUid"]?.text) == tag.nfcTagUid ||
-                                       $0[child: "name"]?.text == tag.name)
-            }?.deepCopy() ?? CatrobatXMLNode(name: "nfcTag")
+            let tagEntries = oldTags?.children.filter { $0.name == "nfcTag" } ?? []
+            let exactTag = tagEntries.first {
+                ($0[child: "uid"]?.text ?? $0[child: "nfcTagUid"]?.text) == tag.nfcTagUid
+            }
+            let namedTags = tagEntries.filter { $0[child: "name"]?.text == tag.name }
+            let archived = (exactTag ?? (namedTags.count == 1 ? namedTags[0] : nil))?.deepCopy()
+                ?? CatrobatXMLNode(name: "nfcTag")
             archived.setText(tag.name, forChild: "name")
             archived.setText(tag.nfcTagUid, forChild: "uid")
             return archived
