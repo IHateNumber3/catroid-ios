@@ -899,7 +899,7 @@ public required init() { super.init() }
     public override func act(_ delta: Float) -> Bool {
         guard !started else { return true }; started = true
         guard let sceneName = configuration["setScene"] as? String else { return true }
-        StageListener.shared.transitionToScene(sceneName)
+        StageListener.shared.startScene(sceneName)
         return true
     }
     public override func restart() { started = false; super.restart() }
