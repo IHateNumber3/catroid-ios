@@ -903,17 +903,21 @@ public enum CatrobatScriptArchiveCodec {
     public static func updateArchivedSoundReference(_ soundNode: CatrobatXMLNode,
                                                      selectedSound: SoundInfo,
                                                      in sprite: Sprite) {
-        guard let index = sprite.soundList.firstIndex(where: { $0 === selectedSound }) else { return }
-        soundNode.attributes["name"] = selectedSound.name
-        soundNode.attributes["fileName"] = selectedSound.fileName ?? selectedSound.file.lastPathComponent
-        if let reference = soundNode.attributes["reference"],
+        let fileName = selectedSound.fileName ?? selectedSound.file.lastPathComponent
+        if let index = sprite.soundList.firstIndex(where: { $0 === selectedSound }),
+           let reference = soundNode.attributes["reference"],
            let marker = reference.range(of: "soundList/sound", options: .backwards) {
             let prefix = String(reference[..<marker.upperBound])
-            soundNode.attributes["reference"] = prefix + (index == 0 ? "" : "[\(index + 1)]")
+            // XStream reference nodes must not also carry stale inline object data.
+            soundNode.attributes = ["reference": prefix + (index == 0 ? "" : "[\(index + 1)]")]
+            soundNode.text = ""
+            soundNode.children.removeAll()
         } else {
             // The previous reference may point at a different object shape or
             // another archive version. Fall back to the selected sound inline.
             soundNode.attributes.removeValue(forKey: "reference")
+            soundNode.attributes["name"] = selectedSound.name
+            soundNode.attributes["fileName"] = fileName
         }
     }
 
