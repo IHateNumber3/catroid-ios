@@ -317,7 +317,13 @@ public enum CatrobatScriptArchiveCodec {
                 // fields at every level of the input object.
                 return mergeScriptInputPreservingUnknown(archived, with: fresh)
             }
-            let unknownInputs = remainingArchivedInputs.map { $0.deepCopy() }
+            // Preserve only genuinely unrecognized extension nodes. A known input
+            // that no longer exists in the edited script was deleted and must not be
+            // resurrected from the archived XML on the next import.
+            let knownInputNodeNames: Set<String> = ["userVariable", "userList", "userDefinedBrickInput"]
+            let unknownInputs = remainingArchivedInputs
+                .filter { !knownInputNodeNames.contains($0.name) }
+                .map { $0.deepCopy() }
             let inputsNode = oldInputs?.deepCopy()
                 ?? CatrobatXMLNode(name: "userDefinedBrickInputs")
             inputsNode.children = knownInputs + unknownInputs
