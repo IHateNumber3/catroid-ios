@@ -1359,6 +1359,7 @@ enum CatrobatBlockPalette {
 
         if typeName.contains("Pen") || typeName.contains("ClearBackground") { return "Перо" }
 
+        if typeName.contains("IfOnEdgeBounce") { return "Движение" }
         if typeName.contains("SceneStart") || typeName.contains("SceneTransition") || typeName.contains("NoteBrick") ||
             typeName.contains("ForVariable") || typeName.contains("ForItem") || typeName.contains("StopScript") ||
             typeName.contains("Wait") || typeName.contains("Repeat") || typeName.contains("Forever") ||
@@ -1372,7 +1373,6 @@ enum CatrobatBlockPalette {
             return "Данные"
         }
 
-        if typeName.contains("IfOnEdgeBounce") { return "Движение" }
         if typeName.contains("Move") || typeName.contains("Turn") || typeName.contains("SetX") ||
             typeName.contains("SetY") || typeName.contains("ChangeX") || typeName.contains("ChangeY") ||
             typeName.contains("PointInDirection") || typeName.contains("PointTo") || typeName.contains("GoTo") ||
