@@ -310,10 +310,16 @@ public enum CatrobatScriptArchiveCodec {
         if let nfc = script as? WhenNfcScript {
             node.setText(String(nfc.matchAll), forChild: "matchAll")
             if let tag = nfc.nfcTag {
-                node.setChild(CatrobatXMLNode(name: "nfcTag", children: [
-                    CatrobatXMLNode(name: "name", text: tag.name),
-                    CatrobatXMLNode(name: "uid", text: tag.nfcTagUid)
-                ]))
+                let tagNode = node[child: "nfcTag"]?.deepCopy() ?? CatrobatXMLNode(name: "nfcTag")
+                if let sprite, sprite.nfcTagList.contains(where: { $0 === tag }) {
+                    updateArchivedNfcTagReference(tagNode, selectedTag: tag, in: sprite)
+                } else {
+                    tagNode.setText(tag.name, forChild: "name")
+                    tagNode.setText(tag.nfcTagUid, forChild: "uid")
+                }
+                node.setChild(tagNode)
+            } else {
+                node.removeChildren(named: "nfcTag")
             } else {
                 node.removeChildren(named: "nfcTag")
             }
@@ -321,8 +327,12 @@ public enum CatrobatScriptArchiveCodec {
         if let background = script as? WhenBackgroundChangesScript {
             if let look = background.look {
                 let archivedLook = node[child: "look"]?.deepCopy() ?? CatrobatXMLNode(name: "look")
-                archivedLook.attributes["name"] = look.name
-                if let fileName = look.fileName { archivedLook.attributes["fileName"] = fileName }
+                if let sprite, sprite.lookList.contains(where: { $0 === look }) {
+                    updateArchivedLookReference(archivedLook, selectedLook: look, in: sprite)
+                } else {
+                    archivedLook.attributes["name"] = look.name
+                    if let fileName = look.fileName { archivedLook.attributes["fileName"] = fileName }
+                }
                 node.setChild(archivedLook)
             } else {
                 node.removeChildren(named: "look")
@@ -715,10 +725,12 @@ public enum CatrobatScriptArchiveCodec {
                 nfcScript.matchAll = rawMatchAll == "true" || rawMatchAll == "1"
             }
             if let tagNode = node[child: "nfcTag"] {
-                let uid = tagNode[child: "uid"]?.text ?? tagNode[child: "nfcTagUid"]?.text ?? ""
+                let target = resolveArchivedReference(tagNode, in: sprite?.catrobatXMLArchive) ?? tagNode
+                let uid = target[child: "uid"]?.text ?? target[child: "nfcTagUid"]?.text
+                    ?? target.attributes["uid"] ?? ""
                 nfcScript.nfcTag = sprite?.nfcTagList.first { $0.nfcTagUid == uid } ?? {
                     let tag = NfcTagData()
-                    tag.name = tagNode[child: "name"]?.text ?? ""
+                    tag.name = target[child: "name"]?.text ?? target.attributes["name"] ?? ""
                     tag.nfcTagUid = uid
                     return tag
                 }()
@@ -726,9 +738,11 @@ public enum CatrobatScriptArchiveCodec {
         }
         if let backgroundScript = script as? WhenBackgroundChangesScript,
            let lookNode = node[child: "look"] {
-            let fileName = lookNode.attributes["fileName"] ?? ""
+            let target = resolveArchivedReference(lookNode, in: sprite?.catrobatXMLArchive) ?? lookNode
+            let fileName = target.attributes["fileName"] ?? target[child: "fileName"]?.text ?? ""
+            let name = target.attributes["name"] ?? target[child: "name"]?.text ?? ""
             backgroundScript.look = sprite?.lookList.first {
-                $0.fileName == fileName || $0.name == (lookNode.attributes["name"] ?? "")
+                (!fileName.isEmpty && $0.fileName == fileName) || (!name.isEmpty && $0.name == name)
             }
         }
         if let condition = script as? WhenConditionScript {
@@ -775,6 +789,33 @@ public enum CatrobatScriptArchiveCodec {
             let prefix = String(reference[..<marker.upperBound])
             soundNode.attributes["reference"] = prefix + (index == 0 ? "" : "[\(index + 1)]")
         }
+    }
+
+    /// Update a retained XStream reference when a background-change script selects
+    /// another look from the owning sprite's canonical lookList.
+    public static func updateArchivedLookReference(_ lookNode: CatrobatXMLNode,
+                                                   selectedLook: LookData,
+                                                   in sprite: Sprite) {
+        lookNode.attributes["name"] = selectedLook.name
+        if let fileName = selectedLook.fileName { lookNode.attributes["fileName"] = fileName }
+        guard let index = sprite.lookList.firstIndex(where: { $0 === selectedLook }),
+              let reference = lookNode.attributes["reference"],
+              let marker = reference.range(of: "lookList/look", options: .backwards) else { return }
+        let prefix = String(reference[..<marker.upperBound])
+        lookNode.attributes["reference"] = prefix + (index == 0 ? "" : "[\(index + 1)]")
+    }
+
+    /// Keep NFC script selections attached to the canonical tag in nfcTagList.
+    public static func updateArchivedNfcTagReference(_ tagNode: CatrobatXMLNode,
+                                                     selectedTag: NfcTagData,
+                                                     in sprite: Sprite) {
+        tagNode.setText(selectedTag.name, forChild: "name")
+        tagNode.setText(selectedTag.nfcTagUid, forChild: "uid")
+        guard let index = sprite.nfcTagList.firstIndex(where: { $0 === selectedTag }),
+              let reference = tagNode.attributes["reference"],
+              let marker = reference.range(of: "nfcTagList/nfcTag", options: .backwards) else { return }
+        let prefix = String(reference[..<marker.upperBound])
+        tagNode.attributes["reference"] = prefix + (index == 0 ? "" : "[\(index + 1)]")
     }
 
     /// Resolves Android/XStream sound references such as
