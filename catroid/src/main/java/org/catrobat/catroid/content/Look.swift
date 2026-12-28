@@ -128,14 +128,27 @@ open class Look: Actor {
         sprite?.look.fire(EventWrapper(eventId: EventId(EventId.tap), waitForCompletion: false))
     }
 
-    /// Stage-space touch entry point; supports scale, rotation and a larger target for tiny sprites.
+    /// Android-compatible finger contact: a virtual circle around the finger can
+    /// touch a sprite's collision outline even when the exact point is outside it.
+    private func isWithinFingerTouchRadius(stageX: Float, stageY: Float) -> Bool {
+        return CollisionDetection.collidesWithFinger(
+            getCurrentCollisionPolygon(),
+            [CGPoint(x: CGFloat(stageX), y: CGFloat(stageY))]
+        ) > 0
+    }
+
+    /// Stage-space touch entry point; supports scale, rotation and Android's finger-contact radius.
     public func doTouchDown(stageX: Float, stageY: Float, pointer: Int) -> Bool {
-        guard isLookVisible, let coordinates = touchCoordinates(stageX: stageX, stageY: stageY) else {
-            return false
+        guard isLookVisible else { return false }
+        guard let coordinates = touchCoordinates(stageX: stageX, stageY: stageY) else {
+            guard isWithinFingerTouchRadius(stageX: stageX, stageY: stageY) else { return false }
+            fireTapEvent()
+            return true
         }
 
         // Preserve alpha-accurate hit testing inside the actual artwork.
-        // Only the invisible padding around a tiny sprite uses its rectangular target.
+        // Invisible minimum-target padding and the Android finger-contact circle
+        // are both treated as valid touch regions.
         if !coordinates.isInsideArtwork {
             fireTapEvent()
             return true
@@ -169,7 +182,11 @@ open class Look: Actor {
     open override func hit(x px: Float, y py: Float, touchable t: Bool) -> Actor? {
         if t && touchable != .enabled { return nil }
         if !visible || !isLookVisible { return nil }
-        return touchCoordinates(stageX: px, stageY: py) != nil ? self : nil
+        if touchCoordinates(stageX: px, stageY: py) != nil
+            || isWithinFingerTouchRadius(stageX: px, stageY: py) {
+            return self
+        }
+        return nil
     }
 
     public func setZIndex(_ index: Int) {
