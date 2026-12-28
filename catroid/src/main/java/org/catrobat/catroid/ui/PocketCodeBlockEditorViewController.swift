@@ -831,6 +831,9 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         } else if let compatibleBrick = brick as? AndroidCompatibleBrick,
                   ["PlaySoundAndWaitBrick", "PlaySoundAtBrick"].contains(compatibleBrick.androidTypeName) {
             presentAndroidSoundPicker(for: compatibleBrick)
+        } else if let compatibleBrick = brick as? AndroidCompatibleBrick,
+                  compatibleBrick.requiresVariableSelection {
+            presentAndroidVariablePicker(for: compatibleBrick, from: self)
         } else if let listBrick = brick as? UserListSelectableBrick {
             chooseUserList(for: listBrick)
         } else if let compatibleBrick = brick as? AndroidCompatibleBrick {
@@ -874,6 +877,9 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         } else if let compatibleBrick = child as? AndroidCompatibleBrick,
                   ["PlaySoundAndWaitBrick", "PlaySoundAtBrick"].contains(compatibleBrick.androidTypeName) {
             presentAndroidSoundPicker(for: compatibleBrick)
+        } else if let compatibleBrick = child as? AndroidCompatibleBrick,
+                  compatibleBrick.requiresVariableSelection {
+            presentAndroidVariablePicker(for: compatibleBrick, from: self)
         } else if let listBrick = child as? UserListSelectableBrick {
             chooseUserList(for: listBrick)
         } else if let compatibleBrick = child as? AndroidCompatibleBrick {
