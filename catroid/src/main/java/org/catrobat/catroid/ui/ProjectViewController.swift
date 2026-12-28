@@ -71,7 +71,7 @@ public final class ProjectViewController: UIViewController {
         }
 
         let alert = UIAlertController(
-            title: "Удалить сцену «\\(scene.name)»?",
+            title: "Удалить сцену «\(scene.name)»?",
             message: "Сцена и её объекты будут удалены из проекта.",
             preferredStyle: .alert
         )
@@ -89,6 +89,7 @@ public final class ProjectViewController: UIViewController {
 
         let manager = ProjectManager.shared
         guard let replacement = project.sceneList.first(where: { $0 !== scene }) else { return }
+        let sceneDirectory = scene.directory
 
         // No manager pointer may keep a deleted scene alive as the current/start scene.
         if manager.startScene === scene { manager.startScene = replacement }
@@ -105,7 +106,7 @@ public final class ProjectViewController: UIViewController {
         if saved {
             // Scene assets live in their own scene directory. Remove them only after
             // the updated project archive has been written successfully.
-            try? FileManager.default.removeItem(at: scene.directory)
+            try? FileManager.default.removeItem(at: sceneDirectory)
         } else {
             let alert = UIAlertController(title: "Ошибка сохранения", message: "Сцена удалена из текущего проекта, но сохранить изменения не удалось.", preferredStyle: .alert)
             alert.addAction(UIAlertAction(title: "ОК", style: .default))
