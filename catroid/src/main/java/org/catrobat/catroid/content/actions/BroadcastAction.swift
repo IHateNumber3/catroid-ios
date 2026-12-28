@@ -1,6 +1,6 @@
 import Foundation
 
-/// Sends a named broadcast event to every sprite in the active project.
+/// Sends a named broadcast event only to sprites in the currently playing scene.
 open class BroadcastAction: EventAction {
     public var broadcastMessage: String?
     private var projectSprites: [Sprite] = []
@@ -21,7 +21,7 @@ open class BroadcastAction: EventAction {
     }
 
     open override func initialize() {
-        projectSprites = ProjectManager.shared.currentlyEditedScene?.spriteList ?? []
+        projectSprites = ProjectManager.shared.currentlyPlayingScene?.spriteList ?? []
         super.initialize()
     }
 }
