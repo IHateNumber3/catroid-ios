@@ -651,7 +651,7 @@ private final class LookPreviewViewController: UIViewController {
 }
 
 /// Вертикальный стек настоящих Catrobat-блоков. Блоки остаются объектами модели Script/Brick.
-private func presentAndroidScenePicker(for brick: AndroidCompatibleBrick,
+func presentAndroidScenePicker(for brick: AndroidCompatibleBrick,
                                            sprite: Sprite,
                                            from controller: UIViewController,
                                            onChange: @escaping () -> Void) {
