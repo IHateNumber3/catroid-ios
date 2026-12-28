@@ -485,7 +485,9 @@ public enum CatrobatScriptArchiveCodec {
             // Android XStream uses type-specific containers. In particular, loops
             // store their body in <loopBricks>, not the iOS model's <nestedBricks>.
             let fallbackPrimary: String
-            if brick is ForeverBrick || brick is RepeatBrick || brick is RepeatUntilBrick {
+            if brick is RepeatBrick || brick is ForeverBrick || brick is RepeatUntilBrick {
+                // RepeatBrick subclasses include ForItemInUserListBrick and
+                // ForVariableFromToBrick; all use Android's <loopBricks> container.
                 fallbackPrimary = "loopBricks"
             } else if brick is IfLogicBeginBrick || brick is IfThenLogicBeginBrick
                 || brick is PhiroIfLogicBeginBrick {
