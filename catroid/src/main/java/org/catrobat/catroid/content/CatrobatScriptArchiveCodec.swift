@@ -410,7 +410,8 @@ public enum CatrobatScriptArchiveCodec {
             if let list = parameterizedEnd.userList {
                 node.setChild(CatrobatXMLNode(name: "userList",
                                                     attributes: ["iosSelectedListName": list.name,
-                                                                 "iosSelectedListKey": list.deviceListKey.uuidString],
+                                                                 "iosSelectedListKey": list.deviceListKey.uuidString,
+                                                                 "iosSelectedListInitialIndex": String(list.initialIndex)],
                                                     children: [
                     CatrobatXMLNode(name: "name", text: list.name),
                     CatrobatXMLNode(name: "initialIndex", text: String(list.initialIndex)),
@@ -427,7 +428,8 @@ public enum CatrobatScriptArchiveCodec {
         func userListNode(_ list: UserList) -> CatrobatXMLNode {
             CatrobatXMLNode(name: "userList",
                             attributes: ["iosSelectedListName": list.name,
-                                         "iosSelectedListKey": list.deviceListKey.uuidString],
+                                         "iosSelectedListKey": list.deviceListKey.uuidString,
+                                         "iosSelectedListInitialIndex": String(list.initialIndex)],
                             children: [
                 CatrobatXMLNode(name: "name", text: list.name),
                 CatrobatXMLNode(name: "initialIndex", text: String(list.initialIndex)),
