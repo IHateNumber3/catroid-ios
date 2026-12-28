@@ -637,6 +637,50 @@ private final class LookPreviewViewController: UIViewController {
 }
 
 /// Вертикальный стек настоящих Catrobat-блоков. Блоки остаются объектами модели Script/Brick.
+private func presentAndroidScenePicker(for brick: AndroidCompatibleBrick,
+                                           sprite: Sprite,
+                                           from controller: UIViewController,
+                                           onChange: @escaping () -> Void) {
+    guard let project = ProjectManager.shared.currentProject else { return }
+    let isTransition = brick.androidTypeName == "SceneTransitionBrick"
+    let currentScene = project.sceneList.first { scene in
+        scene.spriteList.contains { $0 === sprite }
+    }
+    let scenes = project.sceneList.filter { scene in
+        !isTransition || scene !== currentScene
+    }
+    guard !scenes.isEmpty else {
+        let alert = UIAlertController(title: "Нет доступных сцен",
+                                      message: isTransition
+                                        ? "Для переключения нужна другая сцена в проекте."
+                                        : "Сначала добавь сцену в проект.",
+                                      preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "ОК", style: .default))
+        controller.present(alert, animated: true)
+        return
+    }
+
+    let selectedKey = isTransition ? "sceneForTransition" : "sceneToStart"
+    let selected = brick.catrobatXMLArchive?[child: selectedKey]?.text ?? ""
+    let title = isTransition ? "Переключить сцену" : "Запустить сцену"
+    let sheet = UIAlertController(title: title, message: "Выбери сцену проекта.", preferredStyle: .actionSheet)
+    for scene in scenes {
+        let actionTitle = scene.name == selected ? "✓  \(scene.name)" : scene.name
+        sheet.addAction(UIAlertAction(title: actionTitle, style: .default) { _ in
+            brick.setTargetSceneName(scene.name)
+            onChange()
+        })
+    }
+    sheet.addAction(UIAlertAction(title: "Отмена", style: .cancel))
+    if let popover = sheet.popoverPresentationController {
+        popover.sourceView = controller.view
+        popover.sourceRect = CGRect(x: controller.view.bounds.midX,
+                                    y: controller.view.bounds.midY,
+                                    width: 1, height: 1)
+    }
+    controller.present(sheet, animated: true)
+}
+
 public final class ScriptEditorViewController: UIViewController {
     private let sprite: Sprite
     private let script: Script
@@ -944,6 +988,11 @@ extension ScriptEditorViewController: UITableViewDataSource, UITableViewDelegate
         let brick = script.brickList[indexPath.row - 1]
         if let composite = brick as? CompositeBrick {
             openComposite(composite, brick: brick)
+        } else if let sceneBrick = brick as? AndroidCompatibleBrick,
+                  ["SceneStartBrick", "SceneTransitionBrick"].contains(sceneBrick.androidTypeName) {
+            presentAndroidScenePicker(for: sceneBrick, sprite: sprite, from: self) { [weak self] in
+                self?.persist()
+            }
         } else if let soundBrick = brick as? PlaySoundBrick {
             presentSoundPicker(from: self, sprite: sprite, brick: soundBrick) { [weak self] in self?.persist() }
         } else {
@@ -1180,6 +1229,12 @@ enum CatrobatBlockPalette {
             // User-defined blocks are supplied dynamically from the current sprite,
             // matching Android's setupUserBricksCategoryList().
         ]),
+        ("Тестирование", [
+            ("Проверить равенство", { AssertEqualsBrick() }),
+            ("Проверить списки", { AssertUserListsBrick() }),
+            ("Выбрать список", { ParameterizedBrick() }),
+            ("Завершить тесты", { FinishStageBrick() })
+        ]),
         ("Камера и сенсоры", [
             ("Камера", { CameraBrick() }),
             ("Выбрать камеру", { ChooseCameraBrick() }),
@@ -1236,10 +1291,6 @@ enum CatrobatBlockPalette {
             ("Выбрать инструмент", { SetInstrumentBrick() })
         ]),
         ("Данные и файлы", [
-            ("Проверить равенство", { AssertEqualsBrick() }),
-            ("Проверить списки", { AssertUserListsBrick() }),
-            ("Завершить сцену", { FinishStageBrick() }),
-            ("Выбрать список", { ParameterizedBrick() }),
             ("Импортировать CSV в список", { StoreCSVIntoUserListBrick() }),
             ("Прочитать переменную из файла", { ReadVariableFromFileBrick() }),
             ("Записать переменную в файл", { WriteVariableToFileBrick() }),
@@ -1639,6 +1690,11 @@ private final class NestedBrickStackViewController: UIViewController, UITableVie
         let brick = getBricks()[indexPath.row]
         if let composite = brick as? CompositeBrick {
             openComposite(brick, composite: composite)
+        } else if let sceneBrick = brick as? AndroidCompatibleBrick,
+                  ["SceneStartBrick", "SceneTransitionBrick"].contains(sceneBrick.androidTypeName) {
+            presentAndroidScenePicker(for: sceneBrick, sprite: sprite, from: self) { [weak self] in
+                self?.changed()
+            }
         } else if let soundBrick = brick as? PlaySoundBrick {
             presentSoundPicker(from: self, brick: soundBrick) { [weak self] in self?.changed() }
         } else if let broadcast = brick as? BroadcastBrick {
