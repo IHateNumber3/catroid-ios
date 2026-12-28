@@ -1137,8 +1137,8 @@ public enum CatrobatScriptArchiveCodec {
             let selectedKey = selectedNode.attributes["iosSelectedVariableKey"]
             let target = candidates.first { candidate in
                 if let selectedKey, !selectedKey.isEmpty {
-                    return targetValue(candidate, "deviceValueKey")?
-                        .caseInsensitiveCompare(selectedKey) == .orderedSame
+                    guard let candidateKey = targetValue(candidate, "deviceValueKey") else { return false }
+                    return candidateKey.caseInsensitiveCompare(selectedKey) == .orderedSame
                 }
                 return targetValue(candidate, "name") == selectedName
             }
@@ -1215,8 +1215,8 @@ public enum CatrobatScriptArchiveCodec {
             let selectedKey = selected.attributes["iosSelectedListKey"]
             let target = candidates.first { candidate in
                 if let selectedKey, !selectedKey.isEmpty {
-                    return value(candidate, "deviceListKey")?
-                        .caseInsensitiveCompare(selectedKey) == .orderedSame
+                    guard let candidateKey = value(candidate, "deviceListKey") else { return false }
+                    return candidateKey.caseInsensitiveCompare(selectedKey) == .orderedSame
                 }
                 return value(candidate, "name") == selectedName
             }
