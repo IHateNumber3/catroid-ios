@@ -6,7 +6,7 @@ public enum FormulaExpressionParser {
     public enum ParseError: Error { case invalidExpression }
 
     private enum Token: Equatable {
-        case number(String), string(String), identifier(String), op(String), left, right, comma, end
+        case number(String), string(String), identifier(String), quotedIdentifier(String), op(String), left, right, comma, end
     }
 
     private struct Parser {
@@ -65,6 +65,9 @@ public enum FormulaExpressionParser {
                 let child = try primary()
                 let raw = op == "-" ? Operators.minus.rawValue : Operators.logicalNot.rawValue
                 return FormulaElement(.operator, raw, nil, FormulaElement(.number, "0", nil), child)
+            case let .quotedIdentifier(name):
+                advance()
+                return FormulaElement(.userVariable, name, nil)
             case let .identifier(name):
                 advance()
                 // Catrobat variable names may contain spaces (for example, "мой ответ").
@@ -170,7 +173,12 @@ public enum FormulaExpressionParser {
             let arguments = ([element.leftChild, element.rightChild] + element.additionalChildren)
                 .compactMap { $0 }.map { string(from: $0) }
             return arguments.isEmpty ? value : "\(value)(\(arguments.joined(separator: ", ")))"
-        case .sensor, .userVariable, .userList, .userDefinedBrickInput, .collisionFormula:
+        case .sensor, .userList, .userDefinedBrickInput, .collisionFormula:
+            return value
+        case .userVariable:
+            if value.contains(" ") || value.contains("`") {
+                return "`" + value.replacingOccurrences(of: "`", with: "\\`") + "`"
+            }
             return value
         case .bracket:
             let nested = element.additionalChildren.last ?? element.rightChild
@@ -179,7 +187,7 @@ public enum FormulaExpressionParser {
     }
 
     public static func parse(_ source: String, userListNames: Set<String> = []) throws -> Formula {
-        let pattern = #""(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[0-9]+(?:[.,][0-9]+)?|[A-Za-zА-Яа-яЁё_][A-Za-zА-Яа-яЁё0-9_]*|<=|>=|!=|==|[×÷−≤≥≠+*/%^(),<>=-]"#
+        let pattern = #"`(?:\\.|[^`\\])*`|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[0-9]+(?:[.,][0-9]+)?|[A-Za-zА-Яа-яЁё_][A-Za-zА-Яа-яЁё0-9_]*|<=|>=|!=|==|[×÷−≤≥≠+*/%^(),<>=-]"#
         let regex = try NSRegularExpression(pattern: pattern)
         let ns = source as NSString
         let matches = regex.matches(in: source, range: NSRange(location: 0, length: ns.length))
