@@ -486,26 +486,64 @@ public enum CatrobatScriptArchiveCodec {
 
         if let userBrick = brick as? UserDefinedBrick {
             let oldData = node[child: "userDefinedBrickDataList"]
+            let oldEntries = oldData?.children ?? []
+            var usedOldEntries = Set<Int>()
+
+            func archivedInputName(_ entry: CatrobatXMLNode) -> String {
+                let input = entry[child: "input"]
+                return input?.text.isEmpty == false
+                    ? input?.text ?? ""
+                    : input?[child: "input"]?.text ?? ""
+            }
+            func mergePreservingUnknown(_ old: CatrobatXMLNode,
+                                        with new: CatrobatXMLNode) -> CatrobatXMLNode {
+                let merged = old.deepCopy()
+                merged.text = new.text
+                for (key, value) in new.attributes { merged.attributes[key] = value }
+                for child in new.children {
+                    if let previous = merged[child: child.name] {
+                        merged.setChild(mergePreservingUnknown(previous, with: child))
+                    } else {
+                        merged.setChild(child.deepCopy())
+                    }
+                }
+                return merged
+            }
+
             var dataNodes = userBrick.userDefinedBrickDataList.map { item -> CatrobatXMLNode in
+                let fresh: CatrobatXMLNode
+                let matches: (CatrobatXMLNode) -> Bool
                 if let input = item as? UserDefinedBrickInput {
-                    return CatrobatXMLNode(name: "userDefinedBrickInput", children: [
+                    fresh = CatrobatXMLNode(name: "userDefinedBrickInput", children: [
                         CatrobatXMLNode(name: "input", children: [
                             CatrobatXMLNode(name: "input", text: input.inputName.input)
                         ]),
                         CatrobatXMLNode(name: "type", text: "INPUT"),
                         CatrobatXMLNode(name: "initialIndex", text: String(input.initialIndex))
                     ])
-                }
-                if let label = item as? UserDefinedBrickLabel {
-                    return CatrobatXMLNode(name: "userDefinedBrickLabel", children: [
+                    matches = { $0.name == "userDefinedBrickInput" && archivedInputName($0) == input.inputName.input }
+                } else if let label = item as? UserDefinedBrickLabel {
+                    fresh = CatrobatXMLNode(name: "userDefinedBrickLabel", children: [
                         CatrobatXMLNode(name: "label", text: label.label),
                         CatrobatXMLNode(name: "type", text: "LABEL")
                     ])
+                    matches = { $0.name == "userDefinedBrickLabel" && $0[child: "label"]?.text == label.label }
+                } else {
+                    return CatrobatXMLNode(name: "unknownUserDefinedBrickData")
                 }
-                return CatrobatXMLNode(name: "unknownUserDefinedBrickData")
+
+                if let oldIndex = oldEntries.indices.first(where: {
+                    !usedOldEntries.contains($0) && matches(oldEntries[$0])
+                }) {
+                    usedOldEntries.insert(oldIndex)
+                    return mergePreservingUnknown(oldEntries[oldIndex], with: fresh)
+                }
+                return fresh
             }
             let knownNames: Set<String> = ["userDefinedBrickInput", "userDefinedBrickLabel"]
-            dataNodes.append(contentsOf: oldData?.children.filter { !knownNames.contains($0.name) }.map { $0.deepCopy() } ?? [])
+            dataNodes.append(contentsOf: oldEntries.enumerated().compactMap { index, entry in
+                !knownNames.contains(entry.name) && !usedOldEntries.contains(index) ? entry.deepCopy() : nil
+            })
             node.setChild(CatrobatXMLNode(name: "userDefinedBrickDataList", children: dataNodes))
             node.setText(userBrick.userDefinedBrickID.uuidString, forChild: "userDefinedBrickID")
             node.setText(String(userBrick.isCallingBrick), forChild: "callingBrick")
