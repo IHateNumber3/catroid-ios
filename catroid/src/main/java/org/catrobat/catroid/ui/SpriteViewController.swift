@@ -1120,9 +1120,10 @@ enum CatrobatBlockPalette {
             ("Повторять всегда", { ForeverBrick() }),
             ("Повторять до условия", { RepeatUntilBrick(Formula(0)) }),
             ("Ждать до условия", { WaitUntilBrick(Formula(1)) }),
-            ("Сбросить таймер", { ResetTimerBrick() }),
-            ("Завершить сцену", { FinishStageBrick() }),
             ("Выйти со сцены", { ExitStageBrick() }),
+            ("Запустить сцену", { SceneStartBrick() }),
+            ("Переключить сцену", { SceneTransitionBrick() }),
+            ("Нота", { NoteBrick() }),
             ("Удалить этот клон", { DeleteThisCloneBrick() })
         ]),
         ("Физика", [
@@ -1175,13 +1176,9 @@ enum CatrobatBlockPalette {
             ("Зигзагообразный стежок", { ZigZagStitchBrick() })
         ]),
         ("Данные и пользовательские блоки", [
-            ("Проверить равенство", { AssertEqualsBrick() }),
-            ("Выбрать список", { ParameterizedBrick() }),
-            ("Отчёт", { ReportBrick() }),
-            ("Установить текст", { SetTextBrick() }),
-            ("Нота", { NoteBrick() }),
-            ("Пользовательский блок", { UserDefinedBrick() }),
-            // UserDefinedReceiverBrick is a ScriptBrick trigger, not a stack action.
+            ("Отчёт", { ReportBrick() })
+            // User-defined blocks are supplied dynamically from the current sprite,
+            // matching Android's setupUserBricksCategoryList().
         ]),
         ("Камера и сенсоры", [
             ("Камера", { CameraBrick() }),
@@ -1209,9 +1206,7 @@ enum CatrobatBlockPalette {
             ("Создать клон", { CloneBrick() }),
             ("Перейти к объекту", { GoToBrick() }),
             ("Пройти сквозь", { GoThroughBrick() }),
-            ("Указать на объект", { PointToBrick() }),
-            ("Запустить сцену", { SceneStartBrick() }),
-            ("Переключить сцену", { SceneTransitionBrick() })
+            ("Указать на объект", { PointToBrick() })
         ]),
         ("Движение и физика", [
             ("Дуга", { ArcBrick() }),
@@ -1241,14 +1236,16 @@ enum CatrobatBlockPalette {
             ("Выбрать инструмент", { SetInstrumentBrick() })
         ]),
         ("Данные и файлы", [
+            ("Проверить равенство", { AssertEqualsBrick() }),
             ("Проверить списки", { AssertUserListsBrick() }),
+            ("Завершить сцену", { FinishStageBrick() }),
+            ("Выбрать список", { ParameterizedBrick() }),
             ("Импортировать CSV в список", { StoreCSVIntoUserListBrick() }),
             ("Прочитать переменную из файла", { ReadVariableFromFileBrick() }),
             ("Записать переменную в файл", { WriteVariableToFileBrick() }),
             ("Веб-запрос", { WebRequestBrick() }),
             ("Открыть ссылку", { OpenUrlBrick() }),
-            ("Параметризованный блок", { ParameterizedBrick() }),
-            ("Конец параметризованного блока", { ParameterizedEndBrick() })
+            ("Параметризованный блок", { ParameterizedBrick() })
         ]),
         ("Эффекты и частицы", [
             ("Затухание частиц", { FadeParticleEffectBrick() }),
@@ -1335,13 +1332,12 @@ enum CatrobatBlockPalette {
         if typeName.contains("Laser") || typeName.contains("Engrave") ||
             typeName.contains("StartCut") || typeName.contains("StopCut") { return "Лазерный резак" }
         if typeName.contains("Plot") { return "Плоттер" }
-        if typeName.contains("Assert") { return "Тестирование" }
-        if typeName.contains("Parameterized") || typeName.contains("UserDefined") ||
-            typeName.contains("ReportBrick") || typeName.contains("SetTextBrick") || typeName.contains("NoteBrick") {
+        if typeName.contains("Assert") || typeName.contains("FinishStage") || typeName.contains("Parameterized") { return "Тестирование" }
+        if typeName.contains("UserDefined") || typeName.contains("ReportBrick") || typeName.contains("SetTextBrick") {
             return "Ваши блоки"
         }
 
-        if typeName.contains("WhenNfc") || typeName.contains("Camera") || typeName.contains("Flash") ||
+        if typeName.contains("ResetTimer") || typeName.contains("WhenNfc") || typeName.contains("Camera") || typeName.contains("Flash") ||
             typeName.contains("Nfc") || typeName.contains("WebRequest") || typeName.contains("OpenUrl") ||
             typeName.contains("TapAt") || typeName.contains("TapFor") || typeName.contains("TouchAndSlide") ||
             typeName.contains("Listening") || typeName.contains("AskSpeech") || typeName.contains("Vibration") ||
@@ -1351,8 +1347,7 @@ enum CatrobatBlockPalette {
             return "Устройство"
         }
 
-        if typeName.contains("Broadcast") || typeName.contains("When") ||
-            typeName.contains("SceneStart") || typeName.contains("SceneTransition") {
+        if typeName.contains("Broadcast") || typeName.contains("When") {
             return "События"
         }
 
@@ -1364,9 +1359,10 @@ enum CatrobatBlockPalette {
 
         if typeName.contains("Pen") || typeName.contains("ClearBackground") { return "Перо" }
 
-        if typeName.contains("ForVariable") || typeName.contains("ForItem") || typeName.contains("StopScript") ||
+        if typeName.contains("SceneStart") || typeName.contains("SceneTransition") || typeName.contains("NoteBrick") ||
+            typeName.contains("ForVariable") || typeName.contains("ForItem") || typeName.contains("StopScript") ||
             typeName.contains("Wait") || typeName.contains("Repeat") || typeName.contains("Forever") ||
-            typeName.contains("If") || typeName.contains("FinishStage") || typeName.contains("ExitStage") ||
+            typeName.contains("If") || typeName.contains("ExitStage") ||
             typeName.contains("ResetTimer") || typeName.contains("DeleteThisClone") || typeName.contains("Clone") {
             return "Управление"
         }
@@ -1376,6 +1372,7 @@ enum CatrobatBlockPalette {
             return "Данные"
         }
 
+        if typeName.contains("IfOnEdgeBounce") { return "Движение" }
         if typeName.contains("Move") || typeName.contains("Turn") || typeName.contains("SetX") ||
             typeName.contains("SetY") || typeName.contains("ChangeX") || typeName.contains("ChangeY") ||
             typeName.contains("PointInDirection") || typeName.contains("PointTo") || typeName.contains("GoTo") ||
