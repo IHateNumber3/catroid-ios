@@ -22,30 +22,36 @@ open class ShowTextColorSizeAlignmentAction: TemporalAction {
             let resolvedColor = try color.interpretString(scope)
             let scene = StageListener.shared.stage
 
-            // Remove the previous label for this variable/sprite pair.
-            for node in scene.textNodes {
-                guard let oldActor = node as? ShowTextActor else { continue }
-                if oldActor.variableNameToCompare == variableToShow.name && oldActor.associatedSprite === scope.sprite {
-                    scene.removeTextNode(oldActor)
-                }
-            }
-
             if size <= 0 {
-                variableToShow.setVisible(false)
+                ShowTextActor.setVariableVisibility(named: variableToShow.name, sprite: scope.sprite, visible: false)
+                for node in scene.textNodes {
+                    guard let oldActor = node as? ShowTextActor else { continue }
+                    if oldActor.variableNameToCompare == variableToShow.name && oldActor.associatedSprite === scope.sprite {
+                        scene.removeTextNode(oldActor)
+                    }
+                }
                 showTextActor = nil
                 actor = nil
                 return
             }
 
-            let newActor = ShowTextActor(userVariable: variableToShow,
-                                         xPosition: x, yPosition: y,
-                                         relativeSize: size, color: resolvedColor,
-                                         sprite: scope.sprite, alignment: alignment,
-                                         androidStringProvider: androidStringProvider)
-            showTextActor = newActor
+            ShowTextActor.setVariableVisibility(named: variableToShow.name, sprite: scope.sprite, visible: true)
+            if let existing = scene.textNodes.compactMap({ $0 as? ShowTextActor }).first(where: {
+                $0.variableNameToCompare == variableToShow.name && $0.associatedSprite === scope.sprite
+            }) {
+                existing.updateDisplay(xPosition: x, yPosition: y, relativeSize: size,
+                                       color: resolvedColor, alignment: alignment)
+                showTextActor = existing
+            } else {
+                let newActor = ShowTextActor(userVariable: variableToShow,
+                                             xPosition: x, yPosition: y,
+                                             relativeSize: size, color: resolvedColor,
+                                             sprite: scope.sprite, alignment: alignment,
+                                             androidStringProvider: androidStringProvider)
+                showTextActor = newActor
+                scene.addActor(newActor)
+            }
             actor = nil
-            scene.addActor(newActor)
-            variableToShow.setVisible(true)
         } catch {
             Log.d(ShowTextColorSizeAlignmentAction.TAG, "Could not show variable text", error)
         }
