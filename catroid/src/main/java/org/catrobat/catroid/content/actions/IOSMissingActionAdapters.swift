@@ -268,11 +268,10 @@ public required init() { super.init() }
     private var applied = false
     public override func act(_ delta: Float) -> Bool {
         guard !applied else { return true }; applied = true
-        guard let sprite = configuration["setSprite"] as? Sprite,
-              let scope = configuration["setScope"] as? Scope,
+        guard let scope = configuration["setScope"] as? Scope,
               let formula = configuration["setBrightness"] as? Formula,
               let value = try? formula.interpretFloat(scope) else { return true }
-        sprite.look.changeBrightnessInUserInterfaceDimensionUnit(value)
+        scope.sprite.look.changeBrightnessInUserInterfaceDimensionUnit(value)
         return true
     }
     public override func restart() { applied = false; super.restart() }
@@ -542,11 +541,10 @@ public required init() { super.init() }
     private var applied = false
     public override func act(_ delta: Float) -> Bool {
         guard !applied else { return true }; applied = true
-        guard let sprite = configuration["setSprite"] as? Sprite,
-              let scope = configuration["setScope"] as? Scope,
+        guard let scope = configuration["setScope"] as? Scope,
               let formula = configuration["setBrightness"] as? Formula,
               let value = try? formula.interpretFloat(scope) else { return true }
-        sprite.look.setBrightnessInUserInterfaceDimensionUnit(value)
+        scope.sprite.look.setBrightnessInUserInterfaceDimensionUnit(value)
         return true
     }
     public override func restart() { applied = false; super.restart() }
