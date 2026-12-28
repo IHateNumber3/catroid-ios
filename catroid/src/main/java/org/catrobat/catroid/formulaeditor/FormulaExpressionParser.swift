@@ -31,7 +31,7 @@ public enum FormulaExpressionParser {
             var lhs = try primary()
             while case let .op(symbol) = current, let priority = precedence[symbol], priority >= minimum {
                 advance()
-                let rhs = try expression(priority + (symbol == "^" ? 0 : 1))
+                let rhs = try expression(priority + 1)
                 if symbol == "%" || symbol == "MOD" {
                     // MOD is a Catrobat function, not an executable Operators.MOD
                     // node. Building a function node keeps evaluation consistent
