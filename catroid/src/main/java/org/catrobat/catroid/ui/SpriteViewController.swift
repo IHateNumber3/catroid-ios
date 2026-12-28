@@ -211,7 +211,7 @@ public final class SpriteViewController: UIViewController, UIDocumentPickerDeleg
         for brick in self.sprite.userDefinedBrickList.compactMap({ $0 as? UserDefinedBrick }) {
             guard self.sprite.getUserDefinedScript(brick.userDefinedBrickID) == nil else { continue }
             let label = brick.getUserDataListAsStrings(.label).first ?? "Пользовательский блок"
-            sheet.addAction(UIAlertAction(title: "Когда вызван блок «\\(label)»", style: .default) { [weak self] _ in
+            sheet.addAction(UIAlertAction(title: "Когда вызван блок «\(label)»", style: .default) { [weak self] _ in
                 guard let self else { return }
                 let script = UserDefinedScript(userDefinedBrickID: brick.userDefinedBrickID)
                 script.setParents()
