@@ -122,8 +122,8 @@ public final class ProjectViewController: UIViewController {
         tableView.reloadData()
     }
     @objc private func playTapped() {
-        guard let project, !project.sceneList.isEmpty,
-              let scene = ProjectManager.shared.currentlyEditedScene ?? project.defaultScene else { return }
+        guard let project, !project.sceneList.isEmpty else { return }
+        let scene = ProjectManager.shared.currentlyEditedScene ?? project.defaultScene
         StageViewController.launchProject(from: self, currentScene: scene)
     }
 }
