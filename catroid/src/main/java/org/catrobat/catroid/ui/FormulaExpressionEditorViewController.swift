@@ -90,45 +90,82 @@ public final class FormulaExpressionEditorViewController: UIViewController, UICo
         keys.translatesAutoresizingMaskIntoConstraints = false
         field.translatesAutoresizingMaskIntoConstraints = false
         category.translatesAutoresizingMaskIntoConstraints = false
+        // Keep the expression input and every keyboard key at a fixed,
+        // touch-friendly size. Only the key grid scrolls when vertical space is tight.
+        let actionRow = UIStackView(arrangedSubviews: [variableButton, listButton])
+        actionRow.axis = .horizontal
+        actionRow.spacing = 8
+        actionRow.distribution = .fillEqually
+        actionRow.translatesAutoresizingMaskIntoConstraints = false
+
+        let colorRow = UIStackView(arrangedSubviews: [colorButton, hexButton])
+        colorRow.axis = .horizontal
+        colorRow.spacing = 8
+        colorRow.distribution = .fillEqually
+        colorRow.translatesAutoresizingMaskIntoConstraints = false
+        colorRow.isHidden = !showsColorPicker
+
+        let categoryScroll = UIScrollView()
+        categoryScroll.translatesAutoresizingMaskIntoConstraints = false
+        categoryScroll.showsHorizontalScrollIndicator = false
+        categoryScroll.alwaysBounceHorizontal = true
+        categoryScroll.addSubview(category)
+
         let scroll = UIScrollView()
         scroll.translatesAutoresizingMaskIntoConstraints = false
+        scroll.alwaysBounceVertical = true
+        scroll.keyboardDismissMode = .interactive
         scroll.addSubview(keys)
+
+        field.translatesAutoresizingMaskIntoConstraints = false
+        category.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(field)
-        view.addSubview(variableButton)
-        view.addSubview(listButton)
-        view.addSubview(colorButton)
-        view.addSubview(hexButton)
-        view.addSubview(category)
+        view.addSubview(actionRow)
+        view.addSubview(colorRow)
+        view.addSubview(categoryScroll)
         view.addSubview(scroll)
+
+        // Required compression resistance prevents UIKit's sheet/layout solver
+        // from shrinking the expression or keyboard controls into tiny strips.
+        field.setContentCompressionResistancePriority(.required, for: .vertical)
+        actionRow.setContentCompressionResistancePriority(.required, for: .vertical)
+        colorRow.setContentCompressionResistancePriority(.required, for: .vertical)
+        categoryScroll.setContentCompressionResistancePriority(.required, for: .vertical)
+        keys.setContentCompressionResistancePriority(.required, for: .vertical)
+
         NSLayoutConstraint.activate([
-            field.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 14),
+            field.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 10),
             field.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 14),
             field.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -14),
-            field.heightAnchor.constraint(equalToConstant: 52),
-            variableButton.topAnchor.constraint(equalTo: field.bottomAnchor, constant: 8),
-            variableButton.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 14),
-            variableButton.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -14),
-            variableButton.heightAnchor.constraint(equalToConstant: 42),
-            listButton.topAnchor.constraint(equalTo: variableButton.bottomAnchor, constant: 6),
-            listButton.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 14),
-            listButton.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -14),
-            listButton.heightAnchor.constraint(equalToConstant: 42),
-            colorButton.topAnchor.constraint(equalTo: listButton.bottomAnchor, constant: 6),
-            colorButton.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 14),
-            colorButton.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -14),
-            colorButton.heightAnchor.constraint(equalToConstant: 40),
-            hexButton.topAnchor.constraint(equalTo: colorButton.bottomAnchor, constant: 3),
-            hexButton.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 14),
-            hexButton.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -14),
-            hexButton.heightAnchor.constraint(equalToConstant: 30),
-            category.topAnchor.constraint(equalTo: showsColorPicker ? hexButton.bottomAnchor : listButton.bottomAnchor, constant: 10),
-            category.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 10),
-            category.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -10),
-            scroll.topAnchor.constraint(equalTo: category.bottomAnchor, constant: 12),
+            field.heightAnchor.constraint(equalToConstant: 56),
+
+            actionRow.topAnchor.constraint(equalTo: field.bottomAnchor, constant: 8),
+            actionRow.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 14),
+            actionRow.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -14),
+            actionRow.heightAnchor.constraint(equalToConstant: 42),
+
+            colorRow.topAnchor.constraint(equalTo: actionRow.bottomAnchor, constant: 6),
+            colorRow.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 14),
+            colorRow.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -14),
+            colorRow.heightAnchor.constraint(equalToConstant: 38),
+
+            categoryScroll.topAnchor.constraint(equalTo: showsColorPicker ? colorRow.bottomAnchor : actionRow.bottomAnchor, constant: 8),
+            categoryScroll.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 10),
+            categoryScroll.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -10),
+            categoryScroll.heightAnchor.constraint(equalToConstant: 36),
+
+            category.leadingAnchor.constraint(equalTo: categoryScroll.contentLayoutGuide.leadingAnchor),
+            category.trailingAnchor.constraint(equalTo: categoryScroll.contentLayoutGuide.trailingAnchor),
+            category.topAnchor.constraint(equalTo: categoryScroll.contentLayoutGuide.topAnchor),
+            category.bottomAnchor.constraint(equalTo: categoryScroll.contentLayoutGuide.bottomAnchor),
+            category.widthAnchor.constraint(equalToConstant: 7 * 76),
+            category.heightAnchor.constraint(equalTo: categoryScroll.frameLayoutGuide.heightAnchor),
+
+            scroll.topAnchor.constraint(equalTo: categoryScroll.bottomAnchor, constant: 8),
             scroll.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 10),
             scroll.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -10),
-            hexButton.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -8),
-            scroll.bottomAnchor.constraint(equalTo: showsColorPicker ? hexButton.topAnchor : view.safeAreaLayoutGuide.bottomAnchor, constant: showsColorPicker ? -8 : -10),
+            scroll.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -8),
+
             keys.topAnchor.constraint(equalTo: scroll.contentLayoutGuide.topAnchor),
             keys.leadingAnchor.constraint(equalTo: scroll.frameLayoutGuide.leadingAnchor),
             keys.trailingAnchor.constraint(equalTo: scroll.frameLayoutGuide.trailingAnchor),
@@ -267,6 +304,8 @@ public final class FormulaExpressionEditorViewController: UIViewController, UICo
             row.axis = .horizontal
             row.spacing = 7
             row.distribution = .fillEqually
+            row.heightAnchor.constraint(equalToConstant: 50).isActive = true
+            row.setContentCompressionResistancePriority(.required, for: .vertical)
             for value in values[offset..<min(offset + 4, values.count)] {
                 let button = UIButton(type: .system)
                 button.setTitle(value, for: .normal)
@@ -278,7 +317,8 @@ public final class FormulaExpressionEditorViewController: UIViewController, UICo
                 button.layer.cornerCurve = .continuous
                 button.layer.borderWidth = 1
                 button.layer.borderColor = CatroidMaterial3.outline.withAlphaComponent(0.45).cgColor
-                button.heightAnchor.constraint(equalToConstant: 48).isActive = true
+                button.heightAnchor.constraint(equalToConstant: 50).isActive = true
+                button.setContentCompressionResistancePriority(.required, for: .vertical)
                 button.addAction(UIAction { [weak self] _ in self?.insert(value) }, for: .touchUpInside)
                 row.addArrangedSubview(button)
             }
