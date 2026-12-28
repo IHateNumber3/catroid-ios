@@ -1,5 +1,9 @@
-BUILD ERRORS: 0 unique
+BUILD ERRORS: 4 unique
 
 == Missing symbols (count) ==
 
 == First errors ==
+catroid/src/main/java/org/catrobat/catroid/stage/StageScene.swift:33:16: error: static member 'node' cannot be used on instance of type 'TextActor'
+catroid/src/main/java/org/catrobat/catroid/stage/StageScene.swift:33:26: error: method 'node' was used as a property; add () to call it
+catroid/src/main/java/org/catrobat/catroid/stage/StageScene.swift:33:68: error: function produces expected type 'TextActor'; did you mean to call it with '()'?
+catroid/src/main/java/org/catrobat/catroid/stage/StageScene.swift:33:58: error: static member 'node' cannot be used on instance of type 'TextActor'
