@@ -1,6 +1,14 @@
-BUILD ERRORS: 1 unique
+BUILD ERRORS: 9 unique
 
 == Missing symbols (count) ==
 
 == First errors ==
-catroid/src/main/java/org/catrobat/catroid/ui/ProjectViewController.swift:126:15: error: initializer for conditional binding must have Optional type, not 'Scene'
+catroid/src/main/java/org/catrobat/catroid/stage/VisualPlacementViewController.swift:149:24: error: value of optional type 'Look?' must be unwrapped to refer to member 'imagePath' of wrapped base type 'Look'
+catroid/src/main/java/org/catrobat/catroid/stage/VisualPlacementViewController.swift:149:90: error: value of optional type 'Look?' must be unwrapped to refer to member 'imagePath' of wrapped base type 'Look'
+catroid/src/main/java/org/catrobat/catroid/stage/VisualPlacementViewController.swift:152:25: error: value of optional type 'Look?' must be unwrapped to refer to member 'width' of wrapped base type 'Look'
+catroid/src/main/java/org/catrobat/catroid/stage/VisualPlacementViewController.swift:152:50: error: value of optional type 'Look?' must be unwrapped to refer to member 'width' of wrapped base type 'Look'
+catroid/src/main/java/org/catrobat/catroid/stage/VisualPlacementViewController.swift:153:26: error: value of optional type 'Look?' must be unwrapped to refer to member 'height' of wrapped base type 'Look'
+catroid/src/main/java/org/catrobat/catroid/stage/VisualPlacementViewController.swift:153:52: error: value of optional type 'Look?' must be unwrapped to refer to member 'height' of wrapped base type 'Look'
+catroid/src/main/java/org/catrobat/catroid/stage/VisualPlacementViewController.swift:154:69: error: value of optional type 'Look?' must be unwrapped to refer to member 'scaleX' of wrapped base type 'Look'
+catroid/src/main/java/org/catrobat/catroid/stage/VisualPlacementViewController.swift:155:71: error: value of optional type 'Look?' must be unwrapped to refer to member 'scaleY' of wrapped base type 'Look'
+catroid/src/main/java/org/catrobat/catroid/stage/VisualPlacementViewController.swift:156:40: error: value of optional type 'Look?' must be unwrapped to refer to member 'node' of wrapped base type 'Look'
