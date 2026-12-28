@@ -96,9 +96,9 @@ open class Look: Actor {
 
         let dx = stageX - (x + originX)
         let dy = stageY - (y + originY)
-        let radians = rotation * .pi / 180
-        let c = cos(radians)
-        let s = sin(radians)
+        let radians = Double(rotation) * .pi / 180.0
+        let c = Float(cos(radians))
+        let s = Float(sin(radians))
         let unrotatedX = dx * c + dy * s
         let unrotatedY = -dx * s + dy * c
         let localX = unrotatedX / sx + originX
