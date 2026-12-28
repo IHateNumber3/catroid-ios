@@ -274,10 +274,16 @@ open class Look: Actor {
         node.isHidden = !(visible && isLookVisible && hasTexture)
         node.alpha = CGFloat(alpha)
         let flip: CGFloat = (lookData?.getTextureRegion().isFlipX ?? false) ? -1 : 1
-        node.size = CGSize(width: CGFloat(width), height: CGFloat(height))
+        // Apply the actor scale to the SpriteKit geometry itself. This keeps
+        // runtime size changes visible even when SpriteKit node scale is reset
+        // by another stage/render operation.
+        node.size = CGSize(
+            width: CGFloat(width * abs(scaleX)),
+            height: CGFloat(height * abs(scaleY))
+        )
         node.position = CGPoint(x: CGFloat(x + originX), y: CGFloat(y + originY))
-        node.xScale = CGFloat(scaleX) * flip
-        node.yScale = CGFloat(scaleY)
+        node.xScale = (scaleX < 0 ? -1 : 1) * flip
+        node.yScale = scaleY < 0 ? -1 : 1
         node.zRotation = CGFloat(rotation) * .pi / 180
         node.zPosition = CGFloat(zIndex)
     }
