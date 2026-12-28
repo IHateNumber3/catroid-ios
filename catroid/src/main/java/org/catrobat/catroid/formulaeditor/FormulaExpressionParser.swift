@@ -49,7 +49,8 @@ public enum FormulaExpressionParser {
                 case "<", "SMALLER_THAN": raw = Operators.smallerThan.rawValue
                 case ">", "GREATER_THAN": raw = Operators.greaterThan.rawValue
                 case "<=", "SMALLER_OR_EQUAL": raw = Operators.smallerOrEqual.rawValue
-                default: raw = Operators.greaterOrEqual.rawValue
+                case ">=", "GREATER_OR_EQUAL": raw = Operators.greaterOrEqual.rawValue
+                default: throw ParseError.invalidExpression
                 }
                 lhs = FormulaElement(.operator, raw, nil, lhs, rhs)
             }
