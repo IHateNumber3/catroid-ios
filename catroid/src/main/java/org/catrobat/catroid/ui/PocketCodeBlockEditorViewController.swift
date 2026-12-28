@@ -643,7 +643,7 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
             brickFieldChanged = { [weak self] index, value in
                 guard let self, keys.indices.contains(index) else { return }
                 do {
-                    let parsed = try parseFormulaExpression(value)
+                    let parsed = try parseFormulaExpression(value, for: formula)
                     formula.setFormulaWithBrickField(keys[index], parsed)
                     self.saveProject()
                 } catch {
@@ -693,7 +693,7 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
                     childFieldChanged = { [weak self] index, value in
                         guard let self, keys.indices.contains(index) else { return }
                         do {
-                            let parsed = try parseFormulaExpression(value)
+                            let parsed = try parseFormulaExpression(value, for: formula)
                             formula.setFormulaWithBrickField(keys[index], parsed)
                             self.saveProject()
                         } catch {
@@ -775,7 +775,7 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
             previewFieldChanged = { index, value in
                 guard keys.indices.contains(index) else { return }
                 do {
-                    let parsed = try parseFormulaExpression(value)
+                    let parsed = try parseFormulaExpression(value, for: formula)
                     formula.setFormulaWithBrickField(keys[index], parsed)
                 } catch {
                     return
@@ -1579,11 +1579,13 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
     }
 
     private func parseFormulaExpression(_ value: String,
-                                        userDefinedBrickInputNames: Set<String> = []) throws -> Formula {
+                                        for brick: FormulaBrick? = nil) throws -> Formula {
         let projectLists = ProjectManager.shared.currentProject?.userLists ?? []
         let names = Set((sprite.userLists + projectLists).map { $0.name })
+        let inputNames = Set((brick as? UserDefinedBrick)?.getUserDefinedBrickInputs()
+            .map { $0.inputName.input } ?? [])
         return try FormulaExpressionParser.parse(value, userListNames: names,
-                                                 userDefinedBrickInputNames: userDefinedBrickInputNames)
+                                                 userDefinedBrickInputNames: inputNames)
     }
 
     private func editFormula(_ brick: FormulaBrick, field selectedField: AnyHashable? = nil, presentingFrom presenter: UIViewController? = nil) {
@@ -1621,10 +1623,7 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
                 brick.setFormulaWithBrickField(field, Formula(value))
             } else {
                 do {
-                    let inputNames = Set((brick as? UserDefinedBrick)?.getUserDefinedBrickInputs()
-                        .map { $0.inputName.input } ?? [])
-                    let formula = try parseFormulaExpression(value,
-                                                             userDefinedBrickInputNames: inputNames)
+                    let formula = try parseFormulaExpression(value, for: brick)
                     var unknown: [String] = []
                     func collect(_ node: FormulaElement?) {
                         guard let node else { return }
