@@ -67,7 +67,15 @@ public enum FormulaExpressionParser {
                 return FormulaElement(.operator, raw, nil, FormulaElement(.number, "0", nil), child)
             case let .identifier(name):
                 advance()
-                let upperName = name.uppercased()
+                // Catrobat variable names may contain spaces (for example, "мой ответ").
+                // Consecutive identifier tokens form one variable name until an operator,
+                // comma, or parenthesis separates the next formula element.
+                var resolvedName = name
+                while case let .identifier(nextName) = current {
+                    resolvedName += " " + nextName
+                    advance()
+                }
+                let upperName = resolvedName.uppercased()
                 if upperName == "TRUE" { return FormulaElement(.function, Functions.trueFunction.rawValue, nil) }
                 if upperName == "FALSE" { return FormulaElement(.function, Functions.falseFunction.rawValue, nil) }
                 if upperName == "PI" { return FormulaElement(.function, Functions.pi.rawValue, nil) }
@@ -94,7 +102,7 @@ public enum FormulaExpressionParser {
                     let extra = arguments.dropFirst(2).map { Optional($0) }
                     return FormulaElement(.function, function.rawValue, nil, first, second, extra)
                 }
-                return FormulaElement(.userVariable, name, nil)
+                return FormulaElement(.userVariable, resolvedName, nil)
             case .left:
                 advance()
                 let nested = try expression()
