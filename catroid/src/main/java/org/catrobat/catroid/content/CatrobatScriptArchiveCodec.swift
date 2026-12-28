@@ -260,8 +260,9 @@ public enum CatrobatScriptArchiveCodec {
     public static func encodeScript(_ script: Script, sprite: Sprite? = nil) -> CatrobatXMLNode {
         let node = script.catrobatXMLArchive?.deepCopy()
             ?? CatrobatXMLNode(name: "script", attributes: ["type": String(describing: type(of: script))])
-        node.attributes["type"] = (script as? ArchivedScript)?.archivedTypeName
-            ?? String(describing: type(of: script))
+        let archivedScriptType = (script as? ArchivedScript)?.archivedTypeName
+        node.attributes["type"] = (archivedScriptType?.isEmpty == false
+            ? archivedScriptType : nil) ?? String(describing: type(of: script))
         // XStreamScriptConverter stores the script's position as XML attributes.
         node.attributes["posX"] = String(script.posX)
         node.attributes["posY"] = String(script.posY)
@@ -371,8 +372,11 @@ public enum CatrobatScriptArchiveCodec {
     public static func encodeBrick(_ brick: Brick, sprite: Sprite? = nil) -> CatrobatXMLNode {
         let archived = brick as? BrickBaseType
         let node = archived?.catrobatXMLArchive?.deepCopy() ?? CatrobatXMLNode(name: "brick")
-        node.attributes["type"] = (brick as? ArchivedBrick)?.archivedTypeName
-            ?? (brick as? AndroidCompatibleBrick)?.androidTypeName
+        let archivedBrickType = (brick as? ArchivedBrick)?.archivedTypeName
+        let compatibleBrickType = (brick as? AndroidCompatibleBrick)?.androidTypeName
+        node.attributes["type"] = (archivedBrickType?.isEmpty == false
+            ? archivedBrickType : nil)
+            ?? (compatibleBrickType?.isEmpty == false ? compatibleBrickType : nil)
             ?? String(describing: type(of: brick))
         if let base = archived {
             node.setText(String(base.isCommentedOut), forChild: "commentedOut")
