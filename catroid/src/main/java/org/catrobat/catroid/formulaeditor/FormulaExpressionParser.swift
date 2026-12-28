@@ -246,7 +246,7 @@ public enum FormulaExpressionParser {
             } else if value == "(" { tokens.append(.left) }
             else if value == ")" { tokens.append(.right) }
             else if value == "," { tokens.append(.comma) }
-            else if ["+", "-", "*", "/", "%", "^", "<", ">", "<=", ">=", "=", "==", "!=", "AND", "OR", "NOT", "LOGICAL_AND", "LOGICAL_OR", "LOGICAL_NOT", "×", "÷", "−", "≤", "≥", "≠"].contains(value.uppercased()) {
+            else if ["+", "-", "*", "/", "%", "^", "<", ">", "<=", ">=", "=", "==", "!=", "AND", "OR", "NOT", "LOGICAL_AND", "LOGICAL_OR", "LOGICAL_NOT", "EQUAL", "NOT_EQUAL", "SMALLER_THAN", "GREATER_THAN", "SMALLER_OR_EQUAL", "GREATER_OR_EQUAL", "×", "÷", "−", "≤", "≥", "≠"].contains(value.uppercased()) {
                 let normalized: [String: String] = ["×": "*", "÷": "/", "−": "-", "≤": "<=", "≥": ">=", "≠": "!="]
                 tokens.append(.op(normalized[value.uppercased()] ?? value.uppercased()))
             } else { tokens.append(.identifier(value)) }
