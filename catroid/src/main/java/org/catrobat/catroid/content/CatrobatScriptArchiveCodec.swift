@@ -493,6 +493,18 @@ public enum CatrobatScriptArchiveCodec {
             if !node.children.contains(where: { $0 === entry }) {
                 node.children.append(entry)
             }
+            // A category is a singular UserData map key. Remove duplicate archived
+            // entries so an older selection cannot win during the next XStream import.
+            var keptCategory = false
+            node.children.removeAll { candidate in
+                guard candidate.name == "userData",
+                      candidate.attributes["category"] == category.rawValue else { return false }
+                if !keptCategory {
+                    keptCategory = true
+                    return false
+                }
+                return true
+            }
         }
 
         if let itemLoop = brick as? ForItemInUserListBrick {
