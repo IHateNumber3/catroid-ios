@@ -317,7 +317,8 @@ public enum CatrobatScriptArchiveCodec {
         if let base = archived {
             node.setText(String(base.isCommentedOut), forChild: "commentedOut")
         }
-        if let variableBrick = brick as? UserVariableSelectableBrick {
+        if let variableBrick = brick as? UserVariableSelectableBrick,
+           !(brick is ForItemInUserListBrick) {
             if let variable = variableBrick.userVariable {
                 // The serializer resolves this identity marker against the canonical
                 // program/object variable table and rewrites the XStream reference.
@@ -359,6 +360,65 @@ public enum CatrobatScriptArchiveCodec {
                 node.removeChildren(named: "userList")
             }
         }
+        // Native list selectors and UserDataBrick selectors must write the
+        // current model selection, not merely preserve the XML from import.
+        // Otherwise changing a list in the editor silently saves the old XStream
+        // reference and the next import selects the wrong list.
+        func userListNode(_ list: UserList) -> CatrobatXMLNode {
+            CatrobatXMLNode(name: "userList", children: [
+                CatrobatXMLNode(name: "name", text: list.name),
+                CatrobatXMLNode(name: "initialIndex", text: String(list.initialIndex)),
+                CatrobatXMLNode(name: "deviceListKey", text: list.deviceListKey.uuidString)
+            ])
+        }
+        func userVariableNode(_ variable: UserVariable) -> CatrobatXMLNode {
+            CatrobatXMLNode(name: "userVariable", children: [
+                CatrobatXMLNode(name: "name", text: variable.name),
+                CatrobatXMLNode(name: "initialIndex", text: String(variable.initialIndex)),
+                CatrobatXMLNode(name: "deviceValueKey", text: variable.deviceValueKey.uuidString)
+            ])
+        }
+        func setUserDataSelection(category: BrickData, selection: CatrobatXMLNode) {
+            let entry = node.children.first {
+                $0.name == "userData" && $0.attributes["category"] == category.rawValue
+            } ?? CatrobatXMLNode(name: "userData", attributes: ["category": category.rawValue])
+            entry.setChild(selection)
+            if !node.children.contains(where: { $0 === entry }) {
+                node.children.append(entry)
+            }
+        }
+
+        if let itemLoop = brick as? ForItemInUserListBrick {
+            if let list = itemLoop.selectedUserList {
+                setUserDataSelection(category: .forItemInUserlistList, selection: userListNode(list))
+            } else {
+                node.children.removeAll {
+                    $0.name == "userData" && $0.attributes["category"] == BrickData.forItemInUserlistList.rawValue
+                }
+            }
+            if let variable = itemLoop.userVariable {
+                setUserDataSelection(category: .forItemInUserlistVariable, selection: userVariableNode(variable))
+            } else {
+                node.children.removeAll {
+                    $0.name == "userData" && $0.attributes["category"] == BrickData.forItemInUserlistVariable.rawValue
+                }
+            }
+        } else if let selectable = brick as? UserListSelectableBrick {
+            if let list = selectable.selectedUserList {
+                node.setChild(userListNode(list))
+            } else {
+                node.removeChildren(named: "userList")
+            }
+        }
+
+        if let compatible = brick as? AndroidCompatibleBrick {
+            for category in [BrickData.assertListsActual, .assertListsExpected] {
+                if let list = compatible.selectedUserDataLists[category] {
+                    setUserDataSelection(category: category, selection: userListNode(list))
+                }
+            }
+        }
+
         if let userBrick = brick as? UserDefinedBrick {
             let oldData = node[child: "userDefinedBrickDataList"]
             var dataNodes = userBrick.userDefinedBrickDataList.map { item -> CatrobatXMLNode in
