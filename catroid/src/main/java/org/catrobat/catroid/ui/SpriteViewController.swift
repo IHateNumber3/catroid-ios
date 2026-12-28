@@ -1063,7 +1063,7 @@ extension ScriptEditorViewController: UITableViewDataSource, UITableViewDelegate
     }
 
     private func openNested(title: String, get: @escaping () -> [Brick], set: @escaping ([Brick]) -> Void) {
-        let editor = NestedBrickStackViewController(title: title, getBricks: get, setBricks: set) { [weak self] in
+        let editor = NestedBrickStackViewController(title: title, sprite: sprite, getBricks: get, setBricks: set) { [weak self] in
             self?.persist()
         }
         navigationController?.pushViewController(editor, animated: true)
@@ -1532,13 +1532,15 @@ enum CatrobatBlockPalette {
 
 /// Редактор вложенного стека. Изменяет тот же массив Brick, который исполняет runtime.
 private final class NestedBrickStackViewController: UIViewController, UITableViewDataSource, UITableViewDelegate {
+    private let sprite: Sprite
     private let getBricks: () -> [Brick]
     private let setBricks: ([Brick]) -> Void
     private let onChange: () -> Void
     private let tableView = UITableView(frame: .zero, style: .plain)
 
-    init(title: String, getBricks: @escaping () -> [Brick],
+    init(title: String, sprite: Sprite, getBricks: @escaping () -> [Brick],
          setBricks: @escaping ([Brick]) -> Void, onChange: @escaping () -> Void) {
+        self.sprite = sprite
         self.getBricks = getBricks
         self.setBricks = setBricks
         self.onChange = onChange
@@ -1730,7 +1732,7 @@ private final class NestedBrickStackViewController: UIViewController, UITableVie
 
     private func push(title: String, get: @escaping () -> [Brick], set: @escaping ([Brick]) -> Void) {
         navigationController?.pushViewController(
-            NestedBrickStackViewController(title: title, getBricks: get, setBricks: set, onChange: onChange),
+            NestedBrickStackViewController(title: title, sprite: sprite, getBricks: get, setBricks: set, onChange: onChange),
             animated: true
         )
     }
