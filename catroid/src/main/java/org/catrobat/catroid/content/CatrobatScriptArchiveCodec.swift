@@ -1051,13 +1051,24 @@ public enum CatrobatScriptArchiveCodec {
                         let keyText = variableNode?.attributes["iosSelectedVariableKey"]
                             ?? archivedUserDataText(target, keys: ["deviceValueKey"]) ?? ""
                         let key = UUID(uuidString: keyText)
-                        if !name.isEmpty || key != nil {
+                        if let key {
+                            // A stable key is authoritative. Falling back to a same-name
+                            // variable when the key is present can bind the wrong object
+                            // after a rename or when project/sprite scopes share a name.
                             selectable.userVariable = sprite.userVariables.first {
-                                (key != nil && $0.deviceValueKey == key) || (!name.isEmpty && $0.name == name)
+                                $0.deviceValueKey == key
                             } ?? project.userVariables.first {
-                                (key != nil && $0.deviceValueKey == key) || (!name.isEmpty && $0.name == name)
+                                $0.deviceValueKey == key
                             } ?? project.multiplayerVariables.first {
-                                (key != nil && $0.deviceValueKey == key) || (!name.isEmpty && $0.name == name)
+                                $0.deviceValueKey == key
+                            }
+                        } else if !name.isEmpty {
+                            selectable.userVariable = sprite.userVariables.first {
+                                $0.name == name
+                            } ?? project.userVariables.first {
+                                $0.name == name
+                            } ?? project.multiplayerVariables.first {
+                                $0.name == name
                             }
                         }
                     }
