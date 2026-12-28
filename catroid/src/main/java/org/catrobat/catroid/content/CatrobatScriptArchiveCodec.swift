@@ -809,13 +809,17 @@ public enum CatrobatScriptArchiveCodec {
     public static func updateArchivedNfcTagReference(_ tagNode: CatrobatXMLNode,
                                                      selectedTag: NfcTagData,
                                                      in sprite: Sprite) {
-        tagNode.setText(selectedTag.name, forChild: "name")
-        tagNode.setText(selectedTag.nfcTagUid, forChild: "uid")
         guard let index = sprite.nfcTagList.firstIndex(where: { $0 === selectedTag }),
               let reference = tagNode.attributes["reference"],
-              let marker = reference.range(of: "nfcTagList/nfcTag", options: .backwards) else { return }
+              let marker = reference.range(of: "nfcTagList/nfcTag", options: .backwards) else {
+            tagNode.setText(selectedTag.name, forChild: "name")
+            tagNode.setText(selectedTag.nfcTagUid, forChild: "uid")
+            return
+        }
         let prefix = String(reference[..<marker.upperBound])
-        tagNode.attributes["reference"] = prefix + (index == 0 ? "" : "[\(index + 1)]")
+        tagNode.attributes = ["reference": prefix + (index == 0 ? "" : "[\(index + 1)]")]
+        tagNode.text = ""
+        tagNode.children.removeAll()
     }
 
     /// Resolves Android/XStream sound references such as
