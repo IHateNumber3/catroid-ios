@@ -330,7 +330,9 @@ public final class ProjectManager {
     }
 
     public static func updateScriptsToTreeStructure(_ project: Project) {
-        // BrickTreeBuilder is Android-only; tree conversion is not yet ported.
+        forEachScript(project) { _, script in
+            CatrobatScriptArchiveCodec.rebuildScriptTreeIfNeeded(script)
+        }
     }
 
     public static func removePermissionsFile(_ project: Project) {
