@@ -845,8 +845,13 @@ public enum CatrobatScriptArchiveCodec {
             let target = resolveArchivedReference(lookNode, in: sprite?.catrobatXMLArchive) ?? lookNode
             let fileName = target.attributes["fileName"] ?? target[child: "fileName"]?.text ?? ""
             let name = target.attributes["name"] ?? target[child: "name"]?.text ?? ""
-            backgroundScript.look = sprite?.lookList.first {
-                (!fileName.isEmpty && $0.fileName == fileName) || (!name.isEmpty && $0.name == name)
+            let looks = sprite?.lookList ?? []
+            backgroundScript.look = !fileName.isEmpty
+                ? looks.first { $0.fileName?.caseInsensitiveCompare(fileName) == .orderedSame }
+                : nil
+            if backgroundScript.look == nil, !name.isEmpty {
+                let namedLooks = looks.filter { $0.name == name }
+                if namedLooks.count == 1 { backgroundScript.look = namedLooks[0] }
             }
         }
         if let condition = script as? WhenConditionScript {
@@ -964,10 +969,17 @@ public enum CatrobatScriptArchiveCodec {
         let name = soundNode.attributes["name"] ?? soundNode[child: "name"]?.text ?? ""
         let rawFileName = soundNode.attributes["fileName"] ?? soundNode[child: "fileName"]?.text ?? ""
         let fileName = rawFileName.isEmpty ? "" : URL(fileURLWithPath: rawFileName).lastPathComponent
-        return sprite.soundList.first {
-            (!fileName.isEmpty && $0.fileName?.caseInsensitiveCompare(fileName) == .orderedSame) ||
-            (!name.isEmpty && $0.name.localizedCaseInsensitiveCompare(name) == .orderedSame)
+        if !fileName.isEmpty,
+           let exact = sprite.soundList.first(where: {
+               $0.fileName?.caseInsensitiveCompare(fileName) == .orderedSame
+           }) {
+            return exact
         }
+        guard !name.isEmpty else { return nil }
+        let named = sprite.soundList.filter {
+            $0.name.localizedCaseInsensitiveCompare(name) == .orderedSame
+        }
+        return named.count == 1 ? named[0] : nil
     }
 
     /// Resolve the Android archive class name without allowing an empty fallback
