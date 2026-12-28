@@ -14,16 +14,17 @@ public final class FormulaExpressionEditorViewController: UIViewController, UICo
     private let field = UITextField()
     private let variableButton = UIButton(type: .system)
     private let listButton = UIButton(type: .system)
-    private let category = UISegmentedControl(items: ["Матем.", "Логика", "Текст", "Списки", "Датчики", "Перем."])
+    private let category = UISegmentedControl(items: ["Матем.", "Логика", "Текст", "Списки", "Датчики", "Перем.", "Объекты"])
     private let keys = UIStackView()
 
     private let groups: [[String]] = [
-        ["7", "8", "9", "÷", "(", ")", "4", "5", "6", "×", "^", "%", "1", "2", "3", "−", "π", "√(", "0", ".", "+", "⌫", "RAND(", "ABS(", "SIN(", "COS(", "TAN(", "LOG(", "LN(", "ROUND(", "SQRT(", "MIN(", "MAX(", "MOD(", "ARCSIN(", "ARCCOS(", "ARCTAN(", "ARCTAN2(", "EXP(", "POWER(", "FLOOR(", "CEIL(", "IF("],
-        ["AND", "OR", "NOT", "=", "≠", "<", ">", "≤", "≥", "TRUE", "FALSE", "IF("],
-        ["JOIN(", "JOIN3(", "LENGTH(", "LETTER(", "SUBTEXT(", "REGEX("],
+        ["7", "8", "9", "÷", "(", ")", "4", "5", "6", "×", "^", "%", "1", "2", "3", "−", "π", "√(", "0", ".", "+", "⌫", "RAND(", "ABS(", "SIN(", "COS(", "TAN(", "LOG(", "LN(", "ROUND(", "SQRT(", "MIN(", "MAX(", "MOD(", "ARCSIN(", "ARCCOS(", "ARCTAN(", "ARCTAN2(", "EXP(", "POWER(", "FLOOR(", "CEIL("],
+        ["AND", "OR", "NOT", "=", "≠", "<", ">", "≤", "≥", "TRUE", "FALSE", "IF(", "MULTI_FINGER_TOUCHED(", "COLLIDES_WITH_COLOR(", "COLOR_TOUCHES_COLOR(", "COLOR_EQUALS_COLOR("],
+        ["JOIN(", "JOIN3(", "LENGTH(", "LETTER(", "SUBTEXT(", "REGEX(", "TEXT_BLOCK_FROM_CAMERA(", "TEXT_BLOCK_LANGUAGE_FROM_CAMERA("],
         ["NUMBER_OF_ITEMS(", "LIST_ITEM(", "CONTAINS(", "INDEX_OF_ITEM(", "FLATTEN("],
         Sensors.allCases.map(\.rawValue),
-        []
+        [],
+        ["MULTI_FINGER_X(", "MULTI_FINGER_Y(", "INDEX_CURRENT_TOUCH(", "ARDUINOANALOG(", "ARDUINODIGITAL(", "RASPIDIGITAL(", "COLOR_AT_XY(", "TEXT_BLOCK_X(", "TEXT_BLOCK_Y(", "TEXT_BLOCK_SIZE(", "ID_OF_DETECTED_OBJECT(", "OBJECT_WITH_ID_VISIBLE(" ]
     ]
 
     public init(value: String, variables: [String], lists: [String] = [], onCreateVariable: ((String) -> Void)? = nil, showsColorPicker: Bool = false, onSave: @escaping (String) -> Void) {
