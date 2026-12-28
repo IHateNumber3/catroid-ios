@@ -671,8 +671,13 @@ public enum CatrobatScriptArchiveCodec {
             let legacyPrimary = node[child: "nestedBricks"] != nil ? "nestedBricks" : fallbackPrimary
             let primaryContainer = node[child: fallbackPrimary] != nil
                 ? fallbackPrimary : legacyPrimary
-            node.setChild(CatrobatXMLNode(name: primaryContainer,
-                                          children: composite.nestedBricks.map { encodeBrick($0, sprite: sprite) }))
+            let primaryNode = node[child: primaryContainer]?.deepCopy()
+                ?? CatrobatXMLNode(name: primaryContainer)
+            let primaryExtensions = primaryNode.children.filter { $0.name != "brick" }
+                .map { $0.deepCopy() }
+            primaryNode.children = composite.nestedBricks.map { encodeBrick($0, sprite: sprite) }
+                + primaryExtensions
+            node.setChild(primaryNode)
             // A block must have exactly one primary body container. Leaving an
             // alternate archived container behind lets stale blocks win on import.
             for containerName in ["loopBricks", "ifBranchBricks", "nestedBricks"]
@@ -686,8 +691,13 @@ public enum CatrobatScriptArchiveCodec {
                     ? "secondaryNestedBricks" : fallbackSecondary
                 let secondaryContainer = node[child: fallbackSecondary] != nil
                     ? fallbackSecondary : legacySecondary
-                node.setChild(CatrobatXMLNode(name: secondaryContainer,
-                                              children: composite.secondaryNestedBricks.map { encodeBrick($0, sprite: sprite) }))
+                let secondaryNode = node[child: secondaryContainer]?.deepCopy()
+                    ?? CatrobatXMLNode(name: secondaryContainer)
+                let secondaryExtensions = secondaryNode.children.filter { $0.name != "brick" }
+                    .map { $0.deepCopy() }
+                secondaryNode.children = composite.secondaryNestedBricks.map { encodeBrick($0, sprite: sprite) }
+                    + secondaryExtensions
+                node.setChild(secondaryNode)
                 if secondaryContainer != "secondaryNestedBricks" {
                     node.removeChildren(named: "secondaryNestedBricks")
                 }
