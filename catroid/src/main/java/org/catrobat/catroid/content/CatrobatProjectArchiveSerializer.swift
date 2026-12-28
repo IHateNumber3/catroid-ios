@@ -398,7 +398,7 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
         }
         node.setChild(CatrobatXMLNode(name: "soundList", children: soundNodes))
         // Preserve XStream's Sprite field order for newly created objects.
-        node.setChild(CatrobatScriptArchiveCodec.encodeScriptList(sprite.scriptList))
+        node.setChild(CatrobatScriptArchiveCodec.encodeScriptList(sprite.scriptList, sprite: sprite))
         let oldTags = node[child: "nfcTagList"]
         let tagNodes = sprite.nfcTagList.map { tag -> CatrobatXMLNode in
             let archived = oldTags?.children.first {
