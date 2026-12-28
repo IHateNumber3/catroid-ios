@@ -95,7 +95,9 @@ public class StageViewController: UIViewController {
         guard let project = ProjectManager.shared.currentProject,
               !project.sceneList.isEmpty else { return }
         let initialScene = project.defaultScene
+        let selectedScene = project.sceneList.first(where: { $0 === currentScene }) ?? initialScene
         let manager = ProjectManager.shared
+        manager.currentlyEditedScene = selectedScene
         let launch: (Scene) -> Void = { scene in
             manager.currentlyPlayingScene = scene
             manager.startScene = scene
@@ -110,7 +112,7 @@ public class StageViewController: UIViewController {
         }
 
         guard project.sceneList.count > 1 else {
-            launch(currentScene)
+            launch(selectedScene)
             return
         }
 
