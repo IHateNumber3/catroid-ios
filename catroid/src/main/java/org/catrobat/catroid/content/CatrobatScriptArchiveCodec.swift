@@ -383,9 +383,20 @@ public enum CatrobatScriptArchiveCodec {
                 $0.name == "userData" && $0.attributes["category"] == category.rawValue
             } ?? CatrobatXMLNode(name: "userData", attributes: ["category": category.rawValue])
             // XStream's aliases wrap convertAnother(UserList/UserVariable) in
-            // <userList> / <userVariable>. A nil value still leaves an empty
-            // category node because the Android converter emits every map key.
-            entry.children = selection.map { [$0] } ?? []
+            // <userList> / <userVariable>. Keep unknown archived fields on that
+            // aliased object while replacing the fields edited by the iOS model.
+            if let selection {
+                let merged = entry.children.first?.name == selection.name
+                    ? entry.children.first!.deepCopy() : selection.deepCopy()
+                for child in selection.children {
+                    merged.setChild(child.deepCopy())
+                }
+                entry.children = [merged]
+            } else {
+                // The Android converter emits every initialized map key, even
+                // when the selected UserData value is nil.
+                entry.children = []
+            }
             entry.text = ""
             if !node.children.contains(where: { $0 === entry }) {
                 node.children.append(entry)
