@@ -683,8 +683,7 @@ public enum CatrobatScriptArchiveCodec {
     private static func decodeScriptInput(_ node: CatrobatXMLNode) -> Any? {
         switch node.name {
         case "userVariable":
-            let value = UserVariable(name: (node[child: "name"]?.text ?? node.attributes["name"] ?? node.text)
-                .trimmingCharacters(in: .whitespacesAndNewlines))
+            let value = UserVariable(name: node[child: "name"]?.text ?? node.attributes["name"] ?? node.text)
             value.initialIndex = Int(node[child: "initialIndex"]?.text ?? "") ?? -1
             if let key = UUID(uuidString: node[child: "deviceValueKey"]?.text
                 ?? node.attributes["deviceValueKey"] ?? "") {
@@ -692,8 +691,7 @@ public enum CatrobatScriptArchiveCodec {
             }
             return value
         case "userList":
-            let value = UserList(name: (node[child: "name"]?.text ?? node.attributes["name"] ?? node.text)
-                .trimmingCharacters(in: .whitespacesAndNewlines))
+            let value = UserList(name: node[child: "name"]?.text ?? node.attributes["name"] ?? node.text)
             value.initialIndex = Int(node[child: "initialIndex"]?.text ?? "") ?? -1
             if let key = UUID(uuidString: node[child: "deviceListKey"]?.text
                 ?? node.attributes["deviceListKey"] ?? "") {
@@ -726,9 +724,7 @@ public enum CatrobatScriptArchiveCodec {
             // Legacy entries without stable keys can still be matched by name.
             // If both keys exist, a same-name but different object is not a match.
             return (lhs[child: "name"]?.text ?? lhs.attributes["name"] ?? lhs.text)
-                .trimmingCharacters(in: .whitespacesAndNewlines)
                 == (rhs[child: "name"]?.text ?? rhs.attributes["name"] ?? rhs.text)
-                .trimmingCharacters(in: .whitespacesAndNewlines)
         case "userDefinedBrickInput":
             let leftName = lhs[child: "input"]?.text.isEmpty == false
                 ? lhs[child: "input"]?.text ?? ""
@@ -1102,9 +1098,7 @@ public enum CatrobatScriptArchiveCodec {
                 ?? node.attributes["broadcastMessage"]
                 ?? node.attributes["message"]
                 ?? broadcastBrick.broadcastMessage
-            broadcastBrick.broadcastMessage = broadcastBrick.broadcastMessage
-                .trimmingCharacters(in: .whitespacesAndNewlines)
-        }
+         }
         if let soundBrick = brick as? PlaySoundBrick {
             soundBrick.sound = resolveArchivedSound(node[child: "sound"], in: sprite)
         }
