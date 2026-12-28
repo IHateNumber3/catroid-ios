@@ -978,7 +978,10 @@ extension ScriptEditorViewController: UITableViewDataSource, UITableViewDelegate
         cell.backgroundColor = blockColor(brick)
         cell.layer.cornerRadius = 12
         cell.clipsToBounds = true
-        cell.accessoryType = brick is FormulaBrick ? .detailButton : .none
+        let isSceneSelectionBrick = (brick as? AndroidCompatibleBrick).map {
+            ["SceneStartBrick", "SceneTransitionBrick"].contains($0.androidTypeName)
+        } ?? false
+        cell.accessoryType = brick is FormulaBrick && !isSceneSelectionBrick ? .detailButton : .none
         return cell
     }
 
@@ -1681,7 +1684,12 @@ private final class NestedBrickStackViewController: UIViewController, UITableVie
         cell.backgroundColor = color(for: brick)
         cell.layer.cornerRadius = 12
         cell.clipsToBounds = true
-        cell.accessoryType = brick is FormulaBrick ? .detailButton : (brick is CompositeBrick ? .disclosureIndicator : .none)
+        let isSceneSelectionBrick = (brick as? AndroidCompatibleBrick).map {
+            ["SceneStartBrick", "SceneTransitionBrick"].contains($0.androidTypeName)
+        } ?? false
+        cell.accessoryType = brick is FormulaBrick && !isSceneSelectionBrick
+            ? .detailButton
+            : (brick is CompositeBrick ? .disclosureIndicator : .none)
         return cell
     }
 
