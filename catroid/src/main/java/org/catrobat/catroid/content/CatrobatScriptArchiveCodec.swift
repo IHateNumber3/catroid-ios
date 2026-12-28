@@ -378,6 +378,7 @@ public enum CatrobatScriptArchiveCodec {
                     ?? CatrobatXMLNode(name: "userVariable")
                 variableNode.attributes["iosSelectedVariableName"] = variable.name
                 variableNode.attributes["iosSelectedVariableKey"] = variable.deviceValueKey.uuidString
+                variableNode.attributes["iosSelectedVariableInitialIndex"] = String(variable.initialIndex)
                 if variableNode.attributes["reference"] == nil && variableNode.children.isEmpty {
                     variableNode.children = [
                         CatrobatXMLNode(name: "name", text: variable.name),
@@ -396,7 +397,8 @@ public enum CatrobatScriptArchiveCodec {
             node.setChild(CatrobatXMLNode(name: "userLists", children: parameterized.userLists.map { list in
                 CatrobatXMLNode(name: "userList",
                                 attributes: ["iosSelectedListName": list.name,
-                                             "iosSelectedListKey": list.deviceListKey.uuidString],
+                                             "iosSelectedListKey": list.deviceListKey.uuidString,
+                                             "iosSelectedListInitialIndex": String(list.initialIndex)],
                                 children: [
                     CatrobatXMLNode(name: "name", text: list.name),
                     CatrobatXMLNode(name: "initialIndex", text: String(list.initialIndex)),
@@ -435,7 +437,8 @@ public enum CatrobatScriptArchiveCodec {
         func userVariableNode(_ variable: UserVariable) -> CatrobatXMLNode {
             CatrobatXMLNode(name: "userVariable",
                             attributes: ["iosSelectedVariableName": variable.name,
-                                         "iosSelectedVariableKey": variable.deviceValueKey.uuidString],
+                                         "iosSelectedVariableKey": variable.deviceValueKey.uuidString,
+                                         "iosSelectedVariableInitialIndex": String(variable.initialIndex)],
                             children: [
                 CatrobatXMLNode(name: "name", text: variable.name),
                 CatrobatXMLNode(name: "initialIndex", text: String(variable.initialIndex)),
@@ -1316,8 +1319,20 @@ public enum CatrobatScriptArchiveCodec {
                 selectedNode.text = ""
                 selectedNode.children.removeAll()
             } else {
+                // If the selected object is no longer present in a canonical
+                // project/sprite table, emit its current inline value. Never keep
+                // the archived reference to the previously selected variable.
+                let initialIndex = selectedNode.attributes["iosSelectedVariableInitialIndex"]
+                    ?? selectedNode[child: "initialIndex"]?.text ?? "-1"
+                selectedNode.attributes.removeValue(forKey: "reference")
                 selectedNode.attributes.removeValue(forKey: "iosSelectedVariableName")
                 selectedNode.attributes.removeValue(forKey: "iosSelectedVariableKey")
+                selectedNode.attributes.removeValue(forKey: "iosSelectedVariableInitialIndex")
+                selectedNode.setText(selectedName, forChild: "name")
+                selectedNode.setText(initialIndex, forChild: "initialIndex")
+                if let selectedKey, !selectedKey.isEmpty {
+                    selectedNode.setText(selectedKey, forChild: "deviceValueKey")
+                }
             }
         }
     }
@@ -1393,8 +1408,19 @@ public enum CatrobatScriptArchiveCodec {
                 selected.text = ""
                 selected.children.removeAll()
             } else {
+                // If no canonical project/sprite list exists, write the selected
+                // list inline instead of retaining a stale reference to another list.
+                let initialIndex = selected.attributes["iosSelectedListInitialIndex"]
+                    ?? selected[child: "initialIndex"]?.text ?? "-1"
+                selected.attributes.removeValue(forKey: "reference")
                 selected.attributes.removeValue(forKey: "iosSelectedListName")
                 selected.attributes.removeValue(forKey: "iosSelectedListKey")
+                selected.attributes.removeValue(forKey: "iosSelectedListInitialIndex")
+                selected.setText(selectedName, forChild: "name")
+                selected.setText(initialIndex, forChild: "initialIndex")
+                if let selectedKey, !selectedKey.isEmpty {
+                    selected.setText(selectedKey, forChild: "deviceListKey")
+                }
             }
         }
     }
