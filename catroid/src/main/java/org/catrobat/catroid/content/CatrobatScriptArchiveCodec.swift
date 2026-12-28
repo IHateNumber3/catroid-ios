@@ -1522,6 +1522,24 @@ public enum CatrobatScriptArchiveCodec {
             formulaNode.text = encodedRoot.text
             if matchingFormula == nil { list.children.append(formulaNode) }
         }
+
+        // XStream expects one formula entry per map key. Older exports and
+        // interrupted edits can leave duplicate <formula category/input> nodes;
+        // keep the first (which is the one updated above) and discard stale copies.
+        var seenFormulaKeys = Set<String>()
+        list.children = list.children.filter { child in
+            guard child.name == "formula" else { return true }
+            let key: String
+            if let category = child.attributes["category"], !category.isEmpty {
+                key = "category:\(category)"
+            } else if let input = child.attributes["input"], !input.isEmpty {
+                key = "input:\(input)"
+            } else {
+                // Preserve malformed/unknown formula entries losslessly.
+                return true
+            }
+            return seenFormulaKeys.insert(key).inserted
+        }
         return list
     }
 
