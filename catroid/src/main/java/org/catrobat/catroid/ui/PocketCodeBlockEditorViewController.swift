@@ -804,7 +804,15 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         let bricks = getBricks()
         guard sender.tag >= 0, sender.tag < bricks.count else { return }
         let brick = bricks[sender.tag]
-        if let parameterized = brick as? ParameterizedBrick {
+        if let sceneBrick = brick as? AndroidCompatibleBrick,
+           ["SceneStartBrick", "SceneTransitionBrick"].contains(sceneBrick.androidTypeName) {
+            presentAndroidScenePicker(for: sceneBrick, sprite: sprite, from: self) { [weak self] in
+                guard let self else { return }
+                self.script.setParents()
+                self.saveProject()
+                self.rebuild()
+            }
+        } else if let parameterized = brick as? ParameterizedBrick {
             presentParameterizedOptions(parameterized)
         } else if let parameterizedEnd = brick as? ParameterizedEndBrick {
             chooseExpectedList(for: parameterizedEnd)
@@ -850,7 +858,15 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
               let id = UUID(uuidString: identifier),
               let parent = getBricks().first(where: { ($0 as? CompositeBrick)?.nestedBricks.contains(where: { $0.brickID == id }) == true }) as? CompositeBrick,
               let child = parent.nestedBricks.first(where: { $0.brickID == id }) else { return }
-        if let broadcast = child as? BroadcastBrick {
+        if let sceneBrick = child as? AndroidCompatibleBrick,
+           ["SceneStartBrick", "SceneTransitionBrick"].contains(sceneBrick.androidTypeName) {
+            presentAndroidScenePicker(for: sceneBrick, sprite: sprite, from: self) { [weak self] in
+                guard let self else { return }
+                self.script.setParents()
+                self.saveProject()
+                self.rebuild()
+            }
+        } else if let broadcast = child as? BroadcastBrick {
             editBroadcastMessage(broadcast)
         } else if let variableBrick = child as? SetVariableBrick {
             presentSetVariableSettings(variableBrick)
