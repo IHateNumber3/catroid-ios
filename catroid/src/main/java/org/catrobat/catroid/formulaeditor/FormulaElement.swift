@@ -461,6 +461,8 @@ public final class FormulaElement {
         case .divide:
             if nan || r == 0 { return Double.nan }
             return Self.arith(l, r, { $0 / $1 }, { $0 / $1 })
+        case .mod:
+            return nan ? Double.nan : MathFunctionProvider.interpretFunctionMod(l, r)
         case .pow: return nan ? Double.nan : Foundation.pow(l, r)
         case .equal: return Conversions.booleanToDouble(FormulaElementOperations.interpretOperatorEqual(leftObject, rightObject))
         case .notEqual: return Conversions.booleanToDouble(!FormulaElementOperations.interpretOperatorEqual(leftObject, rightObject))
