@@ -462,6 +462,7 @@ open class Look: Actor {
     public func setSizeInUserInterfaceDimensionUnit(_ percent: Float) {
         let p = max(0, percent)
         setScale(p / 100, p / 100)
+        updateRendering()
     }
 
     public func changeSizeInUserInterfaceDimensionUnit(_ change: Float) {
@@ -480,6 +481,7 @@ open class Look: Actor {
             visible = false
         }
         alpha = (100 - p) / 100
+        updateRendering()
     }
 
     public func changeTransparencyInUserInterfaceDimensionUnit(_ change: Float) {
@@ -492,6 +494,7 @@ open class Look: Actor {
         sync {
             brightness = min(200, max(0, percent)) / 100
             refreshTextures(refreshShader: true)
+            updateRendering()
         }
     }
 
