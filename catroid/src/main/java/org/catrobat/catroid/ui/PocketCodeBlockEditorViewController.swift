@@ -1211,7 +1211,7 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         )
         let editor = AndroidBrickSettingsViewController(blockTitle: title(for: brick), rows: [row])
         let navigation = UINavigationController(rootViewController: editor)
-        navigation.modalPresentationStyle = .formSheet
+        navigation.modalPresentationStyle = .fullScreen
         present(navigation, animated: true)
     }
 
@@ -1644,7 +1644,7 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
             self.rebuild()
         }
         let nav = UINavigationController(rootViewController: editor)
-        nav.modalPresentationStyle = .formSheet
+        nav.modalPresentationStyle = .fullScreen
         (presenter ?? self).present(nav, animated: true)
     }
 
