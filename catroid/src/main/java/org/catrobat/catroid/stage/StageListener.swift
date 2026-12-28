@@ -60,4 +60,15 @@ public final class StageListener {
         stage.loadScene(target)
         stage.resumeScene()
     }
+
+    /// Starts a scene from its initial state, matching Android StageListener.startScene().
+    public func startScene(_ name: String) {
+        guard let project = ProjectManager.shared.currentProject,
+              let target = project.getSceneByName(name) else { return }
+        SoundManager.shared.stopAllSounds()
+        MidiSoundManager.shared.stopAllSounds()
+        ProjectManager.shared.currentlyPlayingScene = target
+        stage.loadScene(target, freshStart: true)
+        stage.resumeScene()
+    }
 }
