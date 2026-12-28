@@ -81,27 +81,95 @@ open class Look: Actor {
         return false
     }
 
-    public func doTouchDown(x px: Float, y py: Float, pointer: Int) -> Bool {
-        if !isLookVisible { return false }
-        var x = px
-        var y = py
-        if isFlipped() { x = (width - 1) - x }
-        y = (height - 1) - y
-        if x >= 0 && x < width && y >= 0 && y < height,
-           let pixmap = pixmap, (pixmap.getPixel(Int(x), Int(y)) & 0xFF) > 10 {
-            sprite?.look.fire(EventWrapper(eventId: EventId(EventId.tap), waitForCompletion: false))
+    private struct TouchCoordinates {
+        let x: Float
+        let y: Float
+        let isInsideArtwork: Bool
+    }
+
+    /// Converts stage coordinates back into the unscaled, unrotated Look rectangle.
+    /// The visual node is centered on x + originX / y + originY and applies scale + rotation.
+    private func touchCoordinates(stageX: Float, stageY: Float) -> TouchCoordinates? {
+        let sx = scaleX
+        let sy = scaleY
+        guard abs(sx) > 0.0001, abs(sy) > 0.0001 else { return nil }
+
+        let dx = stageX - (x + originX)
+        let dy = stageY - (y + originY)
+        let radians = rotation * .pi / 180
+        let c = cos(radians)
+        let s = sin(radians)
+        let unrotatedX = dx * c + dy * s
+        let unrotatedY = -dx * s + dy * c
+        let localX = unrotatedX / sx + originX
+        let localY = unrotatedY / sy + originY
+        let insideArtwork = localX >= 0 && localX < width && localY >= 0 && localY < height
+
+        // Tiny sprites get a 28-point minimum hit target on screen.
+        let viewBounds = view?.bounds ?? .zero
+        let fitScale: CGFloat
+        if viewBounds.width > 0, viewBounds.height > 0, size.width > 0, size.height > 0 {
+            fitScale = min(viewBounds.width / size.width, viewBounds.height / size.height)
+        } else {
+            fitScale = 1
+        }
+        let minimumTargetInScene = Float(28 / max(fitScale, 0.0001))
+        let visualWidth = width * abs(sx)
+        let visualHeight = height * abs(sy)
+        let padX = max(0, (minimumTargetInScene - visualWidth) / 2) / abs(sx)
+        let padY = max(0, (minimumTargetInScene - visualHeight) / 2) / abs(sy)
+        let insideTouchTarget = localX >= -padX && localX < width + padX
+            && localY >= -padY && localY < height + padY
+        guard insideTouchTarget else { return nil }
+        return TouchCoordinates(x: localX, y: localY, isInsideArtwork: insideArtwork)
+    }
+
+    private func fireTapEvent() {
+        sprite?.look.fire(EventWrapper(eventId: EventId(EventId.tap), waitForCompletion: false))
+    }
+
+    /// Stage-space touch entry point; supports scale, rotation and a larger target for tiny sprites.
+    public func doTouchDown(stageX: Float, stageY: Float, pointer: Int) -> Bool {
+        guard isLookVisible, let coordinates = touchCoordinates(stageX: stageX, stageY: stageY) else {
+            return false
+        }
+
+        // Preserve alpha-accurate hit testing inside the actual artwork.
+        // Only the invisible padding around a tiny sprite uses its rectangular target.
+        if !coordinates.isInsideArtwork {
+            fireTapEvent()
             return true
         }
-        return false
+
+        var pixelX = coordinates.x
+        if isFlipped() { pixelX = (width - 1) - pixelX }
+        let pixelY = (height - 1) - coordinates.y
+        guard pixelX >= 0, pixelX < width, pixelY >= 0, pixelY < height,
+              let pixmap = pixmap,
+              (pixmap.getPixel(Int(pixelX), Int(pixelY)) & 0xFF) > 10 else {
+            return false
+        }
+        fireTapEvent()
+        return true
+    }
+
+    /// Legacy local-coordinate entry point retained for callers outside StageScene.
+    public func doTouchDown(x px: Float, y py: Float, pointer: Int) -> Bool {
+        if !isLookVisible { return false }
+        var pixelX = px
+        if isFlipped() { pixelX = (width - 1) - pixelX }
+        let pixelY = (height - 1) - py
+        guard pixelX >= 0, pixelX < width, pixelY >= 0, pixelY < height,
+              let pixmap = pixmap,
+              (pixmap.getPixel(Int(pixelX), Int(pixelY)) & 0xFF) > 10 else { return false }
+        fireTapEvent()
+        return true
     }
 
     open override func hit(x px: Float, y py: Float, touchable t: Bool) -> Actor? {
         if t && touchable != .enabled { return nil }
         if !visible || !isLookVisible { return nil }
-        // px/py — координаты сцены → локальные (без учёта поворота/масштаба, как Image.hit в libGDX
-        // для неповёрнутого актёра); точная проверка по пикселям — в touchDown.
-        let lx = px - x, ly = py - y
-        return (lx >= 0 && lx < width && ly >= 0 && ly < height) ? self : nil
+        return touchCoordinates(stageX: px, stageY: py) != nil ? self : nil
     }
 
     public func setZIndex(_ index: Int) {
