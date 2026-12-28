@@ -5,17 +5,28 @@ open class SetTextAction: TemporalAction {
     var endY: Formula!
     var text: Formula!
     var scope: Scope!
-    var textActor: TextActor!
+    private var textActor: TextActor?
 
     public required init() { super.init() }
 
     open override func begin() {
         do {
-            var string: String = try text.interpretString(scope)
-            var posX: Int = try endX.interpretInteger(scope)
-            var posY: Int = try endY.interpretInteger(scope)
-            textActor = TextActor(text: string, posX: posX, posY: posY)
-            StageListener.shared.addActor(textActor)
+            let string = try text.interpretString(scope)
+            let posX = try endX.interpretInteger(scope)
+            let posY = try endY.interpretInteger(scope)
+
+            // A loop can execute this same SetText brick thousands of times.
+            // Reuse its actor instead of adding a new permanent label on every pass.
+            if textActor == nil {
+                textActor = TextActor(text: string, posX: posX, posY: posY)
+            } else {
+                textActor?.setText(string)
+                textActor?.setPosX(posX)
+                textActor?.setPosY(posY)
+            }
+            if let textActor {
+                StageListener.shared.addActor(textActor)
+            }
         } catch let exception {
             Log.e(String(describing: type(of: self)), String(describing: exception))
         }
@@ -23,9 +34,10 @@ open class SetTextAction: TemporalAction {
 
     open override func update(_ percent: Float) {
         do {
-            var str: String = try text.interpretString(scope)
-            var posX: Int = try endX.interpretInteger(scope)
-            var posY: Int = try endY.interpretInteger(scope)
+            guard let textActor else { return }
+            let str = try text.interpretString(scope)
+            let posX = try endX.interpretInteger(scope)
+            let posY = try endY.interpretInteger(scope)
             textActor.setText(str)
             textActor.setPosX(posX)
             textActor.setPosY(posY)
