@@ -649,20 +649,14 @@ public enum CatrobatScriptArchiveCodec {
 
     private static func encodeScriptInput(_ value: Any) -> CatrobatXMLNode? {
         if let variable = value as? UserVariable {
-            return CatrobatXMLNode(name: "userVariable",
-                                    attributes: ["iosSelectedVariableName": variable.name,
-                                                 "iosSelectedVariableKey": variable.deviceValueKey.uuidString],
-                                    children: [
+            return CatrobatXMLNode(name: "userVariable", children: [
                 CatrobatXMLNode(name: "name", text: variable.name),
                 CatrobatXMLNode(name: "initialIndex", text: String(variable.initialIndex)),
                 CatrobatXMLNode(name: "deviceValueKey", text: variable.deviceValueKey.uuidString)
             ])
         }
         if let list = value as? UserList {
-            return CatrobatXMLNode(name: "userList",
-                                    attributes: ["iosSelectedListName": list.name,
-                                                 "iosSelectedListKey": list.deviceListKey.uuidString],
-                                    children: [
+            return CatrobatXMLNode(name: "userList", children: [
                 CatrobatXMLNode(name: "name", text: list.name),
                 CatrobatXMLNode(name: "initialIndex", text: String(list.initialIndex)),
                 CatrobatXMLNode(name: "deviceListKey", text: list.deviceListKey.uuidString)
