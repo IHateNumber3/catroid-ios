@@ -1079,7 +1079,7 @@ public required init() { super.init() }
         variable.setVisible(true)
         for node in StageListener.shared.stage.textNodes {
             if let old = node as? ShowTextActor,
-               old.variableNameToCompare == variable.name, old.sprite === scope.sprite {
+               old.variableNameToCompare == variable.name, old.associatedSprite === scope.sprite {
                 StageListener.shared.stage.removeTextNode(old)
             }
         }
