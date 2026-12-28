@@ -681,9 +681,11 @@ public enum CatrobatScriptArchiveCodec {
                 let name = typeName(brick)
                 if terminators.contains(name) { return (result, name) }
 
-                // End/else markers are structural tokens, not executable bricks.
-                if name == "IfLogicElseBrick" || name == "IfLogicEndBrick"
-                    || name == "IfThenLogicEndBrick" || name == "LoopEndBrick" {
+                // Android archives contain both legacy and current marker names.
+                // These markers delimit branches/loops and must never become visible
+                // root-level executable blocks.
+                if ["IfLogicElseBrick", "ElseBrick", "IfLogicEndBrick",
+                    "IfThenLogicEndBrick", "LoopEndBrick", "EndBrick"].contains(name) {
                     index += 1
                     continue
                 }
@@ -698,22 +700,25 @@ public enum CatrobatScriptArchiveCodec {
                 index += 1
 
                 if composite.hasSecondaryList {
-                    let (ifBranch, stop) = parse(until: ["IfLogicElseBrick", "IfLogicEndBrick"])
+                    let elseMarkers: Set<String> = ["IfLogicElseBrick", "ElseBrick"]
+                    let endMarkers: Set<String> = ["IfLogicEndBrick", "IfThenLogicEndBrick", "EndBrick"]
+                    let (ifBranch, stop) = parse(until: elseMarkers.union(endMarkers))
                     composite.nestedBricks = ifBranch
-                    if stop == "IfLogicElseBrick" {
+                    if let stop, elseMarkers.contains(stop) {
                         index += 1
-                        let (elseBranch, end) = parse(until: ["IfLogicEndBrick"])
+                        let (elseBranch, end) = parse(until: endMarkers)
                         composite.secondaryNestedBricks = elseBranch
-                        if end == "IfLogicEndBrick" { index += 1 }
-                    } else if stop == "IfLogicEndBrick" {
+                        if let end, endMarkers.contains(end) { index += 1 }
+                    } else if let stop, endMarkers.contains(stop) {
                         index += 1
                     }
                 } else {
-                    let endMarker = name == "IfThenLogicBeginBrick"
-                        ? "IfThenLogicEndBrick" : "LoopEndBrick"
-                    let (body, stop) = parse(until: [endMarker])
+                    let endMarkers: Set<String> = name == "IfThenLogicBeginBrick"
+                        ? ["IfThenLogicEndBrick", "EndBrick"]
+                        : ["LoopEndBrick", "EndBrick"]
+                    let (body, stop) = parse(until: endMarkers)
                     composite.nestedBricks = body
-                    if stop == endMarker { index += 1 }
+                    if let stop, endMarkers.contains(stop) { index += 1 }
                 }
                 for child in composite.nestedBricks + composite.secondaryNestedBricks {
                     child.setParent(brick)
