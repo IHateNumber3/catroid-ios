@@ -532,6 +532,14 @@ public enum CatrobatScriptArchiveCodec {
                 if secondaryContainer != "secondaryNestedBricks" {
                     node.removeChildren(named: "secondaryNestedBricks")
                 }
+                if secondaryContainer != "elseBranchBricks" {
+                    node.removeChildren(named: "elseBranchBricks")
+                }
+            } else {
+                // If an else/secondary branch was removed in the editor, do not
+                // resurrect its archived XML during the next import.
+                node.removeChildren(named: "elseBranchBricks")
+                node.removeChildren(named: "secondaryNestedBricks")
             }
         }
         archived?.catrobatXMLArchive = node
