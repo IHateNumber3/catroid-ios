@@ -728,7 +728,7 @@ public enum CatrobatScriptArchiveCodec {
                 let target = resolveArchivedReference(tagNode, in: sprite?.catrobatXMLArchive) ?? tagNode
                 let uid = target[child: "uid"]?.text ?? target[child: "nfcTagUid"]?.text
                     ?? target.attributes["uid"] ?? ""
-                nfcScript.nfcTag = sprite?.nfcTagList.first { $0.nfcTagUid == uid } ?? {
+                nfcScript.nfcTag = (uid.isEmpty ? nil : sprite?.nfcTagList.first { $0.nfcTagUid == uid }) ?? {
                     let tag = NfcTagData()
                     tag.name = target[child: "name"]?.text ?? target.attributes["name"] ?? ""
                     tag.nfcTagUid = uid
