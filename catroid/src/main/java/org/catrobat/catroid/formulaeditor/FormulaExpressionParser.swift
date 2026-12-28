@@ -239,7 +239,7 @@ public enum FormulaExpressionParser {
             if value.hasPrefix("`") {
                 let unquoted = String(value.dropFirst().dropLast())
                 let decoded = unquoted
-                    .replacingOccurrences(of: "\\\`", with: "`")
+                    .replacingOccurrences(of: "\\`", with: "`")
                     .replacingOccurrences(of: "\\\\", with: "\\")
                 tokens.append(.quotedIdentifier(decoded))
             } else if value.hasPrefix("\"") || value.hasPrefix("'") {
