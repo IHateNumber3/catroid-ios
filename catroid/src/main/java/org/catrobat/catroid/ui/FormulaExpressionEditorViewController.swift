@@ -526,7 +526,7 @@ public final class FormulaExpressionEditorViewController: UIViewController, UICo
         if token == "⌫" { return token }
         if token.range(of: #"^[A-Z][A-Z0-9_]*$"#, options: .regularExpression) != nil {
             let words = token.lowercased().replacingOccurrences(of: "_", with: " ")
-            return words.prefix(1).uppercased() + words.dropFirst()
+            return String(words.prefix(1)).uppercased() + String(words.dropFirst())
         }
         return token
     }
