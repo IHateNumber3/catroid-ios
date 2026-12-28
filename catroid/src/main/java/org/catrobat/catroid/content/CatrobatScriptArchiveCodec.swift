@@ -704,7 +704,11 @@ public enum CatrobatScriptArchiveCodec {
                 guard !isScriptTriggerBrickType(brickType) else { continue }
                 decodedBricks.append(decodeBrick(brickNode, sprite: sprite))
             }
-            script.replaceBrickList(buildBrickTree(from: decodedBricks))
+            // Native Catrobat archives already store composite bodies recursively.
+            // Rebuilding those as a legacy flat stream would absorb following root
+            // blocks into the preceding loop/if. Only legacy marker streams need it.
+            script.replaceBrickList(decodedBricks)
+            rebuildScriptTreeIfNeeded(script)
         }
         // Do not call Script.setCommentedOut here: that API intentionally propagates
         // the state to every brick for an interactive bulk action. During decoding,
