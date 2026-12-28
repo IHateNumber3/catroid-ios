@@ -671,6 +671,9 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         card.isAccessibilityElement = true
         card.addTarget(self, action: #selector(brickTapped(_:)), for: .touchUpInside)
         wrapper.addArrangedSubview(card)
+        if let placementButton = visualPlacementButton(for: brick) {
+            wrapper.addArrangedSubview(placementButton)
+        }
 
         if let composite = brick as? CompositeBrick {
             let nested = makeNestedContainer(composite.nestedBricks, owner: brick, branchTitle: "Вложенные блоки")
@@ -779,6 +782,9 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         card.accessibilityIdentifier = String(describing: brick.brickID)
         card.addAction(UIAction { [weak self] _ in self?.handleNestedBrickTap(brick) }, for: .touchUpInside)
         wrapper.addArrangedSubview(card)
+        if let placementButton = visualPlacementButton(for: brick) {
+            wrapper.addArrangedSubview(placementButton)
+        }
 
         if let composite = brick as? CompositeBrick {
             wrapper.addArrangedSubview(makeNestedContainer(composite.nestedBricks, owner: brick, branchTitle: "Вложенные блоки"))
@@ -787,6 +793,68 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
             }
         }
         return wrapper
+    }
+
+    private func visualPlacementButton(for brick: Brick) -> UIButton? {
+        guard let formula = brick as? FormulaBrick,
+              let fields = visualPlacementFields(for: formula) else { return nil }
+        return reorderButton("Разместить визуально", enabled: true) { [weak self] in
+            self?.openVisualPlacement(for: formula, xField: fields.x, yField: fields.y)
+        }
+    }
+
+    private func visualPlacementFields(for brick: FormulaBrick) -> (x: AnyHashable, y: AnyHashable)? {
+        let fields = formulaFields(for: brick)
+        func rawName(_ field: AnyHashable) -> String? {
+            (field.base as? BrickField)?.rawValue
+                ?? (field.base as? AndroidBrickFormulaField)?.rawValue
+                ?? (field.base as? InputFormulaField)?.input
+        }
+        let xField = fields.first {
+            let name = rawName($0)
+            return name == "X_POSITION" || name == "X_DESTINATION"
+        }
+        let yField = fields.first {
+            let name = rawName($0)
+            return name == "Y_POSITION" || name == "Y_DESTINATION"
+        }
+        guard let xField, let yField,
+              brick.getFormulaWithBrickField(xField).isNumber(),
+              brick.getFormulaWithBrickField(yField).isNumber() else { return nil }
+        return (xField, yField)
+    }
+
+    private func openVisualPlacement(for brick: FormulaBrick, xField: AnyHashable, yField: AnyHashable) {
+        guard let scene = ProjectManager.shared.currentlyEditedScene else { return }
+        let xText = brick.getFormulaWithBrickField(xField).root?.getValue() ?? "0"
+        let yText = brick.getFormulaWithBrickField(yField).root?.getValue() ?? "0"
+        let initialX = Int((Double(xText.replacingOccurrences(of: ",", with: ".")) ?? 0).rounded())
+        let initialY = Int((Double(yText.replacingOccurrences(of: ",", with: ".")) ?? 0).rounded())
+
+        let preview: VisualPlacementViewController.Preview
+        if let compatible = brick as? AndroidCompatibleBrick,
+           ["ShowTextBrick", "ShowTextColorSizeAlignmentBrick"].contains(compatible.androidTypeName) {
+            let text = compatible.selectedUserVariable.map { String(describing: $0.value) } ?? "Текст"
+            preview = .text(text)
+        } else {
+            preview = .sprite(sprite)
+        }
+
+        let editor = VisualPlacementViewController(
+            scene: scene,
+            sprite: sprite,
+            initialX: initialX,
+            initialY: initialY,
+            preview: preview
+        ) { [weak self] x, y in
+            guard let self else { return }
+            brick.setFormulaWithBrickField(xField, Formula(Double(x)))
+            brick.setFormulaWithBrickField(yField, Formula(Double(y)))
+            self.script.setParents()
+            self.saveProject()
+            self.rebuild()
+        }
+        navigationController?.pushViewController(editor, animated: true)
     }
 
     private func findNestedBrick(_ id: UUID, in bricks: [Brick]) -> Brick? {
