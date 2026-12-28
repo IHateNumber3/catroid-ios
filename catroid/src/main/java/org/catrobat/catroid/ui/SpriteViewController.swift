@@ -1369,7 +1369,7 @@ enum CatrobatBlockPalette {
         ])
     ]
 
-    static let groups: [(String, [(String, () -> Brick)])] = buildAndroidGroups()
+    static var groups: [(String, [(String, () -> Brick)])] { buildAndroidGroups() }
 
     private static func buildAndroidGroups() -> [(String, [(String, () -> Brick)])] {
         let order = [
@@ -1389,6 +1389,18 @@ enum CatrobatBlockPalette {
                 let category = androidCategory(for: sample, legacyGroup: legacyGroup)
                 guard !category.isEmpty else { continue }
                 grouped[category, default: []].append(item)
+            }
+        }
+
+        if let sprite = ProjectManager.shared.currentSprite {
+            for userBrick in sprite.userDefinedBrickList.compactMap({ $0 as? UserDefinedBrick }) {
+                let label = userBrick.getUserDataListAsStrings(.label)
+                    .joined(separator: " ")
+                    .trimmingCharacters(in: .whitespacesAndNewlines)
+                let title = label.isEmpty ? "Пользовательский блок" : label
+                grouped["Ваши блоки", default: []].append((title, {
+                    UserDefinedBrick(copying: userBrick)
+                }))
             }
         }
 
