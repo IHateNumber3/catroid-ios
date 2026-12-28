@@ -1,5 +1,12 @@
-BUILD ERRORS: 0 unique
+BUILD ERRORS: 5 unique
 
 == Missing symbols (count) ==
+   4  size
+   1  view
 
 == First errors ==
+catroid/src/main/java/org/catrobat/catroid/content/Look.swift:109:26: error: cannot find 'view' in scope
+catroid/src/main/java/org/catrobat/catroid/content/Look.swift:111:57: error: cannot find 'size' in scope
+catroid/src/main/java/org/catrobat/catroid/content/Look.swift:111:73: error: cannot find 'size' in scope
+catroid/src/main/java/org/catrobat/catroid/content/Look.swift:112:47: error: cannot find 'size' in scope
+catroid/src/main/java/org/catrobat/catroid/content/Look.swift:112:79: error: cannot find 'size' in scope
