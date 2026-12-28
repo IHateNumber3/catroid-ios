@@ -25,7 +25,7 @@ open class ShowTextColorSizeAlignmentAction: TemporalAction {
             // Remove the previous label for this variable/sprite pair.
             for node in scene.textNodes {
                 guard let oldActor = node as? ShowTextActor else { continue }
-                if oldActor.variableNameToCompare == variableToShow.name && oldActor.sprite === scope.sprite {
+                if oldActor.variableNameToCompare == variableToShow.name && oldActor.associatedSprite === scope.sprite {
                     scene.removeTextNode(oldActor)
                 }
             }
