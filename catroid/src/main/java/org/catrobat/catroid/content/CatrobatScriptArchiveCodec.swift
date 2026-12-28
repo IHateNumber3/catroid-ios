@@ -156,11 +156,21 @@ private final class CatrobatXMLTreeParser: NSObject, XMLParserDelegate {
 public final class ArchivedBrick: BrickBaseType {
     public var archivedTypeName = ""
     public required init() { super.init() }
+
+    public override func copyState(from other: BrickBaseType) {
+        super.copyState(from: other)
+        archivedTypeName = (other as? ArchivedBrick)?.archivedTypeName ?? ""
+    }
 }
 
 /// Fallback for script subclasses not yet ported to the iOS target.
 public final class ArchivedScript: Script {
     public var archivedTypeName = ""
+    public override func copyState(from other: Script) {
+        super.copyState(from: other)
+        archivedTypeName = (other as? ArchivedScript)?.archivedTypeName ?? ""
+    }
+
     public override var scriptBrick: ScriptBrick {
         if cachedScriptBrick == nil { cachedScriptBrick = EmptyEventBrick(script: self) }
         return cachedScriptBrick!
