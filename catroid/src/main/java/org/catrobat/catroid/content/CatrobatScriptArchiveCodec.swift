@@ -49,6 +49,17 @@ public final class CatrobatXMLNode {
     public func setChild(_ child: CatrobatXMLNode) {
         if let index = children.firstIndex(where: { $0.name == child.name }) {
             children[index] = child
+            // XStream fields represented by setChild are singular. Remove duplicate
+            // stale copies so the next import cannot pick an older value.
+            var foundReplacement = false
+            children.removeAll { candidate in
+                guard candidate.name == child.name else { return false }
+                if !foundReplacement {
+                    foundReplacement = true
+                    return false
+                }
+                return true
+            }
         } else {
             children.append(child)
         }
@@ -58,6 +69,15 @@ public final class CatrobatXMLNode {
         if let child = self[child: name] {
             child.text = value
             child.children.removeAll()
+            var foundValue = false
+            children.removeAll { candidate in
+                guard candidate.name == name else { return false }
+                if !foundValue {
+                    foundValue = true
+                    return false
+                }
+                return true
+            }
         } else {
             children.append(CatrobatXMLNode(name: name, text: value))
         }
