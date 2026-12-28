@@ -473,8 +473,8 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
     private func validatedAssetURL(_ fileName: String, in directory: URL,
                                    kind: String) throws -> URL {
         guard !fileName.isEmpty, fileName != ".", fileName != "..",
-              !fileName.contains("/"), !fileName.contains("\\\\"),
-              !fileName.contains("\\0"),
+              !fileName.contains("/"), !fileName.contains("\\"),
+              !fileName.contains("\0"),
               URL(fileURLWithPath: fileName).lastPathComponent == fileName else {
             throw ProjectError.loading("The project contains an unsafe \\(kind) filename.")
         }
