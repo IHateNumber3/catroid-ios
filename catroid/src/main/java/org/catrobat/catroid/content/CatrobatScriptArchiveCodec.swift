@@ -246,11 +246,16 @@ public enum CatrobatScriptArchiveCodec {
         // Sprite.userDefinedBrickList during decoding. Keep those raw entries,
         // but do not resurrect a supported definition that the user deleted.
         let knownDefinitionTypes: Set<String> = ["UserDefinedBrick", "UserDefinedReceiverBrick"]
-        let unported = archived?.children.filter { child in
-            guard child.name == "brick" else { return false }
+        let preserved = archived?.children.filter { child in
+            // Keep future metadata and definitions whose class is not implemented.
+            // A supported definition omitted from the model was intentionally deleted.
+            guard child.name == "brick" else { return true }
             return !knownDefinitionTypes.contains(child.attributes["type"] ?? "")
         }.map { $0.deepCopy() } ?? []
-        return CatrobatXMLNode(name: "userDefinedBrickList", children: encoded + unported)
+        let list = archived?.deepCopy() ?? CatrobatXMLNode(name: "userDefinedBrickList")
+        list.name = "userDefinedBrickList"
+        list.children = encoded + preserved
+        return list
     }
 
     public static func encodeScriptList(_ scripts: [Script], sprite: Sprite? = nil) -> CatrobatXMLNode {
