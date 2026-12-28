@@ -645,25 +645,18 @@ private func presentAndroidScenePicker(for brick: AndroidCompatibleBrick,
     let isTransition = brick.androidTypeName == "SceneTransitionBrick"
     let currentScene = project.sceneList.first { scene in
         scene.spriteList.contains { $0 === sprite }
-    }
+    } ?? ProjectManager.shared.currentlyEditedScene
     let scenes = project.sceneList.filter { scene in
         !isTransition || scene !== currentScene
-    }
-    guard !scenes.isEmpty else {
-        let alert = UIAlertController(title: "Нет доступных сцен",
-                                      message: isTransition
-                                        ? "Для переключения нужна другая сцена в проекте."
-                                        : "Сначала добавь сцену в проект.",
-                                      preferredStyle: .alert)
-        alert.addAction(UIAlertAction(title: "ОК", style: .default))
-        controller.present(alert, animated: true)
-        return
     }
 
     let selectedKey = isTransition ? "sceneForTransition" : "sceneToStart"
     let selected = brick.catrobatXMLArchive?[child: selectedKey]?.text ?? ""
     let title = isTransition ? "Переключить сцену" : "Запустить сцену"
-    let sheet = UIAlertController(title: title, message: "Выбери сцену проекта.", preferredStyle: .actionSheet)
+    let message = scenes.isEmpty
+        ? "Других сцен пока нет. Создай новую сцену или отмени выбор."
+        : "Выбери сцену проекта."
+    let sheet = UIAlertController(title: title, message: message, preferredStyle: .actionSheet)
     for scene in scenes {
         let actionTitle = scene.name == selected ? "✓  \(scene.name)" : scene.name
         sheet.addAction(UIAlertAction(title: actionTitle, style: .default) { _ in
