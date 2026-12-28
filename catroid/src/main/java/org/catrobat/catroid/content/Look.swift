@@ -106,10 +106,11 @@ open class Look: Actor {
         let insideArtwork = localX >= 0 && localX < width && localY >= 0 && localY < height
 
         // Tiny sprites get a 28-point minimum hit target on screen.
-        let viewBounds = view?.bounds ?? .zero
+        let viewBounds = node.scene?.view?.bounds ?? .zero
+        let sceneSize = node.scene?.size ?? .zero
         let fitScale: CGFloat
-        if viewBounds.width > 0, viewBounds.height > 0, size.width > 0, size.height > 0 {
-            fitScale = min(viewBounds.width / size.width, viewBounds.height / size.height)
+        if viewBounds.width > 0, viewBounds.height > 0, sceneSize.width > 0, sceneSize.height > 0 {
+            fitScale = min(viewBounds.width / sceneSize.width, viewBounds.height / sceneSize.height)
         } else {
             fitScale = 1
         }
