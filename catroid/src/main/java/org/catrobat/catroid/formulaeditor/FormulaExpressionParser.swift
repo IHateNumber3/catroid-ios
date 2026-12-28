@@ -20,7 +20,7 @@ public enum FormulaExpressionParser {
             "=": 3, "==": 3, "EQUAL": 3, "!=": 3, "NOT_EQUAL": 3,
             "<": 3, "SMALLER_THAN": 3, ">": 3, "GREATER_THAN": 3,
             "<=": 3, "SMALLER_OR_EQUAL": 3, ">=": 3, "GREATER_OR_EQUAL": 3,
-            "+": 4, "-": 4, "*": 5, "/": 5, "%": 5, "^": 6
+            "+": 4, "PLUS": 4, "-": 4, "MINUS": 4, "*": 5, "MULT": 5, "/": 5, "DIVIDE": 5, "%": 5, "MOD": 5, "^": 6, "POW": 6
         ]
 
         mutating func expression(_ minimum: Int = 0) throws -> FormulaElement {
@@ -28,7 +28,7 @@ public enum FormulaExpressionParser {
             while case let .op(symbol) = current, let priority = precedence[symbol], priority >= minimum {
                 advance()
                 let rhs = try expression(priority + (symbol == "^" ? 0 : 1))
-                if symbol == "%" {
+                if symbol == "%" || symbol == "MOD" {
                     // MOD is a Catrobat function, not an executable Operators.MOD
                     // node. Building a function node keeps evaluation consistent
                     // with Android's MathFunctionProvider.
@@ -37,12 +37,12 @@ public enum FormulaExpressionParser {
                 }
                 let raw: String
                 switch symbol {
-                case "+": raw = Operators.plus.rawValue
-                case "-": raw = Operators.minus.rawValue
-                case "*": raw = Operators.mult.rawValue
-                case "/": raw = Operators.divide.rawValue
+                case "+", "PLUS": raw = Operators.plus.rawValue
+                case "-", "MINUS": raw = Operators.minus.rawValue
+                case "*", "MULT": raw = Operators.mult.rawValue
+                case "/", "DIVIDE": raw = Operators.divide.rawValue
                 case "%": raw = Operators.mod.rawValue
-                case "^": raw = Operators.pow.rawValue
+                case "^", "POW": raw = Operators.pow.rawValue
                 case "AND", "LOGICAL_AND": raw = Operators.logicalAnd.rawValue
                 case "OR", "LOGICAL_OR": raw = Operators.logicalOr.rawValue
                 case "=", "==", "EQUAL": raw = Operators.equal.rawValue
@@ -246,7 +246,7 @@ public enum FormulaExpressionParser {
             } else if value == "(" { tokens.append(.left) }
             else if value == ")" { tokens.append(.right) }
             else if value == "," { tokens.append(.comma) }
-            else if ["+", "-", "*", "/", "%", "^", "<", ">", "<=", ">=", "=", "==", "!=", "AND", "OR", "NOT", "LOGICAL_AND", "LOGICAL_OR", "LOGICAL_NOT", "EQUAL", "NOT_EQUAL", "SMALLER_THAN", "GREATER_THAN", "SMALLER_OR_EQUAL", "GREATER_OR_EQUAL", "×", "÷", "−", "≤", "≥", "≠"].contains(value.uppercased()) {
+            else if ["+", "-", "*", "/", "%", "^", "<", ">", "<=", ">=", "=", "==", "!=", "AND", "OR", "NOT", "LOGICAL_AND", "LOGICAL_OR", "LOGICAL_NOT", "EQUAL", "NOT_EQUAL", "SMALLER_THAN", "GREATER_THAN", "SMALLER_OR_EQUAL", "GREATER_OR_EQUAL", "PLUS", "MINUS", "MULT", "DIVIDE", "MOD", "POW", "×", "÷", "−", "≤", "≥", "≠"].contains(value.uppercased()) {
                 let normalized: [String: String] = ["×": "*", "÷": "/", "−": "-", "≤": "<=", "≥": ">=", "≠": "!="]
                 tokens.append(.op(normalized[value.uppercased()] ?? value.uppercased()))
             } else { tokens.append(.identifier(value)) }
