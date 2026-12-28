@@ -627,8 +627,7 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
     }
 
     private func decodeVariable(_ node: CatrobatXMLNode) -> UserVariable {
-        let name = (archivedUserDataText(node, key: "name") ?? node.text)
-            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let name = archivedUserDataText(node, key: "name") ?? node.text
         let variable = UserVariable(name: name)
         variable.initialIndex = Int(archivedUserDataText(node, key: "initialIndex") ?? "") ?? -1
         if let key = UUID(uuidString: archivedUserDataText(node, key: "deviceValueKey") ?? "") {
@@ -638,8 +637,7 @@ public final class CatrobatProjectArchiveSerializer: ProjectSerializing {
     }
 
     private func decodeUserList(_ node: CatrobatXMLNode) -> UserList {
-        let name = (archivedUserDataText(node, key: "name") ?? node.text)
-            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let name = archivedUserDataText(node, key: "name") ?? node.text
         let list = UserList(name: name)
         list.initialIndex = Int(archivedUserDataText(node, key: "initialIndex") ?? "") ?? -1
         if let key = UUID(uuidString: archivedUserDataText(node, key: "deviceListKey") ?? "") {
