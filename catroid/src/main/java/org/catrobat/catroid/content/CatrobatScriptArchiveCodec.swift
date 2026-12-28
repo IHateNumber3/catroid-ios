@@ -938,6 +938,16 @@ public enum CatrobatScriptArchiveCodec {
         }
     }
 
+    /// Resolve the Android archive class name without allowing an empty fallback
+    /// marker to hide the concrete Swift type.
+    private static func brickTypeName(_ brick: Brick) -> String {
+        let archived = (brick as? ArchivedBrick)?.archivedTypeName
+        if let archived, !archived.isEmpty { return archived }
+        let compatible = (brick as? AndroidCompatibleBrick)?.androidTypeName
+        if let compatible, !compatible.isEmpty { return compatible }
+        return String(describing: type(of: brick))
+    }
+
     /// Migrates projects whose script brickList still contains Android's flat
     /// begin/body/else/end sequence. Already-tree-shaped scripts are left untouched.
     public static func rebuildScriptTreeIfNeeded(_ script: Script) {
@@ -946,9 +956,7 @@ public enum CatrobatScriptArchiveCodec {
             "IfThenLogicEndBrick", "LoopEndBrick", "EndBrick"
         ]
         let hasFlatMarkers = script.brickList.contains { brick in
-            let name = (brick as? ArchivedBrick)?.archivedTypeName
-                ?? (brick as? AndroidCompatibleBrick)?.androidTypeName
-                ?? String(describing: type(of: brick))
+            let name = brickTypeName(brick)
             return structuralNames.contains(name)
         }
         guard hasFlatMarkers else { return }
@@ -964,9 +972,7 @@ public enum CatrobatScriptArchiveCodec {
         var index = 0
 
         func typeName(_ brick: Brick) -> String {
-            (brick as? ArchivedBrick)?.archivedTypeName
-                ?? (brick as? AndroidCompatibleBrick)?.androidTypeName
-                ?? String(describing: type(of: brick))
+            brickTypeName(brick)
         }
 
         func parse(until terminators: Set<String>) -> ([Brick], String?) {
@@ -1793,8 +1799,7 @@ public enum CatrobatScriptArchiveCodec {
     }
 
     private static func isScriptTriggerBrick(_ brick: Brick) -> Bool {
-        let typeName = (brick as? ArchivedBrick)?.archivedTypeName
-            ?? String(describing: type(of: brick))
+        let typeName = brickTypeName(brick)
         return isScriptTriggerBrickType(typeName)
     }
 
