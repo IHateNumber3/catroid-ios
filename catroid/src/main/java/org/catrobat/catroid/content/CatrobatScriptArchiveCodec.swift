@@ -478,9 +478,11 @@ public enum CatrobatScriptArchiveCodec {
             // store their body in <loopBricks>, not the iOS model's <nestedBricks>.
             let fallbackPrimary: String
             if brick is RepeatBrick || brick is ForeverBrick || brick is RepeatUntilBrick
+                || brick is ForItemInUserListBrick || brick is ForVariableFromToBrick
                 || brick is ParameterizedBrick {
-                // RepeatBrick subclasses, plus ParameterizedBrick, use Android's
-                // <loopBricks> container even when the block is newly created on iOS.
+                // Counted loops implement CompositeBrick directly rather than
+                // inheriting RepeatBrick, but Android still stores their body in
+                // <loopBricks>.
                 fallbackPrimary = "loopBricks"
             } else if brick is IfLogicBeginBrick || brick is IfThenLogicBeginBrick
                 || brick is PhiroIfLogicBeginBrick {
