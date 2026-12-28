@@ -227,7 +227,7 @@ public enum FormulaExpressionParser {
     public static func parse(_ source: String,
                              userListNames: Set<String> = [],
                              userDefinedBrickInputNames: Set<String> = []) throws -> Formula {
-        let pattern = #"`(?:\\.|[^`\\])*`|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[0-9]+(?:[.,][0-9]+)?(?:[eE][+-]?[0-9]+)?|[A-Za-zА-Яа-яЁё_][A-Za-zА-Яа-яЁё0-9_]*|<=|>=|!=|==|[×÷−≤≥≠+*/%^(),<>=-]"#
+        let pattern = #"`(?:\\.|[^`\\])*`|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)(?:[eE][+-]?[0-9]+)?|[A-Za-zА-Яа-яЁё_][A-Za-zА-Яа-яЁё0-9_]*|<=|>=|!=|==|[×÷−≤≥≠+*/%^(),<>=-]"#
         let regex = try NSRegularExpression(pattern: pattern)
         let ns = source as NSString
         let matches = regex.matches(in: source, range: NSRange(location: 0, length: ns.length))
