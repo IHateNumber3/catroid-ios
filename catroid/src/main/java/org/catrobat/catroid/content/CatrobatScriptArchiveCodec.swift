@@ -412,7 +412,10 @@ public enum CatrobatScriptArchiveCodec {
             ])
         }
         func userVariableNode(_ variable: UserVariable) -> CatrobatXMLNode {
-            CatrobatXMLNode(name: "userVariable", children: [
+            CatrobatXMLNode(name: "userVariable",
+                            attributes: ["iosSelectedVariableName": variable.name,
+                                         "iosSelectedVariableKey": variable.deviceValueKey.uuidString],
+                            children: [
                 CatrobatXMLNode(name: "name", text: variable.name),
                 CatrobatXMLNode(name: "initialIndex", text: String(variable.initialIndex)),
                 CatrobatXMLNode(name: "deviceValueKey", text: variable.deviceValueKey.uuidString)
@@ -1192,9 +1195,24 @@ public enum CatrobatScriptArchiveCodec {
         }
 
         let candidates = canonicalCandidates()
+        var selectedNodes: [CatrobatXMLNode] = []
         for brickNode in root.descendants(named: "brick") {
-            guard let selectedNode = brickNode[child: "userVariable"],
-                  let selectedName = selectedNode.attributes["iosSelectedVariableName"] else { continue }
+            if let selected = brickNode[child: "userVariable"],
+               selected.attributes["iosSelectedVariableName"] != nil {
+                selectedNodes.append(selected)
+            }
+            // ForItemInUserListBrick stores its variable in UserData rather than
+            // the ordinary <userVariable> field. Rebind that aliased object too.
+            if let entry = brickNode.children.first(where: {
+                $0.name == "userData" && $0.attributes["category"] == "FOR_ITEM_IN_USERLIST_VARIABLE"
+            }), let selected = entry.children.first,
+               selected.name == "userVariable",
+               selected.attributes["iosSelectedVariableName"] != nil {
+                selectedNodes.append(selected)
+            }
+        }
+        for selectedNode in selectedNodes {
+            guard let selectedName = selectedNode.attributes["iosSelectedVariableName"] else { continue }
             let selectedKey = selectedNode.attributes["iosSelectedVariableKey"]
             let target = candidates.first { candidate in
                 if let selectedKey, !selectedKey.isEmpty {
