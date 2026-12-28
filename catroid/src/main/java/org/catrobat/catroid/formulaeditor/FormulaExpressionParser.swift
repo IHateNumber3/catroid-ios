@@ -19,7 +19,7 @@ public enum FormulaExpressionParser {
         // interpreter: equality, relational comparisons, arithmetic, then power.
         private let precedence: [String: Int] = [
             "OR": 1, "LOGICAL_OR": 1, "AND": 2, "LOGICAL_AND": 2,
-            "=": 3, "==": 3, "EQUAL": 3, "!=": 3, "NOT_EQUAL": 3,
+            "=": 3, "==": 3, "EQUAL": 3, "!=": 4, "NOT_EQUAL": 4,
             "<": 4, "SMALLER_THAN": 4, ">": 4, "GREATER_THAN": 4,
             "<=": 4, "SMALLER_OR_EQUAL": 4, ">=": 4, "GREATER_OR_EQUAL": 4,
             "+": 5, "PLUS": 5, "-": 5, "MINUS": 5,
