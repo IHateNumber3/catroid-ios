@@ -145,15 +145,23 @@ public final class VisualPlacementViewController: UIViewController {
         switch preview {
         case .sprite(let sprite):
             isTextPreview = false
-            let look = sprite.look
-            let path = look.imagePath.isEmpty ? sprite.lookList.first?.file.path ?? "" : look.imagePath
-            previewImage = path.isEmpty ? nil : UIImage(contentsOfFile: path)
-            movableImageView.image = previewImage ?? UIImage(systemName: "photo")
-            let width = look.width > 0 ? CGFloat(look.width) : (previewImage?.size.width ?? 48)
-            let height = look.height > 0 ? CGFloat(look.height) : (previewImage?.size.height ?? 48)
-            previewSize = CGSize(width: max(24, width * abs(CGFloat(look.scaleX))),
-                                 height: max(24, height * abs(CGFloat(look.scaleY))))
-            previewRotation = -CGFloat(look.node.zRotation)
+            if let look = sprite.look {
+                let path = look.imagePath.isEmpty ? sprite.lookList.first?.file.path ?? "" : look.imagePath
+                previewImage = path.isEmpty ? nil : UIImage(contentsOfFile: path)
+                movableImageView.image = previewImage ?? UIImage(systemName: "photo")
+                let width = look.width > 0 ? CGFloat(look.width) : (previewImage?.size.width ?? 48)
+                let height = look.height > 0 ? CGFloat(look.height) : (previewImage?.size.height ?? 48)
+                previewSize = CGSize(width: max(24, width * abs(CGFloat(look.scaleX))),
+                                     height: max(24, height * abs(CGFloat(look.scaleY))))
+                previewRotation = -CGFloat(look.node.zRotation)
+            } else {
+                // A sprite can temporarily have no active Look while its editor is loading.
+                // Keep the placement control usable with a neutral placeholder.
+                previewImage = nil
+                movableImageView.image = UIImage(systemName: "photo")
+                previewSize = CGSize(width: 48, height: 48)
+                previewRotation = 0
+            }
         case .text(let value):
             isTextPreview = true
             movableTextLabel.text = value.isEmpty ? "Текст" : value
