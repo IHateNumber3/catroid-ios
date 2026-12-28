@@ -1371,10 +1371,17 @@ public enum CatrobatScriptArchiveCodec {
 
         if encoded.name == "additionalChildren" {
             let oldChildren = result.children
-            result.children = encoded.children.enumerated().map { index, child in
-                let old = oldChildren.indices.contains(index) ? oldChildren[index] : nil
-                return mergeFormulaElementNode(child, archived: old)
+            let formulaChildren = encoded.children.enumerated().map { index, child in
+                let old = oldChildren.filter { $0.name == child.name }
+                let matchingOld = old.indices.contains(index) ? old[index] : nil
+                return mergeFormulaElementNode(child, archived: matchingOld)
             }
+            // Preserve extension nodes inside additionalChildren without keeping
+            // stale FormulaElement nodes when the user changes the argument count.
+            let unknownChildren = oldChildren
+                .filter { $0.name != "FormulaElement" }
+                .map { $0.deepCopy() }
+            result.children = formulaChildren + unknownChildren
             return result
         }
 
