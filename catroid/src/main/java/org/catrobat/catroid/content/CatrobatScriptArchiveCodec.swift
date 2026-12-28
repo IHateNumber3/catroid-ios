@@ -845,34 +845,36 @@ public enum CatrobatScriptArchiveCodec {
     public static func updateArchivedLookReference(_ lookNode: CatrobatXMLNode,
                                                    selectedLook: LookData,
                                                    in sprite: Sprite) {
-        guard let index = sprite.lookList.firstIndex(where: { $0 === selectedLook }),
-              let reference = lookNode.attributes["reference"],
-              let marker = reference.range(of: "lookList/look", options: .backwards) else {
+        if let index = sprite.lookList.firstIndex(where: { $0 === selectedLook }),
+           let reference = lookNode.attributes["reference"],
+           let marker = reference.range(of: "lookList/look", options: .backwards) {
+            let prefix = String(reference[..<marker.upperBound])
+            lookNode.attributes = ["reference": prefix + (index == 0 ? "" : "[\(index + 1)]")]
+            lookNode.text = ""
+            lookNode.children.removeAll()
+        } else {
+            lookNode.attributes.removeValue(forKey: "reference")
             lookNode.attributes["name"] = selectedLook.name
             if let fileName = selectedLook.fileName { lookNode.attributes["fileName"] = fileName }
-            return
         }
-        let prefix = String(reference[..<marker.upperBound])
-        lookNode.attributes = ["reference": prefix + (index == 0 ? "" : "[\(index + 1)]")]
-        lookNode.text = ""
-        lookNode.children.removeAll()
     }
 
     /// Keep NFC script selections attached to the canonical tag in nfcTagList.
     public static func updateArchivedNfcTagReference(_ tagNode: CatrobatXMLNode,
                                                      selectedTag: NfcTagData,
                                                      in sprite: Sprite) {
-        guard let index = sprite.nfcTagList.firstIndex(where: { $0 === selectedTag }),
-              let reference = tagNode.attributes["reference"],
-              let marker = reference.range(of: "nfcTagList/nfcTag", options: .backwards) else {
+        if let index = sprite.nfcTagList.firstIndex(where: { $0 === selectedTag }),
+           let reference = tagNode.attributes["reference"],
+           let marker = reference.range(of: "nfcTagList/nfcTag", options: .backwards) {
+            let prefix = String(reference[..<marker.upperBound])
+            tagNode.attributes = ["reference": prefix + (index == 0 ? "" : "[\(index + 1)]")]
+            tagNode.text = ""
+            tagNode.children.removeAll()
+        } else {
+            tagNode.attributes.removeValue(forKey: "reference")
             tagNode.setText(selectedTag.name, forChild: "name")
             tagNode.setText(selectedTag.nfcTagUid, forChild: "uid")
-            return
         }
-        let prefix = String(reference[..<marker.upperBound])
-        tagNode.attributes = ["reference": prefix + (index == 0 ? "" : "[\(index + 1)]")]
-        tagNode.text = ""
-        tagNode.children.removeAll()
     }
 
     /// Resolves Android/XStream sound references such as
