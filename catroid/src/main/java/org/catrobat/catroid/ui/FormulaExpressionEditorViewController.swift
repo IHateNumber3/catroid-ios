@@ -5,6 +5,7 @@ import UIKit
 public final class FormulaExpressionEditorViewController: UIViewController, UIColorPickerViewControllerDelegate {
     private let initialValue: String
     private var variables: [String]
+    private var lists: [String]
     private let onSave: (String) -> Void
     private let onCreateVariable: ((String) -> Void)?
     private var showsColorPicker = false
@@ -12,6 +13,7 @@ public final class FormulaExpressionEditorViewController: UIViewController, UICo
     private let hexButton = UIButton(type: .system)
     private let field = UITextField()
     private let variableButton = UIButton(type: .system)
+    private let listButton = UIButton(type: .system)
     private let category = UISegmentedControl(items: ["Матем.", "Логика", "Текст", "Списки", "Датчики", "Перем."])
     private let keys = UIStackView()
 
@@ -24,9 +26,10 @@ public final class FormulaExpressionEditorViewController: UIViewController, UICo
         []
     ]
 
-    public init(value: String, variables: [String], onCreateVariable: ((String) -> Void)? = nil, showsColorPicker: Bool = false, onSave: @escaping (String) -> Void) {
+    public init(value: String, variables: [String], lists: [String] = [], onCreateVariable: ((String) -> Void)? = nil, showsColorPicker: Bool = false, onSave: @escaping (String) -> Void) {
         initialValue = value
         self.variables = variables
+        self.lists = lists
         self.onCreateVariable = onCreateVariable
         self.showsColorPicker = showsColorPicker
         self.onSave = onSave
@@ -59,6 +62,15 @@ public final class FormulaExpressionEditorViewController: UIViewController, UICo
         variableButton.layer.borderColor = CatroidMaterial3.outline.withAlphaComponent(0.55).cgColor
         variableButton.addTarget(self, action: #selector(chooseVariable), for: .touchUpInside)
         variableButton.translatesAutoresizingMaskIntoConstraints = false
+        listButton.setTitle("☷  Выбрать список", for: .normal)
+        listButton.titleLabel?.font = .systemFont(ofSize: 15, weight: .semibold)
+        listButton.backgroundColor = CatroidMaterial3.surfaceContainerHigh
+        listButton.setTitleColor(CatroidMaterial3.primary, for: .normal)
+        listButton.layer.cornerRadius = 12
+        listButton.layer.borderWidth = 1
+        listButton.layer.borderColor = CatroidMaterial3.outline.withAlphaComponent(0.55).cgColor
+        listButton.addTarget(self, action: #selector(chooseList), for: .touchUpInside)
+        listButton.translatesAutoresizingMaskIntoConstraints = false
         colorButton.setTitle("🎨  Цвет", for: .normal)
         colorButton.backgroundColor = CatroidMaterial3.surfaceContainerHigh
         colorButton.setTitleColor(CatroidMaterial3.primary, for: .normal)
@@ -82,6 +94,7 @@ public final class FormulaExpressionEditorViewController: UIViewController, UICo
         scroll.addSubview(keys)
         view.addSubview(field)
         view.addSubview(variableButton)
+        view.addSubview(listButton)
         view.addSubview(colorButton)
         view.addSubview(hexButton)
         view.addSubview(category)
@@ -94,8 +107,12 @@ public final class FormulaExpressionEditorViewController: UIViewController, UICo
             variableButton.topAnchor.constraint(equalTo: field.bottomAnchor, constant: 8),
             variableButton.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 14),
             variableButton.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -14),
-            variableButton.heightAnchor.constraint(equalToConstant: 44),
-            colorButton.topAnchor.constraint(equalTo: variableButton.bottomAnchor, constant: 6),
+            variableButton.heightAnchor.constraint(equalToConstant: 42),
+            listButton.topAnchor.constraint(equalTo: variableButton.bottomAnchor, constant: 6),
+            listButton.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 14),
+            listButton.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -14),
+            listButton.heightAnchor.constraint(equalToConstant: 42),
+            colorButton.topAnchor.constraint(equalTo: listButton.bottomAnchor, constant: 6),
             colorButton.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 14),
             colorButton.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -14),
             colorButton.heightAnchor.constraint(equalToConstant: 40),
@@ -103,7 +120,7 @@ public final class FormulaExpressionEditorViewController: UIViewController, UICo
             hexButton.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 14),
             hexButton.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -14),
             hexButton.heightAnchor.constraint(equalToConstant: 30),
-            category.topAnchor.constraint(equalTo: showsColorPicker ? hexButton.bottomAnchor : variableButton.bottomAnchor, constant: 10),
+            category.topAnchor.constraint(equalTo: showsColorPicker ? hexButton.bottomAnchor : listButton.bottomAnchor, constant: 10),
             category.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 10),
             category.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -10),
             scroll.topAnchor.constraint(equalTo: category.bottomAnchor, constant: 12),
@@ -196,6 +213,23 @@ public final class FormulaExpressionEditorViewController: UIViewController, UICo
         sheet.addAction(UIAlertAction(title: "＋ Создать переменную…", style: .default) { [weak self] _ in self?.promptForVariable() })
         sheet.addAction(UIAlertAction(title: "Отмена", style: .cancel))
         if let pop = sheet.popoverPresentationController { pop.sourceView = variableButton; pop.sourceRect = variableButton.bounds }
+        present(sheet, animated: true)
+    }
+
+    public func updateLists(_ names: [String]) {
+        lists = Array(NSOrderedSet(array: names)).compactMap { $0 as? String }.sorted()
+    }
+
+    @objc private func chooseList() {
+        let sheet = UIAlertController(title: "Выбрать список", message: "Список вставится в текущую позицию формулы.", preferredStyle: .actionSheet)
+        if lists.isEmpty {
+            sheet.message = "В этом проекте пока нет списков."
+        }
+        for name in lists {
+            sheet.addAction(UIAlertAction(title: name, style: .default) { [weak self] _ in self?.insert(name) })
+        }
+        sheet.addAction(UIAlertAction(title: "Отмена", style: .cancel))
+        if let pop = sheet.popoverPresentationController { pop.sourceView = listButton; pop.sourceRect = listButton.bounds }
         present(sheet, animated: true)
     }
 
