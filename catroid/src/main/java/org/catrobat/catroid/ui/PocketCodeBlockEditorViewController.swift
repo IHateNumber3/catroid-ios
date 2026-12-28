@@ -1593,9 +1593,12 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
         let project = ProjectManager.shared.currentProject
         var availableVariables = sprite.userVariables + (project?.userVariables ?? []) + (project?.multiplayerVariables ?? [])
         let variableNames = Array(Set(availableVariables.map { $0.name })).sorted()
+        let availableLists = sprite.userLists + (project?.userLists ?? [])
+        let listNames = Set(availableLists.map { $0.name })
         let editor = FormulaExpressionEditorViewController(
             value: current,
             variables: variableNames,
+            lists: Array(listNames).sorted(),
             onCreateVariable: { [weak self] name in
                 guard let self else { return }
                 guard !availableVariables.contains(where: { $0.name == name }) else { return }
@@ -1610,7 +1613,7 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
                 brick.setFormulaWithBrickField(field, Formula(value))
             } else {
                 do {
-                    let formula = try FormulaExpressionParser.parse(value)
+                    let formula = try FormulaExpressionParser.parse(value, userListNames: listNames)
                     var unknown: [String] = []
                     func collect(_ node: FormulaElement?) {
                         guard let node else { return }
