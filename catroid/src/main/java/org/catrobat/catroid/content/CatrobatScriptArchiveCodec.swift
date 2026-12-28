@@ -878,7 +878,9 @@ public enum CatrobatScriptArchiveCodec {
            let reference = lookNode.attributes["reference"],
            let marker = reference.range(of: "lookList/look", options: .backwards) {
             let prefix = String(reference[..<marker.upperBound])
-            lookNode.attributes = ["reference": prefix + (index == 0 ? "" : "[\(index + 1)]")]
+            lookNode.attributes.removeValue(forKey: "name")
+            lookNode.attributes.removeValue(forKey: "fileName")
+            lookNode.attributes["reference"] = prefix + (index == 0 ? "" : "[\(index + 1)]")
             lookNode.text = ""
             lookNode.children.removeAll()
         } else {
@@ -900,7 +902,7 @@ public enum CatrobatScriptArchiveCodec {
            let reference = tagNode.attributes["reference"],
            let marker = reference.range(of: "nfcTagList/nfcTag", options: .backwards) {
             let prefix = String(reference[..<marker.upperBound])
-            tagNode.attributes = ["reference": prefix + (index == 0 ? "" : "[\(index + 1)]")]
+            tagNode.attributes["reference"] = prefix + (index == 0 ? "" : "[\(index + 1)]")
             tagNode.text = ""
             tagNode.children.removeAll()
         } else {
@@ -1351,7 +1353,10 @@ public enum CatrobatScriptArchiveCodec {
             }
             if let target, target !== selectedNode,
                let path = relativePath(from: selectedNode, to: target) {
-                selectedNode.attributes = ["reference": path]
+                selectedNode.attributes.removeValue(forKey: "iosSelectedVariableName")
+                selectedNode.attributes.removeValue(forKey: "iosSelectedVariableKey")
+                selectedNode.attributes.removeValue(forKey: "iosSelectedVariableInitialIndex")
+                selectedNode.attributes["reference"] = path
                 selectedNode.text = ""
                 selectedNode.children.removeAll()
             } else {
@@ -1440,7 +1445,10 @@ public enum CatrobatScriptArchiveCodec {
                 return value(candidate, "name") == selectedName
             }
             if let target, target !== selected, let path = relativePath(from: selected, to: target) {
-                selected.attributes = ["reference": path]
+                selected.attributes.removeValue(forKey: "iosSelectedListName")
+                selected.attributes.removeValue(forKey: "iosSelectedListKey")
+                selected.attributes.removeValue(forKey: "iosSelectedListInitialIndex")
+                selected.attributes["reference"] = path
                 selected.text = ""
                 selected.children.removeAll()
             } else {
