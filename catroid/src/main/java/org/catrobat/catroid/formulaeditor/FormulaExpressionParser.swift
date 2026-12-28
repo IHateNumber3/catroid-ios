@@ -228,6 +228,8 @@ public enum FormulaExpressionParser {
         let regex = try NSRegularExpression(pattern: pattern)
         let ns = source as NSString
         let matches = regex.matches(in: source, range: NSRange(location: 0, length: ns.length))
+        // Keep the parser's recursion bounded like Android's MAXIMUM_TOKENS_TO_PARSE.
+        guard matches.count <= 1000 else { throw ParseError.invalidExpression }
         var tokens: [Token] = []
         var end = 0
         for match in matches {
