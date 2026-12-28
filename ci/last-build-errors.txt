@@ -1,6 +1,5 @@
-BUILD ERRORS: 1 unique
+BUILD ERRORS: 0 unique
 
 == Missing symbols (count) ==
 
 == First errors ==
-catroid/src/main/java/org/catrobat/catroid/content/actions/IOSMissingActionAdapters.swift:1082:64: error: 'sprite' is inaccessible due to 'private' protection level
