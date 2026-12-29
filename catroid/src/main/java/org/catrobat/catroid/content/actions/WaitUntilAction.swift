@@ -38,5 +38,6 @@ open class WaitUntilAction: Action {
 
     open override func restart() {
         completed = false
+        currentTime = 0
     }
 }
