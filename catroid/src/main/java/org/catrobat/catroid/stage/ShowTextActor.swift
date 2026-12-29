@@ -21,6 +21,10 @@ public final class ShowTextActor: SKNode {
 
     public private(set) var variableNameToCompare: String
 
+    /// Cached render state: avoid touching SpriteKit text nodes unless the value or visibility changed.
+    private var lastRenderedText: String?
+    private var lastRenderedHidden: Bool?
+
     public init(userVariable: UserVariable,
                 xPosition: Int,
                 yPosition: Int,
@@ -102,20 +106,19 @@ public final class ShowTextActor: SKNode {
     /// The brick's stored UserVariable can be a detached XML/editor instance; its value
     /// is not necessarily the object updated by Set Variable actions at runtime.
     public func updateVariables() {
-        guard let project = ProjectManager.shared.currentProject else {
-            labelNode.isHidden = true
+        guard ProjectManager.shared.currentProject != nil else {
+            applyRenderedState(text: nil, hidden: true)
             return
         }
 
         if variableToShow.isDummy {
-            labelNode.text = "No variable selected"
-            labelNode.isHidden = false
+            applyRenderedState(text: "No variable selected", hidden: false)
             return
         }
 
         guard let liveVariable = Self.resolveLiveVariable(named: variableNameToCompare, sprite: sprite),
               liveVariable.isVisible else {
-            labelNode.isHidden = true
+            applyRenderedState(text: nil, hidden: true)
             return
         }
 
@@ -135,8 +138,18 @@ public final class ShowTextActor: SKNode {
             rendered = String(describing: value)
         }
 
-        labelNode.text = rendered
-        labelNode.isHidden = rendered.isEmpty
+        applyRenderedState(text: rendered, hidden: rendered.isEmpty)
+    }
+
+    private func applyRenderedState(text: String?, hidden: Bool) {
+        if lastRenderedText != text {
+            labelNode.text = text
+            lastRenderedText = text
+        }
+        if lastRenderedHidden != hidden {
+            labelNode.isHidden = hidden
+            lastRenderedHidden = hidden
+        }
     }
 
     private static func parseColor(_ value: String) -> UIColor {
