@@ -69,9 +69,13 @@ public class StageScene: SKScene {
 
     @discardableResult
     public func removeClonedSpriteFromStage(_ sprite: Sprite) -> Bool {
-        guard sprite.isClone else { return false }
+        guard sprite.isClone,
+              let index = sprites.firstIndex(where: { $0 === sprite }) else { return false }
         removeBubbleActorForSprite(sprite)
-        sprites.removeAll { $0 === sprite }
+        sprite.releaseAllPointers()
+        sprite.look?.node.removeFromParent()
+        sprites.remove(at: index)
+        sprite.invalidate()
         return true
     }
 
@@ -244,13 +248,47 @@ public class StageScene: SKScene {
     
     // MARK: - Работа со спрайтами и клонами
     
-    public func cloneSprite(_ cloneMe: Sprite) {
-        // Логика клонирования спрайта на iOS-сцене
-        print("[\(StageScene.tag)] Cloning sprite...")
+    private static var nextCloneIdentifier: UInt64 = 0
+
+    @discardableResult
+    public func cloneSprite(_ cloneMe: Sprite) -> Sprite? {
+        guard sprites.contains(where: { $0 === cloneMe }),
+              let sourceLookData = cloneMe.look?.lookData else { return nil }
+
+        Self.nextCloneIdentifier &+= 1
+        let clone = Sprite(name: "\(cloneMe.name)-c\(Self.nextCloneIdentifier)")
+        clone.isClone = true
+        clone.myOriginal = cloneMe.isClone ? (cloneMe.myOriginal ?? cloneMe) : cloneMe
+        clone.actionFactory = cloneMe.actionFactory
+        clone.lookList = cloneMe.lookList.map { $0.clone() }
+        clone.soundList = cloneMe.soundList
+        clone.nfcTagList = cloneMe.nfcTagList.map { $0.clone() }
+        clone.userVariables = cloneMe.getUserVariablesCopy()
+        clone.userLists = cloneMe.getUserListsCopy()
+        clone.userDefinedBrickList = cloneMe.userDefinedBrickList.compactMap { $0.clone() }
+        clone.scriptList = cloneMe.scriptList.map { $0.clone() }
+
+        clone.look = Look(sprite: clone)
+        if let index = cloneMe.lookList.firstIndex(where: { $0 === sourceLookData }),
+           clone.lookList.indices.contains(index) {
+            clone.look.setLookData(clone.lookList[index])
+        } else if let first = clone.lookList.first {
+            clone.look.setLookData(first)
+        }
+        cloneMe.look.copyTo(clone.look)
+        clone.penConfiguration = cloneMe.penConfiguration
+        clone.plot = cloneMe.plot
+        clone.runningStitch = cloneMe.runningStitch
+
+        registerSprite(clone)
+        addActor(clone.look)
+        clone.initConditionScriptTriggers()
+        clone.initIfConditionBrickTriggers()
+        clone.initializeEventThreads(startType: .startAsClone)
+        return clone
     }
-    
+
     public func removeClonedSprite(_ sprite: Sprite) -> Bool {
-        // Удаление клона со сцены
-        return true
+        return removeClonedSpriteFromStage(sprite)
     }
 }
