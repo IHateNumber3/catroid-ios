@@ -21,10 +21,13 @@ public final class MidiSoundManager {
 
     public func playSoundFileWithStartTime(_ path: String, _ sprite: Sprite, _ offsetMilliseconds: Int) {
         stopSameSoundInSprite(path, sprite)
-        guard FileManager.default.fileExists(atPath: path),
-              let bankURL = resolveSoundBankURL(),
-              let player = try? AVMIDIPlayer(contentsOf: URL(fileURLWithPath: path), soundBankURL: bankURL) else {
-            // iOS requires an explicit SoundFont2/DLS bank; never report silent playback as active.
+        guard FileManager.default.fileExists(atPath: path) else { return }
+        guard let bankURL = resolveSoundBankURL() else {
+            NSLog("Catroid MIDI: add a SoundFont2/DLS bank (for example catroid_gm.sf2) to the app bundle or Documents/soundfonts.")
+            return
+        }
+        guard let player = try? AVMIDIPlayer(contentsOf: URL(fileURLWithPath: path), soundBankURL: bankURL) else {
+            NSLog("Catroid MIDI: failed to open MIDI file or sound bank at %@", bankURL.path)
             return
         }
 
