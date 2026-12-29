@@ -256,7 +256,7 @@ public final class PlaySoundAtAction: IOSMissingActionAdapter {
               let seconds = try? offsetFormula.interpretFloat(scope),
               sprite.soundList.contains(where: { $0 === sound }) else { return true }
         let milliseconds = max(0, Int(seconds * 1000))
-        if sound.isMidiFile { MidiSoundManager.shared.playSoundFile(sound.file.path, sprite) }
+        if sound.isMidiFile { MidiSoundManager.shared.playSoundFileWithStartTime(sound.file.path, sprite, milliseconds) }
         else { SoundManager.shared.playSoundFileWithStartTime(sound.file.path, sprite, milliseconds) }
         return true
     }
