@@ -34,7 +34,18 @@ public final class StageListener {
     public var firstFrameDrawn: Bool { stage.firstFrameDrawn }
     public var spritesFromStage: [Sprite] { stage.spritesFromStage }
     public func getSpritesFromStage() -> [Sprite] { stage.spritesFromStage }
-    public func getAllClonesOfSprite(_ sprite: Sprite) -> [Sprite] { stage.spritesFromStage.filter { $0 !== sprite && $0.name == sprite.name } }
+    public func getAllClonesOfSprite(_ sprite: Sprite) -> [Sprite] {
+        // Android removes exactly one trailing "-c<number>" suffix and compares
+        // the remaining name with the requested source sprite. This also makes
+        // clones-of-clones discoverable from their immediate parent.
+        return stage.spritesFromStage.filter { clone in
+            guard clone !== sprite, clone.isClone,
+                  let suffixRange = clone.name.range(of: "-c\\d+$", options: .regularExpression) else {
+                return false
+            }
+            return String(clone.name[..<suffixRange.lowerBound]) == sprite.name
+        }
+    }
     public var penActor: PenActor {
         if let actor = stage.childNode(withName: "__catroid_pen_actor") as? PenActor { return actor }
         let actor = PenActor(virtualWidth: stage.virtualWidth, virtualHeight: stage.virtualHeight)
