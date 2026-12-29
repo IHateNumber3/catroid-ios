@@ -645,7 +645,9 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
                 do {
                     let parsed = try self.parseFormulaExpression(value, for: formula)
                     formula.setFormulaWithBrickField(keys[index], parsed)
+                    self.script.setParents()
                     self.saveProject()
+                    self.rebuild()
                 } catch {
                     self.showFormulaError(error.localizedDescription)
                 }
@@ -762,6 +764,7 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
                     formula.setFormulaWithBrickField(keys[index], parsed)
                     self.script.setParents()
                     self.saveProject()
+                    self.rebuild()
                 } catch {
                     self.showFormulaError(error.localizedDescription)
                 }
@@ -943,6 +946,9 @@ public final class PocketCodeBlockEditorViewController: UIViewController {
                 do {
                     let parsed = try self.parseFormulaExpression(value, for: formula)
                     formula.setFormulaWithBrickField(keys[index], parsed)
+                    self.script.setParents()
+                    self.saveProject()
+                    self.rebuild()
                 } catch {
                     return
                 }
