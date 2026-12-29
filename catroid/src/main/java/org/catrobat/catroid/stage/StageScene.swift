@@ -73,7 +73,10 @@ public class StageScene: SKScene {
               let index = sprites.firstIndex(where: { $0 === sprite }) else { return false }
         removeBubbleActorForSprite(sprite)
         sprite.releaseAllPointers()
-        sprite.look?.node.removeFromParent()
+        if let look = sprite.look {
+            actors.removeAll { ($0 as? Look) === look }
+            look.node.removeFromParent()
+        }
         sprites.remove(at: index)
         sprite.invalidate()
         return true
