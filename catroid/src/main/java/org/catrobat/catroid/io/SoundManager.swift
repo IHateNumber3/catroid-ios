@@ -1,11 +1,11 @@
 import Foundation
 import AVFoundation
 
-/// iOS sound playback manager. Regular audio assets are played through AVAudioPlayer;
-/// MIDI assets remain routed through MidiSoundManager's MIDI-specific backend.
-public final class SoundManager {
+/// iOS sound playback manager. Tracks natural and explicit stops so wait blocks can finish.
+public final class SoundManager: NSObject, AVAudioPlayerDelegate {
     public static let shared = SoundManager()
     public static func getInstance() -> SoundManager { shared }
+
     public var recentlyStoppedSoundfilePaths: Set<SoundFilePathWithSprite> = []
     public private(set) var mediaPlayers: [SoundPlaybackState] = []
     private var masterVolume: Float = 1
@@ -17,51 +17,94 @@ public final class SoundManager {
     }
 
     public func playSoundFile(_ path: String, _ sprite: Sprite) {
-        if let state = mediaPlayers.first(where: { $0.startedBySprite === sprite && $0.pathToSoundFile == path }) {
-            if let player = state.audioPlayer {
-                if !player.isPlaying { player.currentTime = 0; player.play() }
-                state.isPlaying = player.isPlaying
-                return
-            }
-        }
+        playSoundFileWithStartTime(path, sprite, 0)
+    }
+
+    public func playSoundFileWithStartTime(_ path: String, _ sprite: Sprite, _ offsetMilliseconds: Int) {
+        stopSameSoundInSprite(path, sprite)
+        let key = SoundFilePathWithSprite(soundFilePath: path, sprite: sprite)
+        // A previous playback's stop notification must not finish a wait for this new playback.
+        recentlyStoppedSoundfilePaths.remove(key)
+
         guard FileManager.default.fileExists(atPath: path),
               let player = try? AVAudioPlayer(contentsOf: URL(fileURLWithPath: path)) else { return }
         player.volume = masterVolume
+        player.delegate = self
         player.prepareToPlay()
+        player.currentTime = min(max(0, Double(offsetMilliseconds) / 1000.0), player.duration)
         let started = player.play()
         let state = SoundPlaybackState(isPlaying: started, startedBySprite: sprite,
-                                       pathToSoundFile: path, currentPosition: 0)
+                                       pathToSoundFile: path, currentPosition: Float(player.currentTime))
         state.audioPlayer = player
         mediaPlayers.append(state)
     }
 
-    public func playSoundFileWithStartTime(_ path: String, _ sprite: Sprite, _ offsetMilliseconds: Int) {
-        playSoundFile(path, sprite)
-        guard let state = mediaPlayers.first(where: { $0.startedBySprite === sprite && $0.pathToSoundFile == path }),
-              let player = state.audioPlayer else { return }
-        player.currentTime = max(0, Double(offsetMilliseconds) / 1000.0)
-        if !player.isPlaying { player.play() }
-        state.isPlaying = player.isPlaying
-        state.currentPosition = Float(player.currentTime)
+    public func stopSoundFile(_ path: String, _ sprite: Sprite) {
+        stopSameSoundInSprite(path, sprite)
     }
 
-    public func stopSoundFile(_ path: String, _ sprite: Sprite) {
+    /// Stops only the matching sound on the matching sprite, mirroring Android's stopSameSoundInSprite.
+    public func stopSameSoundInSprite(_ path: String, _ sprite: Sprite) {
+        let key = SoundFilePathWithSprite(soundFilePath: path, sprite: sprite)
         for state in mediaPlayers where state.startedBySprite === sprite && state.pathToSoundFile == path {
-            state.audioPlayer?.stop()
+            guard let player = state.audioPlayer, player.isPlaying else { continue }
+            player.stop()
             state.isPlaying = false
             state.currentPosition = 0
+            recentlyStoppedSoundfilePaths.insert(key)
         }
     }
 
     public func stopAllSounds() {
-        mediaPlayers.forEach { $0.audioPlayer?.stop(); $0.isPlaying = false; $0.currentPosition = 0 }
+        for state in mediaPlayers where state.audioPlayer?.isPlaying == true {
+            state.audioPlayer?.stop()
+            state.isPlaying = false
+            state.currentPosition = 0
+            if let sprite = state.startedBySprite {
+                recentlyStoppedSoundfilePaths.insert(
+                    SoundFilePathWithSprite(soundFilePath: state.pathToSoundFile, sprite: sprite)
+                )
+            }
+        }
     }
 
     public func isSoundInSpritePlaying(_ sprite: Sprite, _ path: String) -> Bool {
-        mediaPlayers.contains { $0.startedBySprite === sprite && $0.pathToSoundFile == path && ($0.audioPlayer?.isPlaying ?? $0.isPlaying) }
+        for state in mediaPlayers where state.startedBySprite === sprite && state.pathToSoundFile == path {
+            if let player = state.audioPlayer {
+                state.currentPosition = Float(player.currentTime)
+                state.isPlaying = player.isPlaying
+                return player.isPlaying
+            }
+            return state.isPlaying
+        }
+        return false
     }
 
-    private init() {}
+    public func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
+        guard let state = mediaPlayers.first(where: { $0.audioPlayer === player }) else { return }
+        state.isPlaying = false
+        state.currentPosition = 0
+        if let sprite = state.startedBySprite {
+            recentlyStoppedSoundfilePaths.insert(
+                SoundFilePathWithSprite(soundFilePath: state.pathToSoundFile, sprite: sprite)
+            )
+        }
+    }
+
+    public func audioPlayerDecodeErrorDidOccur(_ player: AVAudioPlayer, error: Error?) {
+        guard let state = mediaPlayers.first(where: { $0.audioPlayer === player }) else { return }
+        state.isPlaying = false
+        state.currentPosition = 0
+        if let sprite = state.startedBySprite {
+            recentlyStoppedSoundfilePaths.insert(
+                SoundFilePathWithSprite(soundFilePath: state.pathToSoundFile, sprite: sprite)
+            )
+        }
+    }
+
+    private override init() {
+        super.init()
+    }
 }
 
 public final class SoundPlaybackState {
@@ -70,11 +113,15 @@ public final class SoundPlaybackState {
     public var pathToSoundFile: String
     public var currentPosition: Float
     public var audioPlayer: AVAudioPlayer?
-    public init(isPlaying: Bool = false, startedBySprite: Sprite? = nil, pathToSoundFile: String = "", currentPosition: Float = 0) {
+    public var midiPlayer: AVMIDIPlayer?
+
+    public init(isPlaying: Bool = false, startedBySprite: Sprite? = nil,
+                pathToSoundFile: String = "", currentPosition: Float = 0) {
         self.isPlaying = isPlaying
         self.startedBySprite = startedBySprite
         self.pathToSoundFile = pathToSoundFile
         self.currentPosition = currentPosition
         self.audioPlayer = nil
+        self.midiPlayer = nil
     }
 }
