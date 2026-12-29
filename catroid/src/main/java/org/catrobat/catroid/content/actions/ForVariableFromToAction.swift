@@ -36,12 +36,24 @@ open class ForVariableFromToAction: LoopAction {
     public func setRange(_ from: Formula, _ to: Formula) { self.from = from; self.to = to }
     public func setControlVariable(_ variable: UserVariable) { controlVariable = variable }
 
+    /// Kotlin/Java Double.toInt() semantics: truncate toward zero, map NaN to 0,
+    /// and saturate infinities/out-of-range values instead of trapping like Swift Int(Double).
+    private static func kotlinIntValue(_ value: Double) -> Int {
+        if value.isNaN { return 0 }
+        if value >= Double(Int.max) { return Int.max }
+        if value <= Double(Int.min) { return Int.min }
+        return Int(value)
+    }
+
     private func interpretParameters() -> Bool {
         isRepeatActionInitialized = true
         do {
-            fromValue = Int(try from == nil ? 0.0 : from.interpretDouble(scope))
-            toValue = Int(try to == nil ? 0.0 : to.interpretDouble(scope))
+            let fromNumber = try from == nil ? 0.0 : from.interpretDouble(scope)
+            let toNumber = try to == nil ? 0.0 : to.interpretDouble(scope)
+            fromValue = Self.kotlinIntValue(fromNumber)
+            toValue = Self.kotlinIntValue(toNumber)
             step = fromValue <= toValue ? 1 : -1
+            guard controlVariable != nil else { return false }
             setControlVariable(fromValue)
             return true
         } catch {
