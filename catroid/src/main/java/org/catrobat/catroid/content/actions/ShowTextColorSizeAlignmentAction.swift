@@ -23,14 +23,12 @@ open class ShowTextColorSizeAlignmentAction: TemporalAction {
             let scene = StageListener.shared.stage
 
             if size <= 0 {
+                // Zero size is the off state. Preserve the dedicated actor so its
+                // position and style survive until the next Show Variable action.
                 ShowTextActor.setVariableVisibility(named: variableToShow.name, sprite: scope.sprite, visible: false)
-                for node in scene.textNodes {
-                    guard let oldActor = node as? ShowTextActor else { continue }
-                    if oldActor.variableNameToCompare == variableToShow.name && oldActor.associatedSprite === scope.sprite {
-                        scene.removeTextNode(oldActor)
-                    }
-                }
-                showTextActor = nil
+                showTextActor = scene.textNodes.compactMap { $0 as? ShowTextActor }.first(where: {
+                    $0.variableNameToCompare == variableToShow.name && $0.associatedSprite === scope.sprite
+                })
                 actor = nil
                 return
             }
