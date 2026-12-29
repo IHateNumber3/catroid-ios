@@ -685,40 +685,45 @@ public required init() { super.init() }
 }
 
 public final class ChangeVariableAction: IOSMissingActionAdapter {
-public required init() { super.init() }
+    public required init() { super.init() }
     private var applied = false
+
     public override func act(_ delta: Float) -> Bool {
-        guard !applied else { return true }; applied = true
+        guard !applied else { return true }
+        applied = true
         guard let variable = configuration["setUserVariable"] as? UserVariable,
-              let formula = configuration["setChangeVariable"] as? Formula,
-              let scope = configuration["setScope"] as? Scope else { return true }
-        let rhs = formula.interpretObject(scope)
-        // Change Variable is arithmetic, never string concatenation. Imported
-        // projects can contain numeric values serialized as strings ("0"), so
-        // normalize both operands before adding them.
-        let currentNumber: Double?
-        if let number = variable.value as? NSNumber {
-            currentNumber = number.doubleValue
-        } else if let text = variable.value as? String {
-            currentNumber = Double(text.trimmingCharacters(in: .whitespacesAndNewlines))
+              let original = variable.value as? Double else { return true }
+
+        // Android treats a missing change formula as 0.0.
+        let rhs: Any
+        if let formula = configuration["setChangeVariable"] as? Formula,
+           let scope = configuration["setScope"] as? Scope {
+            rhs = formula.interpretObject(scope)
         } else {
-            currentNumber = nil
+            rhs = 0.0
         }
+
         let increment: Double?
-        if let number = rhs as? NSNumber {
-            increment = number.doubleValue
+        if let number = rhs as? Double {
+            increment = number
         } else if let text = rhs as? String {
             increment = Double(text.trimmingCharacters(in: .whitespacesAndNewlines))
+        } else if let number = rhs as? NSNumber {
+            increment = number.doubleValue
         } else {
             increment = nil
         }
-        guard let currentNumber, let increment else { return true }
-        let current = currentNumber.isFinite ? currentNumber : 0
-        let delta = increment.isFinite ? increment : 0
-        variable.value = current + delta
+        guard let increment else { return true }
+        let current = original.isNaN ? 0.0 : original
+        let valueToAdd = increment.isNaN ? 0.0 : increment
+        variable.value = current + valueToAdd
         return true
     }
-    public override func restart() { applied = false; super.restart() }
+
+    public override func restart() {
+        applied = false
+        super.restart()
+    }
 }
 
 public final class SetVariableAction: IOSMissingActionAdapter {
@@ -868,33 +873,61 @@ public required init() { super.init() }
 }
 
 public final class AddItemToUserListAction: IOSMissingActionAdapter {
-public required init() { super.init() }
+    public required init() { super.init() }
     private var applied = false
+
     public override func act(_ delta: Float) -> Bool {
-        guard !applied else { return true }; applied = true
+        guard !applied else { return true }
+        applied = true
         guard let list = configuration["setUserList"] as? UserList,
               let formula = configuration["setFormulaItemToAdd"] as? Formula,
               let scope = configuration["setScope"] as? Scope else { return true }
-        list.addListItem(formula.interpretObject(scope))
+
+        var value: Any = formula.interpretObject(scope)
+        if formula.root?.isBoolean(scope) == true {
+            if let number = value as? Double {
+                value = number != 0.0
+            }
+        }
+        list.addListItem(value)
         return true
     }
-    public override func restart() { applied = false; super.restart() }
+
+    public override func restart() {
+        applied = false
+        super.restart()
+    }
 }
 
 public final class InsertItemIntoUserListAction: IOSMissingActionAdapter {
-public required init() { super.init() }
+    public required init() { super.init() }
     private var applied = false
+
     public override func act(_ delta: Float) -> Bool {
-        guard !applied else { return true }; applied = true
+        guard !applied else { return true }
+        applied = true
         guard let list = configuration["setUserList"] as? UserList,
               let indexFormula = configuration["setFormulaIndexToInsert"] as? Formula,
               let itemFormula = configuration["setFormulaItemToInsert"] as? Formula,
-              let scope = configuration["setScope"] as? Scope,
-              let index = try? indexFormula.interpretInteger(scope) else { return true }
-        list.value.insert(itemFormula.interpretObject(scope), at: max(0, min(list.value.count, index - 1)))
+              let scope = configuration["setScope"] as? Scope else { return true }
+
+        let index: Int
+        do {
+            index = try indexFormula.interpretInteger(scope) - 1
+        } catch {
+            // Android falls back to zero when the index formula cannot be interpreted.
+            index = 0
+        }
+        // Android ignores out-of-range indices instead of clamping them.
+        guard index >= 0, index <= list.value.count else { return true }
+        list.value.insert(itemFormula.interpretObject(scope), at: index)
         return true
     }
-    public override func restart() { applied = false; super.restart() }
+
+    public override func restart() {
+        applied = false
+        super.restart()
+    }
 }
 
 public final class StoreCSVIntoUserListAction: IOSMissingActionAdapter {
@@ -948,23 +981,36 @@ public required init() { super.init() }
 }
 
 public final class IfLogicAction: IOSMissingActionAdapter {
-public required init() { super.init() }
+    public required init() { super.init() }
     private var selected: Action?
+
+    public override func actorDidChange() {
+        configuration["setIfAction"].map { ($0 as? Action)?.actor = actor }
+        configuration["setElseAction"].map { ($0 as? Action)?.actor = actor }
+    }
+
     public override func act(_ delta: Float) -> Bool {
         if selected == nil {
             guard let condition = configuration["setIfCondition"] as? Formula,
                   let scope = configuration["setScope"] as? Scope else { return true }
-            let result = (try? condition.interpretBoolean(scope)) ?? false
+            // Match Android: an invalid condition completes the IF brick; it must
+            // not silently select and execute the ELSE branch.
+            guard let result = try? condition.interpretBoolean(scope) else { return true }
             selected = result ? (configuration["setIfAction"] as? Action) : (configuration["setElseAction"] as? Action)
             guard selected != nil else { return true }
         }
         return selected?.act(delta) ?? true
     }
-    public func setIfAction(_ value: Action) { store("setIfAction", value) }
-    public func setElseAction(_ value: Action?) { store("setElseAction", value as Any) }
+
+    public func setIfAction(_ value: Action) { store("setIfAction", value); value.actor = actor }
+    public func setElseAction(_ value: Action?) { store("setElseAction", value as Any); value?.actor = actor }
     public func setIfCondition(_ value: Formula) { store("setIfCondition", value) }
     public func setScope(_ value: Scope) { store("setScope", value) }
-    public override func restart() { selected = nil; super.restart() }
+
+    public override func restart() {
+        selected = nil
+        super.restart()
+    }
 }
 
 public final class RepeatAction: IOSMissingLoopActionAdapter {
@@ -1005,18 +1051,25 @@ public required override init() { super.init() }
 }
 
 public final class RepeatUntilAction: IOSMissingLoopActionAdapter {
-public required override init() { super.init() }
+    public required override init() { super.init() }
+
     public override func delegate(_ delta: Float) -> Bool {
-        guard let child = action else { return true }
-        if let condition = configuration["setRepeatCondition"] as? Formula,
-           let scope = configuration["setScope"] as? Scope,
-           (try? condition.interpretBoolean(scope)) == true { return true }
+        guard let child = action,
+              let condition = configuration["setRepeatCondition"] as? Formula,
+              let scope = configuration["setScope"] as? Scope else { return true }
+
+        // Android stops the loop if the condition cannot be interpreted.
+        guard let conditionIsTrue = try? condition.interpretBoolean(scope) else { return true }
+        if conditionIsTrue { return true }
+
         currentTime += delta
         if child.act(delta) && !isLoopDelayNeeded() {
-            child.restart(); currentTime = 0
+            child.restart()
+            currentTime = 0
         }
         return false
     }
+
     public func setRepeatCondition(_ value: Formula) { store("setRepeatCondition", value) }
     public func setScope(_ value: Scope) { store("setScope", value) }
 }
