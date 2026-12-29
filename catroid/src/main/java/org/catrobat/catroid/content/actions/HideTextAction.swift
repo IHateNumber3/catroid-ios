@@ -9,13 +9,8 @@ open class HideTextAction: TemporalAction {
 
     open override func begin() {
         if let variable = variableToHide, let sprite = sprite {
-            let scene = StageListener.shared.stage
-            for node in scene.textNodes {
-                guard let textActor = node as? ShowTextActor else { continue }
-                if textActor.targetVariableNameToCompare == variable.name && textActor.associatedSprite === sprite {
-                    scene.removeTextNode(textActor)
-                }
-            }
+            // Keep the variable's dedicated text actor and its position/style.
+            // Hiding is a visibility-state toggle; a later Show Variable turns it back on.
             ShowTextActor.setVariableVisibility(named: variable.name, sprite: sprite, visible: false)
         }
     }
