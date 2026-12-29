@@ -1,36 +1,87 @@
 import Foundation
 import AVFoundation
 
-/// Минимальная замена MidiSoundManager: тембр выбирается через AVAudioUnitSampler (нужен SoundFont/DLS).
-/// Воспроизведение нот будет подключено вместе с PlayNoteBrick.
+/// Plays imported MIDI files with AVMIDIPlayer and the system's default sound bank.
 public final class MidiSoundManager {
     public static let shared = MidiSoundManager()
-    public static func getInstance() -> MidiSoundManager { return shared }
+    public static func getInstance() -> MidiSoundManager { shared }
 
     public private(set) var instrument: MusicalInstrument = .acousticGrandPiano
     public private(set) var tempo: Float = 60
+    public private(set) var volume: Float = 1
+    public var startedSoundfilePaths: Set<SoundFilePathWithSprite> = []
+    public private(set) var midiPlayers: [SoundPlaybackState] = []
+
     public func setTempo(_ value: Float) { tempo = max(1, value) }
-    public func setVolume(_ value: Float) { }
+    public func setVolume(_ value: Float) { volume = max(0, min(1, value)) }
+
     public func playSoundFile(_ path: String, _ sprite: Sprite) {
-        if let player = midiPlayers.first(where: { $0.startedBySprite === sprite && $0.pathToSoundFile == path }) {
-            player.isPlaying = true
-        } else {
-            midiPlayers.append(SoundPlaybackState(isPlaying: true, startedBySprite: sprite, pathToSoundFile: path))
+        playSoundFileWithStartTime(path, sprite, 0)
+    }
+
+    public func playSoundFileWithStartTime(_ path: String, _ sprite: Sprite, _ offsetMilliseconds: Int) {
+        stopSameSoundInSprite(path, sprite)
+        guard FileManager.default.fileExists(atPath: path),
+              let player = try? AVMIDIPlayer(contentsOf: URL(fileURLWithPath: path), soundBankURL: nil) else {
+            return
+        }
+
+        player.prepareToPlay()
+        player.currentPosition = max(0, Double(offsetMilliseconds) / 1000.0)
+
+        // Match Android's bounded MIDI-player pool and discard completed player state.
+        midiPlayers.removeAll { !$0.isPlaying && !($0.midiPlayer?.isPlaying ?? false) }
+        guard midiPlayers.count < 15 else { return }
+
+        let state = SoundPlaybackState(isPlaying: true, startedBySprite: sprite,
+                                       pathToSoundFile: path, currentPosition: Float(player.currentPosition))
+        state.midiPlayer = player
+        midiPlayers.append(state)
+        startedSoundfilePaths.insert(SoundFilePathWithSprite(soundFilePath: path, sprite: sprite))
+
+        player.play { [weak state] in
+            state?.isPlaying = false
+            state?.currentPosition = 0
+        }
+        state.isPlaying = player.isPlaying
+    }
+
+    public func stopSoundFile(_ path: String, _ sprite: Sprite) {
+        stopSameSoundInSprite(path, sprite)
+    }
+
+    public func stopSameSoundInSprite(_ path: String, _ sprite: Sprite) {
+        for state in midiPlayers where state.startedBySprite === sprite && state.pathToSoundFile == path {
+            guard let player = state.midiPlayer, player.isPlaying else { continue }
+            player.stop()
+            state.isPlaying = false
+            state.currentPosition = 0
         }
     }
-    public func stopSoundFile(_ path: String, _ sprite: Sprite) {
-        for player in midiPlayers where player.startedBySprite === sprite && player.pathToSoundFile == path { player.isPlaying = false }
+
+    public func stopAllSounds() {
+        for state in midiPlayers where state.midiPlayer?.isPlaying == true {
+            state.midiPlayer?.stop()
+            state.isPlaying = false
+            state.currentPosition = 0
+        }
     }
-    public func stopAllSounds() { midiPlayers.forEach { $0.isPlaying = false } }
-    public var startedSoundfilePaths: Set<SoundFilePathWithSprite> = []
-    public var midiPlayers: [SoundPlaybackState] = []
 
     public func isSoundInSpritePlaying(_ sprite: Sprite, _ path: String) -> Bool {
-        return midiPlayers.contains { $0.isPlaying && $0.startedBySprite === sprite && $0.pathToSoundFile == path }
+        for state in midiPlayers where state.startedBySprite === sprite && state.pathToSoundFile == path {
+            if let player = state.midiPlayer {
+                state.currentPosition = Float(player.currentPosition)
+                state.isPlaying = player.isPlaying
+                return player.isPlaying
+            }
+            return state.isPlaying
+        }
+        return false
     }
 
     public func playNoteForBeats(_ midiValue: Int, _ beats: Float) { }
     public func playDrumForBeats(_ drum: Drum, _ beats: Float, _ sprite: Sprite) { }
+
     public func getDurationForBeats(_ beats: Float) -> Double {
         return Double(max(0, beats)) * 60_000.0 / Double(max(1, tempo))
     }
@@ -38,4 +89,6 @@ public final class MidiSoundManager {
     public func setInstrument(_ instrument: MusicalInstrument) {
         self.instrument = instrument
     }
+
+    private init() {}
 }
