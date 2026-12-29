@@ -73,9 +73,12 @@ public final class ShowTextActor: SKNode {
     /// Resolve the actual runtime variable, not a detached variable copied from a brick.
     public static func resolveLiveVariable(named name: String, sprite: Sprite) -> UserVariable? {
         guard let project = ProjectManager.shared.currentProject else { return nil }
-        return project.userVariables.first(where: { $0.name == name })
+        // Formula evaluation resolves sprite-local variables before project variables.
+        // Android's renderer also draws the sprite list last, so a same-named local
+        // variable is the value that remains visible. Keep the same precedence here.
+        return sprite.userVariables.first(where: { $0.name == name })
             ?? project.multiplayerVariables.first(where: { $0.name == name })
-            ?? sprite.userVariables.first(where: { $0.name == name })
+            ?? project.userVariables.first(where: { $0.name == name })
     }
 
     public static func setVariableVisibility(named name: String, sprite: Sprite, visible: Bool) {
