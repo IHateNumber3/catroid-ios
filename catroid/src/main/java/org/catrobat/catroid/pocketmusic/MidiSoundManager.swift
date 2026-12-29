@@ -22,7 +22,9 @@ public final class MidiSoundManager {
     public func playSoundFileWithStartTime(_ path: String, _ sprite: Sprite, _ offsetMilliseconds: Int) {
         stopSameSoundInSprite(path, sprite)
         guard FileManager.default.fileExists(atPath: path),
-              let player = try? AVMIDIPlayer(contentsOf: URL(fileURLWithPath: path), soundBankURL: nil) else {
+              let bankURL = resolveSoundBankURL(),
+              let player = try? AVMIDIPlayer(contentsOf: URL(fileURLWithPath: path), soundBankURL: bankURL) else {
+            // iOS requires an explicit SoundFont2/DLS bank; never report silent playback as active.
             return
         }
 
@@ -77,6 +79,34 @@ public final class MidiSoundManager {
             return state.isPlaying
         }
         return false
+    }
+
+    private func resolveSoundBankURL() -> URL? {
+        let names = ["catroid_gm", "GeneralUserGS", "GeneralUser", "gs_instruments", "FluidR3_GM"]
+        let extensions = ["sf2", "dls"]
+
+        for name in names {
+            for fileExtension in extensions {
+                if let url = Bundle.main.url(forResource: name, withExtension: fileExtension) {
+                    return url
+                }
+                if let url = Bundle.main.url(forResource: name, withExtension: fileExtension, subdirectory: "assets") {
+                    return url
+                }
+            }
+        }
+
+        if let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first {
+            for folder in [documents, documents.appendingPathComponent("soundfonts", isDirectory: true)] {
+                for name in names {
+                    for fileExtension in extensions {
+                        let url = folder.appendingPathComponent("\(name).\(fileExtension)")
+                        if FileManager.default.fileExists(atPath: url.path) { return url }
+                    }
+                }
+            }
+        }
+        return nil
     }
 
     public func playNoteForBeats(_ midiValue: Int, _ beats: Float) { }
