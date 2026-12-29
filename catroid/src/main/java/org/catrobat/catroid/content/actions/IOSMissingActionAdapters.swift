@@ -722,17 +722,58 @@ public required init() { super.init() }
 }
 
 public final class SetVariableAction: IOSMissingActionAdapter {
-public required init() { super.init() }
+    public required init() { super.init() }
+
     private var applied = false
+
+    /// Java String.hashCode(), matching UserVariable.hashCode() on Android.
+    private func javaStringHashCode(_ string: String) -> Int {
+        var hash: UInt32 = 0
+        for unit in string.utf16 {
+            hash = hash &* 31 &+ UInt32(unit)
+        }
+        return Int(Int32(bitPattern: hash))
+    }
+
     public override func act(_ delta: Float) -> Bool {
-        guard !applied else { return true }; applied = true
-        guard let variable = configuration["setUserVariable"] as? UserVariable,
-              let formula = configuration["setChangeVariable"] as? Formula,
-              let scope = configuration["setScope"] as? Scope else { return true }
-        variable.value = formula.interpretObject(scope)
+        guard !applied else { return true }
+        applied = true
+
+        guard let variable = configuration["setUserVariable"] as? UserVariable else { return true }
+
+        // Android assigns 0.0 when the formula is absent.
+        guard let formula = configuration["setChangeVariable"] as? Formula else {
+            variable.value = 0.0
+            return true
+        }
+        guard let scope = configuration["setScope"] as? Scope else { return true }
+
+        var value: Any = formula.interpretObject(scope)
+
+        // Android stores logical formula results as Bool, not as numeric 0/1.
+        if formula.root?.isBoolean(scope) == true {
+            value = ((value as? Double) ?? 0.0) != 0.0
+        }
+
+        let isFirstLevelStringTree = formula.root?.elementType == .string
+        let isCameraTextVariable = javaStringHashCode(variable.name) == Constants.textFromCameraSensorHashcode
+
+        // Match Android SetVariableAction: preserve literal string formulas and the
+        // camera-text variable, but convert numeric strings from computed formulas.
+        if !isFirstLevelStringTree && !isCameraTextVariable,
+           let stringValue = value as? String,
+           let number = Conversions.convertArgumentToDouble(stringValue) {
+            value = number
+        }
+
+        variable.value = value
         return true
     }
-    public override func restart() { applied = false; super.restart() }
+
+    public override func restart() {
+        applied = false
+        super.restart()
+    }
 }
 
 public final class AskAction: IOSMissingActionAdapter {
