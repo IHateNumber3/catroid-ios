@@ -38,6 +38,11 @@ open class WaitForSoundAction: WaitAction {
         }
     }
 
+    open override func restart() {
+        soundStopped = false
+        super.restart()
+    }
+
     public func setSoundManager(_ soundManager: SoundManager) { self.soundManager = soundManager }
     public func setMidiSoundManager(_ soundManager: MidiSoundManager) { self.midiSoundManager = soundManager }
 }
