@@ -655,7 +655,7 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
 
     @objc private func redoTapped() {
         guard let next = redo.popLast() else { return }
-        undo current constructor
+        undo.append(Snapshot(layers: layers, opacities: layerOpacities, visibility: layerVisibility, active: activeLayer, canvasSize: canvasSize))
         layers = next.layers
         layerOpacities = next.opacities
         layerVisibility = next.visibility
