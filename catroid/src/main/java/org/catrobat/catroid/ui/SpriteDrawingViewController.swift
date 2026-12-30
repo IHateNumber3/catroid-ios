@@ -818,6 +818,9 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
         sheet.addAction(UIAlertAction(title: "Переместить выше", style: .default) { [weak self] _ in self?.moveLayerOrder(1) })
         sheet.addAction(UIAlertAction(title: "Переместить ниже", style: .default) { [weak self] _ in self?.moveLayerOrder(-1) })
         sheet.addAction(UIAlertAction(title: "Объединить с нижним", style: .default) { [weak self] _ in self?.mergeLayer() })
+        sheet.addAction(UIAlertAction(title: "Объединить видимые слои", style: .default) { [weak self] _ in self?.mergeVisibleLayers() })
+        sheet.addAction(UIAlertAction(title: "Изолировать активный слой", style: .default) { [weak self] _ in self?.soloActiveLayer() })
+        sheet.addAction(UIAlertAction(title: "Показать все слои", style: .default) { [weak self] _ in self?.showAllLayers() })
         sheet.addAction(UIAlertAction(title: "Удалить слой", style: .destructive) { [weak self] _ in self?.deleteLayer() })
         sheet.addAction(UIAlertAction(title: "Отмена", style: .cancel))
         if let pop = sheet.popoverPresentationController { pop.sourceView = layerButton; pop.sourceRect = layerButton.bounds }
@@ -967,6 +970,61 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
         render()
     }
 
+    private func soloActiveLayer() {
+        guard layerVisibility.indices.contains(activeLayer) else { return }
+        snapshot()
+        for index in layerVisibility.indices { layerVisibility[index] = index == activeLayer }
+        render()
+    }
+
+    private func showAllLayers() {
+        guard !layerVisibility.isEmpty else { return }
+        snapshot()
+        for index in layerVisibility.indices { layerVisibility[index] = true }
+        render()
+    }
+
+    private func mergeVisibleLayers() {
+        let visible = layers.indices.filter { layerVisibility[$0] }
+        guard visible.count > 1 else {
+            showError("Недостаточно слоёв", "Нужно как минимум два видимых слоя.")
+            return
+        }
+        guard visible.allSatisfy({ !layerLocked[$0] }) else {
+            showError("Есть заблокированный слой", "Снимите блокировку со всех видимых слоёв перед объединением.")
+            return
+        }
+        snapshot()
+        let merged = UIGraphicsImageRenderer(size: canvasSize, format: {
+            let format = UIGraphicsImageRendererFormat()
+            format.scale = 1
+            format.opaque = false
+            return format
+        }()).image { _ in
+            let rect = CGRect(origin: .zero, size: canvasSize)
+            for index in visible {
+                layers[index].draw(in: rect, blendMode: layerBlendModes[index].cgMode, alpha: layerOpacities[index])
+            }
+        }
+        for index in visible.reversed() {
+            layers.remove(at: index)
+            layerOpacities.remove(at: index)
+            layerVisibility.remove(at: index)
+            layerNames.remove(at: index)
+            layerLocked.remove(at: index)
+            layerBlendModes.remove(at: index)
+        }
+        layers.append(merged)
+        layerOpacities.append(1)
+        layerVisibility.append(true)
+        layerNames.append("Объединённые")
+        layerLocked.append(false)
+        layerBlendModes.append(.normal)
+        activeLayer = layers.count - 1
+        selectedRect = nil
+        render()
+    }
+
     private func deleteLayer() {
         guard layers.count > 1 else { return }
         guard !layerLocked.indices.contains(activeLayer) || !layerLocked[activeLayer] else {
@@ -993,6 +1051,10 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
 
     public func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
         guard let url = urls.first else { return }
+        if url.pathExtension.lowercased() != "ora", layers.count >= 30 {
+            showError("Слишком много слоёв", "В редакторе можно хранить не более 30 слоёв.")
+            return
+        }
         if url.pathExtension.lowercased() == "ora" {
             do { try importORA(from: url) }
             catch { showError("Не удалось открыть ORA", error.localizedDescription) }
