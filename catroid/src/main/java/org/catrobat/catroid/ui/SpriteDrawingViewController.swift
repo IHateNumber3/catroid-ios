@@ -38,12 +38,16 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
 
     private struct Snapshot {
         let layers: [UIImage]
+        let opacities: [CGFloat]
+        let visibility: [Bool]
         let active: Int
     }
 
     private let completion: (UIImage) -> Void
     private var canvasSize: CGSize
     private var layers: [UIImage]
+    private var layerOpacities: [CGFloat] = [1]
+    private var layerVisibility: [Bool] = [true]
     private var activeLayer = 0
     private var tool: Tool = .brush
     private var color: UIColor = .black
@@ -265,7 +269,10 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
         f.scale = 1
         f.opaque = false
         return UIGraphicsImageRenderer(size: canvasSize, format: f).image { _ in
-            layers.forEach { $0.draw(in: CGRect(origin: .zero, size: canvasSize)) }
+            for index in layers.indices where layerVisibility.indices.contains(index) && layerVisibility[index] {
+                layers[index].draw(in: CGRect(origin: .zero, size: canvasSize), blendMode: .normal,
+                                   alpha: layerOpacities.indices.contains(index) ? layerOpacities[index] : 1)
+            }
         }
     }
 
@@ -280,7 +287,7 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
     }
 
     private func snapshot() {
-        undo.append(Snapshot(layers: layers, active: activeLayer))
+        undo.append(Snapshot(layers: layers, opacities: layerOpacities, visibility: layerVisibility, active: activeLayer))
         if undo.count > 24 { undo.removeFirst() }
         redo.removeAll()
         changed = true
@@ -624,14 +631,18 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
         guard let previous = undo.popLast() else { return }
         redo.append(Snapshot(layers: layers, active: activeLayer))
         layers = previous.layers
+        layerOpacities = previous.opacities
+        layerVisibility = previous.visibility
         activeLayer = min(previous.active, layers.count - 1)
         render()
     }
 
     @objc private func redoTapped() {
         guard let next = redo.popLast() else { return }
-        undo.append(Snapshot(layers: layers, active: activeLayer))
+        undo.append(Snapshot(layers: layers, opacities: layerOpacities, visibility: layerVisibility, active: activeLayer))
         layers = next.layers
+        layerOpacities = next.opacities
+        layerVisibility = next.visibility
         activeLayer = min(next.active, layers.count - 1)
         render()
     }
@@ -642,10 +653,14 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
             guard let self, self.layers.count < 30 else { return }
             self.snapshot()
             self.layers.append(Self.transparent(self.canvasSize))
+            self.layerOpacities.append(1)
+            self.layerVisibility.append(true)
             self.activeLayer = self.layers.count - 1
             self.render()
         })
         sheet.addAction(UIAlertAction(title: "Выбрать активный слой", style: .default) { [weak self] _ in self?.chooseLayer() })
+        sheet.addAction(UIAlertAction(title: "Видимость слоя: \\(layerVisibility[activeLayer] ? "вкл." : "выкл.")", style: .default) { [weak self] _ in self?.toggleLayerVisibility() })
+        sheet.addAction(UIAlertAction(title: "Прозрачность слоя", style: .default) { [weak self] _ in self?.setLayerOpacity() })
         sheet.addAction(UIAlertAction(title: "Переместить выше", style: .default) { [weak self] _ in self?.moveLayerOrder(1) })
         sheet.addAction(UIAlertAction(title: "Переместить ниже", style: .default) { [weak self] _ in self?.moveLayerOrder(-1) })
         sheet.addAction(UIAlertAction(title: "Объединить с нижним", style: .default) { [weak self] _ in self?.mergeLayer() })
@@ -653,6 +668,31 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
         sheet.addAction(UIAlertAction(title: "Отмена", style: .cancel))
         if let pop = sheet.popoverPresentationController { pop.sourceView = layerButton; pop.sourceRect = layerButton.bounds }
         present(sheet, animated: true)
+    }
+
+    private func toggleLayerVisibility() {
+        guard layerVisibility.indices.contains(activeLayer) else { return }
+        snapshot()
+        layerVisibility[activeLayer].toggle()
+        render()
+    }
+
+    private func setLayerOpacity() {
+        guard layerOpacities.indices.contains(activeLayer) else { return }
+        let alert = UIAlertController(title: "Прозрачность слоя", message: "От 0 до 100%", preferredStyle: .alert)
+        alert.addTextField { field in
+            field.keyboardType = .decimalPad
+            field.text = String(Int(self.layerOpacities[self.activeLayer] * 100))
+        }
+        alert.addAction(UIAlertAction(title: "Отмена", style: .cancel))
+        alert.addAction(UIAlertAction(title: "Применить", style: .default) { [weak self, weak alert] _ in
+            guard let self, let text = alert?.textFields?.first?.text,
+                  let value = Double(text.replacingOccurrences(of: ",", with: ".")), value.isFinite else { return }
+            self.snapshot()
+            self.layerOpacities[self.activeLayer] = CGFloat(min(100, max(0, value)) / 100)
+            self.render()
+        })
+        present(alert, animated: true)
     }
 
     private func chooseLayer() {
@@ -673,6 +713,8 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
         guard layers.indices.contains(target) else { return }
         snapshot()
         layers.swapAt(activeLayer, target)
+        layerOpacities.swapAt(activeLayer, target)
+        layerVisibility.swapAt(activeLayer, target)
         activeLayer = target
         render()
     }
@@ -681,10 +723,16 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
         guard activeLayer > 0 else { return }
         snapshot()
         let upper = layers[activeLayer]
+        let upperVisible = layerVisibility[activeLayer]
+        let upperOpacity = layerOpacities[activeLayer]
         layers[activeLayer - 1] = renderLayer(layers[activeLayer - 1]) { _ in
-            upper.draw(in: CGRect(origin: .zero, size: canvasSize))
+            if upperVisible {
+                upper.draw(in: CGRect(origin: .zero, size: canvasSize), blendMode: .normal, alpha: upperOpacity)
+            }
         }
         layers.remove(at: activeLayer)
+        layerOpacities.remove(at: activeLayer)
+        layerVisibility.remove(at: activeLayer)
         activeLayer -= 1
         render()
     }
@@ -693,6 +741,8 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
         guard layers.count > 1 else { return }
         snapshot()
         layers.remove(at: activeLayer)
+        layerOpacities.remove(at: activeLayer)
+        layerVisibility.remove(at: activeLayer)
         activeLayer = min(activeLayer, layers.count - 1)
         render()
     }
