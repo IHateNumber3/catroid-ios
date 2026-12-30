@@ -43,10 +43,27 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
         }
     }
 
+    private enum LayerBlend: String, CaseIterable {
+        case normal = "Обычный", multiply = "Умножение", screen = "Экран"
+        case overlay = "Перекрытие", darken = "Затемнение", lighten = "Осветление"
+        var cgMode: CGBlendMode {
+            switch self {
+            case .normal: return .normal
+            case .multiply: return .multiply
+            case .screen: return .screen
+            case .overlay: return .overlay
+            case .darken: return .darken
+            case .lighten: return .lighten
+            }
+        }
+    }
     private struct Snapshot {
         let layers: [UIImage]
         let opacities: [CGFloat]
         let visibility: [Bool]
+        let names: [String]
+        let locks: [Bool]
+        let blendModes: [LayerBlend]
         let active: Int
         let canvasSize: CGSize
         let selection: CGRect?
@@ -57,6 +74,9 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
     private var layers: [UIImage]
     private var layerOpacities: [CGFloat] = [1]
     private var layerVisibility: [Bool] = [true]
+    private var layerNames: [String] = ["Фон"]
+    private var layerLocked: [Bool] = [false]
+    private var layerBlendModes: [LayerBlend] = [.normal]
     private var activeLayer = 0
     private var tool: Tool = .brush
     private var color: UIColor = .black
@@ -305,7 +325,8 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
         f.opaque = false
         return UIGraphicsImageRenderer(size: canvasSize, format: f).image { _ in
             for index in layers.indices where layerVisibility.indices.contains(index) && layerVisibility[index] {
-                layers[index].draw(in: CGRect(origin: .zero, size: canvasSize), blendMode: .normal,
+                layers[index].draw(in: CGRect(origin: .zero, size: canvasSize),
+                                   blendMode: layerBlendModes.indices.contains(index) ? layerBlendModes[index].cgMode : .normal,
                                    alpha: layerOpacities.indices.contains(index) ? layerOpacities[index] : 1)
             }
         }
@@ -322,7 +343,7 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
     }
 
     private func snapshot() {
-        undo.append(Snapshot(layers: layers, opacities: layerOpacities, visibility: layerVisibility, active: activeLayer, canvasSize: canvasSize, selection: selectedRect))
+        undo.append(Snapshot(layers: layers, opacities: layerOpacities, visibility: layerVisibility, names: layerNames, locks: layerLocked, blendModes: layerBlendModes, active: activeLayer, canvasSize: canvasSize, selection: selectedRect))
         if undo.count > 24 { undo.removeFirst() }
         redo.removeAll()
         changed = true
@@ -339,7 +360,9 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
         canvas.previewDashed = dashedShapes
         canvas.setNeedsDisplay()
         widthLabel.text = "\(Int(width)) px"
-        status.text = "\(tool.rawValue) · Слой \(activeLayer + 1)/\(layers.count) · \(Int(canvasSize.width))×\(Int(canvasSize.height))"
+        let activeName = layerNames.indices.contains(activeLayer) ? layerNames[activeLayer] : "Слой \(activeLayer + 1)"
+        let lockMark = layerLocked.indices.contains(activeLayer) && layerLocked[activeLayer] ? " · 🔒" : ""
+        status.text = "\(tool.rawValue) · \(activeName) (\(activeLayer + 1)/\(layers.count))\(lockMark) · \(Int(canvasSize.width))×\(Int(canvasSize.height))"
         for (index, item) in tools.arrangedSubviews.enumerated() {
             guard let button = item as? UIButton else { continue }
             button.backgroundColor = Tool.allCases[index] == tool ? CatroidMaterial3.surfaceElevated : CatroidMaterial3.surfaceContainer
@@ -425,7 +448,8 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
     }
 
     private func stroke(from a: CGPoint, to b: CGPoint) {
-        guard layers.indices.contains(activeLayer) else { return }
+        guard layers.indices.contains(activeLayer),
+              !layerLocked.indices.contains(activeLayer) || !layerLocked[activeLayer] else { return }
         if tool == .smudge {
             let source = layers[activeLayer]
             let delta = CGSize(width: b.x - a.x, height: b.y - a.y)
@@ -556,6 +580,8 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
     }
 
     private func moveLayer(by offset: CGSize) {
+        guard layers.indices.contains(activeLayer),
+              !layerLocked.indices.contains(activeLayer) || !layerLocked[activeLayer] else { return }
         let source = layers[activeLayer]
         layers[activeLayer] = renderLayer(Self.transparent(canvasSize)) { _ in
             source.draw(in: CGRect(x: offset.width, y: offset.height, width: canvasSize.width, height: canvasSize.height))
@@ -730,10 +756,13 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
 
     @objc private func undoTapped() {
         guard let previous = undo.popLast() else { return }
-        redo.append(Snapshot(layers: layers, opacities: layerOpacities, visibility: layerVisibility, active: activeLayer, canvasSize: canvasSize, selection: selectedRect))
+        redo.append(Snapshot(layers: layers, opacities: layerOpacities, visibility: layerVisibility, names: layerNames, locks: layerLocked, blendModes: layerBlendModes, active: activeLayer, canvasSize: canvasSize, selection: selectedRect))
         layers = previous.layers
         layerOpacities = previous.opacities
         layerVisibility = previous.visibility
+        layerNames = previous.names
+        layerLocked = previous.locks
+        layerBlendModes = previous.blendModes
         activeLayer = min(previous.active, layers.count - 1)
         canvasSize = previous.canvasSize
         selectedRect = previous.selection
@@ -745,10 +774,13 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
 
     @objc private func redoTapped() {
         guard let next = redo.popLast() else { return }
-        undo.append(Snapshot(layers: layers, opacities: layerOpacities, visibility: layerVisibility, active: activeLayer, canvasSize: canvasSize, selection: selectedRect))
+        undo.append(Snapshot(layers: layers, opacities: layerOpacities, visibility: layerVisibility, names: layerNames, locks: layerLocked, blendModes: layerBlendModes, active: activeLayer, canvasSize: canvasSize, selection: selectedRect))
         layers = next.layers
         layerOpacities = next.opacities
         layerVisibility = next.visibility
+        layerNames = next.names
+        layerLocked = next.locks
+        layerBlendModes = next.blendModes
         activeLayer = min(next.active, layers.count - 1)
         canvasSize = next.canvasSize
         selectedRect = next.selection
@@ -766,12 +798,18 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
             self.layers.append(Self.transparent(self.canvasSize))
             self.layerOpacities.append(1)
             self.layerVisibility.append(true)
+            self.layerNames.append("Слой \(self.layers.count)")
+            self.layerLocked.append(false)
+            self.layerBlendModes.append(.normal)
             self.activeLayer = self.layers.count - 1
             self.render()
         })
         sheet.addAction(UIAlertAction(title: "Дублировать активный слой", style: .default) { [weak self] _ in self?.duplicateLayer() })
         sheet.addAction(UIAlertAction(title: "Выбрать активный слой", style: .default) { [weak self] _ in self?.chooseLayer() })
         sheet.addAction(UIAlertAction(title: "Видимость слоя: \\(layerVisibility[activeLayer] ? "вкл." : "выкл.")", style: .default) { [weak self] _ in self?.toggleLayerVisibility() })
+        sheet.addAction(UIAlertAction(title: "Переименовать слой", style: .default) { [weak self] _ in self?.renameLayer() })
+        sheet.addAction(UIAlertAction(title: "Блокировка: \(layerLocked[activeLayer] ? "вкл." : "выкл.")", style: .default) { [weak self] _ in self?.toggleLayerLock() })
+        sheet.addAction(UIAlertAction(title: "Режим наложения", style: .default) { [weak self] _ in self?.chooseLayerBlendMode() })
         sheet.addAction(UIAlertAction(title: "Прозрачность слоя", style: .default) { [weak self] _ in self?.setLayerOpacity() })
         sheet.addAction(UIAlertAction(title: "Переместить выше", style: .default) { [weak self] _ in self?.moveLayerOrder(1) })
         sheet.addAction(UIAlertAction(title: "Переместить ниже", style: .default) { [weak self] _ in self?.moveLayerOrder(-1) })
@@ -792,9 +830,45 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
         layers.insert(layers[activeLayer], at: insertAt)
         layerOpacities.insert(layerOpacities[activeLayer], at: insertAt)
         layerVisibility.insert(layerVisibility[activeLayer], at: insertAt)
+        layerNames.insert(layerNames[activeLayer] + " копия", at: insertAt)
+        layerLocked.insert(false, at: insertAt)
+        layerBlendModes.insert(layerBlendModes[activeLayer], at: insertAt)
         activeLayer = insertAt
         selectedRect = nil
         render()
+    }
+
+    private func renameLayer() {
+        guard layerNames.indices.contains(activeLayer) else { return }
+        let alert = UIAlertController(title: "Переименовать слой", message: nil, preferredStyle: .alert)
+        alert.addTextField { $0.text = self.layerNames[self.activeLayer]; $0.placeholder = "Название"; $0.clearButtonMode = .whileEditing }
+        alert.addAction(UIAlertAction(title: "Отмена", style: .cancel))
+        alert.addAction(UIAlertAction(title: "Сохранить", style: .default) { [weak self, weak alert] _ in
+            guard let self, let raw = alert?.textFields?.first?.text else { return }
+            let name = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !name.isEmpty else { return }
+            self.snapshot(); self.layerNames[self.activeLayer] = String(name.prefix(48)); self.render()
+        })
+        present(alert, animated: true)
+    }
+
+    private func toggleLayerLock() {
+        guard layerLocked.indices.contains(activeLayer) else { return }
+        snapshot(); layerLocked[activeLayer].toggle(); render()
+    }
+
+    private func chooseLayerBlendMode() {
+        guard layerBlendModes.indices.contains(activeLayer) else { return }
+        let sheet = UIAlertController(title: "Режим наложения", message: layerNames[activeLayer], preferredStyle: .actionSheet)
+        for mode in LayerBlend.allCases {
+            sheet.addAction(UIAlertAction(title: "\(mode.rawValue)\(layerBlendModes[activeLayer] == mode ? " ✓" : "")", style: .default) { [weak self] _ in
+                guard let self else { return }
+                self.snapshot(); self.layerBlendModes[self.activeLayer] = mode; self.render()
+            })
+        }
+        sheet.addAction(UIAlertAction(title: "Отмена", style: .cancel))
+        if let pop = sheet.popoverPresentationController { pop.sourceView = layerButton; pop.sourceRect = layerButton.bounds }
+        present(sheet, animated: true)
     }
 
     private func toggleLayerVisibility() {
@@ -825,7 +899,9 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
     private func chooseLayer() {
         let sheet = UIAlertController(title: "Выбрать слой", message: nil, preferredStyle: .actionSheet)
         for index in layers.indices.reversed() {
-            sheet.addAction(UIAlertAction(title: "Слой \(index + 1)\(index == activeLayer ? " ✓" : "")", style: .default) { [weak self] _ in
+            let name = layerNames.indices.contains(index) ? layerNames[index] : "Слой \(index + 1)"
+            let lock = layerLocked.indices.contains(index) && layerLocked[index] ? " 🔒" : ""
+            sheet.addAction(UIAlertAction(title: "\(name)\(lock)\(index == activeLayer ? " ✓" : "")", style: .default) { [weak self] _ in
                 self?.activeLayer = index
                 self?.selectedRect = nil
                 self?.render()
@@ -843,12 +919,20 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
         layers.swapAt(activeLayer, target)
         layerOpacities.swapAt(activeLayer, target)
         layerVisibility.swapAt(activeLayer, target)
+        layerNames.swapAt(activeLayer, target)
+        layerLocked.swapAt(activeLayer, target)
+        layerBlendModes.swapAt(activeLayer, target)
         activeLayer = target
         render()
     }
 
     private func mergeLayer() {
         guard activeLayer > 0 else { return }
+        guard !layerLocked.indices.contains(activeLayer) || !layerLocked[activeLayer],
+              !layerLocked.indices.contains(activeLayer - 1) || !layerLocked[activeLayer - 1] else {
+            showError("Слой заблокирован", "Оба слоя должны быть разблокированы для объединения.")
+            return
+        }
         snapshot()
         let lowerIndex = activeLayer - 1
         let lower = layers[lowerIndex]
@@ -857,26 +941,41 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
         let upperVisible = layerVisibility[activeLayer]
         let lowerOpacity = layerOpacities[lowerIndex]
         let upperOpacity = layerOpacities[activeLayer]
+        let lowerBlend = layerBlendModes[lowerIndex].cgMode
+        let upperBlend = layerBlendModes[activeLayer].cgMode
         layers[lowerIndex] = renderLayer(Self.transparent(canvasSize)) { _ in
             let rect = CGRect(origin: .zero, size: canvasSize)
-            if lowerVisible { lower.draw(in: rect, blendMode: .normal, alpha: lowerOpacity) }
-            if upperVisible { upper.draw(in: rect, blendMode: .normal, alpha: upperOpacity) }
+            if lowerVisible { lower.draw(in: rect, blendMode: lowerBlend, alpha: lowerOpacity) }
+            if upperVisible { upper.draw(in: rect, blendMode: upperBlend, alpha: upperOpacity) }
         }
         layerOpacities[lowerIndex] = 1
         layerVisibility[lowerIndex] = lowerVisible || upperVisible
+        layerNames[lowerIndex] = layerNames[lowerIndex] + " + " + layerNames[activeLayer]
+        layerLocked[lowerIndex] = false
+        layerBlendModes[lowerIndex] = .normal
         layers.remove(at: activeLayer)
         layerOpacities.remove(at: activeLayer)
         layerVisibility.remove(at: activeLayer)
+        layerNames.remove(at: activeLayer)
+        layerLocked.remove(at: activeLayer)
+        layerBlendModes.remove(at: activeLayer)
         activeLayer -= 1
         render()
     }
 
     private func deleteLayer() {
         guard layers.count > 1 else { return }
+        guard !layerLocked.indices.contains(activeLayer) || !layerLocked[activeLayer] else {
+            showError("Слой заблокирован", "Снимите блокировку перед удалением.")
+            return
+        }
         snapshot()
         layers.remove(at: activeLayer)
         layerOpacities.remove(at: activeLayer)
         layerVisibility.remove(at: activeLayer)
+        layerNames.remove(at: activeLayer)
+        layerLocked.remove(at: activeLayer)
+        layerBlendModes.remove(at: activeLayer)
         activeLayer = min(activeLayer, layers.count - 1)
         render()
     }
@@ -900,6 +999,9 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
         layers.append(Self.normalized(image, to: canvasSize))
         layerOpacities.append(1)
         layerVisibility.append(true)
+        layerNames.append("Импорт \(layers.count)")
+        layerLocked.append(false)
+        layerBlendModes.append(.normal)
         activeLayer = layers.count - 1
         render()
     }
@@ -928,6 +1030,7 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
         var imported: [UIImage] = []
         var opacities: [CGFloat] = []
         var visibility: [Bool] = []
+        var names: [String] = []
         for layer in ordered {
             let path = layer.source
             guard !path.hasPrefix("/"), !path.split(separator: "/").contains(".."),
@@ -942,6 +1045,7 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
             imported.append(Self.positioned(image, on: CGSize(width: width, height: height), x: layer.x, y: layer.y))
             opacities.append(layer.opacity)
             visibility.append(layer.visible)
+            names.append(layer.name)
         }
         guard !imported.isEmpty else {
             throw NSError(domain: "ORA", code: 15, userInfo: [NSLocalizedDescriptionKey: "В архиве нет доступных растровых слоёв."])
@@ -952,6 +1056,9 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
         layers = imported
         layerOpacities = opacities
         layerVisibility = visibility
+        layerNames = names
+        layerLocked = Array(repeating: false, count: imported.count)
+        layerBlendModes = Array(repeating: .normal, count: imported.count)
         activeLayer = layers.count - 1
         canvas.frame = CGRect(origin: .zero, size: canvasSize)
         scroll.contentSize = canvasSize
@@ -1502,7 +1609,16 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
                 try addEntry(archive, path, png)
                 let opacity = layerOpacities[index]
                 let visibility = layerVisibility[index] ? "visible" : "hidden"
-                stack += "<layer name=\"Слой \(index + 1)\" src=\"\(path)\" opacity=\"\(opacity)\" visibility=\"\(visibility)\" composite-op=\"svg:src-over\"/>"
+                let escapedName = layerNames[index].replacingOccurrences(of: "&", with: "&amp;")
+                    .replacingOccurrences(of: "\"", with: "&quot;")
+                    .replacingOccurrences(of: "<", with: "&lt;")
+                    .replacingOccurrences(of: ">", with: "&gt;")
+                let composite = layerBlendModes[index] == .normal ? "svg:src-over" :
+                    (layerBlendModes[index] == .multiply ? "svg:multiply" :
+                    (layerBlendModes[index] == .screen ? "svg:screen" :
+                    (layerBlendModes[index] == .darken ? "svg:darken" :
+                    (layerBlendModes[index] == .lighten ? "svg:lighten" : "svg:src-over"))))
+                stack += "<layer name=\"\(escapedName)\" src=\"\(path)\" opacity=\"\(opacity)\" visibility=\"\(visibility)\" composite-op=\"\(composite)\"/>"
             }
             let xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?><image version=\"0.0.1\" w=\"\(Int(canvasSize.width))\" h=\"\(Int(canvasSize.height))\"><stack>\(stack)</stack></image>"
             try addEntry(archive, "stack.xml", Data(xml.utf8))
