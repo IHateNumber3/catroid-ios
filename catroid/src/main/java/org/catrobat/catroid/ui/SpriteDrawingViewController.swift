@@ -65,15 +65,15 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
     public init(initialImage: UIImage? = nil, completion: @escaping (UIImage) -> Void) {
         self.completion = completion
         if let image = initialImage {
-            let size = CGSize(width: max(1, image.size.width * image.scale),
-                              height: max(1, image.size.height * image.scale))
-            self.canvasSize = CGSize(width: min(4096, size.width), height: min(4096, size.height))
+            let size = CGSize(width: max(1.0, image.size.width * image.scale),
+                              height: max(1.0, image.size.height * image.scale))
+            self.canvasSize = CGSize(width: min(4096.0, size.width), height: min(4096.0, size.height))
             self.layers = [Self.normalized(image, to: self.canvasSize)]
         } else {
             let project = ProjectManager.shared.currentProject
             self.canvasSize = CGSize(
-                width: min(4096, max(1, CGFloat(project?.xmlHeader.virtualScreenWidth ?? 480))),
-                height: min(4096, max(1, CGFloat(project?.xmlHeader.virtualScreenHeight ?? 360)))
+                width: min(4096.0, max(1.0, CGFloat(project?.xmlHeader.virtualScreenWidth ?? 480))),
+                height: min(4096.0, max(1.0, CGFloat(project?.xmlHeader.virtualScreenHeight ?? 360)))
             )
             self.layers = [Self.transparent(self.canvasSize)]
         }
