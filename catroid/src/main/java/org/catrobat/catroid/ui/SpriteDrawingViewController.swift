@@ -41,6 +41,7 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
         let opacities: [CGFloat]
         let visibility: [Bool]
         let active: Int
+        let canvasSize: CGSize
     }
 
     private let completion: (UIImage) -> Void
@@ -293,7 +294,7 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
     }
 
     private func snapshot() {
-        undo.append(Snapshot(layers: layers, opacities: layerOpacities, visibility: layerVisibility, active: activeLayer))
+        undo.append(Snapshot(layers: layers, opacities: layerOpacities, visibility: layerVisibility, active: activeLayer, canvasSize: canvasSize))
         if undo.count > 24 { undo.removeFirst() }
         redo.removeAll()
         changed = true
@@ -640,21 +641,29 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
 
     @objc private func undoTapped() {
         guard let previous = undo.popLast() else { return }
-        redo.append(Snapshot(layers: layers, opacities: layerOpacities, visibility: layerVisibility, active: activeLayer))
+        redo.append(Snapshot(layers: layers, opacities: layerOpacities, visibility: layerVisibility, active: activeLayer, canvasSize: canvasSize))
         layers = previous.layers
         layerOpacities = previous.opacities
         layerVisibility = previous.visibility
         activeLayer = min(previous.active, layers.count - 1)
+        canvasSize = previous.canvasSize
+        canvas.frame = CGRect(origin: .zero, size: canvasSize)
+        scroll.contentSize = canvasSize
+        resetZoom()
         render()
     }
 
     @objc private func redoTapped() {
         guard let next = redo.popLast() else { return }
-        undo.append(Snapshot(layers: layers, opacities: layerOpacities, visibility: layerVisibility, active: activeLayer))
+        undo current constructor
         layers = next.layers
         layerOpacities = next.opacities
         layerVisibility = next.visibility
         activeLayer = min(next.active, layers.count - 1)
+        canvasSize = next.canvasSize
+        canvas.frame = CGRect(origin: .zero, size: canvasSize)
+        scroll.contentSize = canvasSize
+        resetZoom()
         render()
     }
 
@@ -765,16 +774,80 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
     }
 
     @objc private func importImage() {
-        let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.image], asCopy: true)
+        let oraType = UTType(filenameExtension: "ora") ?? .data
+        let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.image, oraType], asCopy: true)
         picker.delegate = self
         present(picker, animated: true)
     }
 
     public func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
-        guard let url = urls.first, let image = UIImage(contentsOfFile: url.path) else { return }
+        guard let url = urls.first else { return }
+        if url.pathExtension.lowercased() == "ora" {
+            do { try importORA(from: url) }
+            catch { showError("Не удалось открыть ORA", error.localizedDescription) }
+            return
+        }
+        guard let image = UIImage(contentsOfFile: url.path) else { return }
         snapshot()
         layers.append(Self.normalized(image, to: canvasSize))
+        layerOpacities.append(1)
+        layerVisibility.append(true)
         activeLayer = layers.count - 1
+        render()
+    }
+
+    private func importORA(from url: URL) throws {
+        guard let archive = Archive(url: url, accessMode: .read) else {
+            throw NSError(domain: "ORA", code: 10, userInfo: [NSLocalizedDescriptionKey: "Файл не является корректным ZIP/OpenRaster-архивом."])
+        }
+        guard let stackEntry = archive["stack.xml"] else {
+            throw NSError(domain: "ORA", code: 11, userInfo: [NSLocalizedDescriptionKey: "В архиве отсутствует stack.xml."])
+        }
+        var xmlData = Data()
+        _ = try archive.extract(stackEntry) { xmlData.append($0) }
+        let parserDelegate = ORAStackParser()
+        let parser = XMLParser(data: xmlData)
+        parser.delegate = parserDelegate
+        parser.shouldResolveExternalEntities = false
+        guard parser.parse(), let width = parserDelegate.width, let height = parserDelegate.height,
+              width > 0, height > 0, width <= 4096, height <= 4096,
+              width * height <= 16_000_000, !parserDelegate.layers.isEmpty else {
+            throw NSError(domain: "ORA", code: 12, userInfo: [NSLocalizedDescriptionKey: parser.parserError?.localizedDescription ?? "Некорректная структура слоёв или размер холста."])
+        }
+
+        // ORA stores the topmost layer first; the editor stores the bottommost first.
+        let ordered = Array(parserDelegate.layers.reversed()).prefix(30)
+        var imported: [UIImage] = []
+        var opacities: [CGFloat] = []
+        var visibility: [Bool] = []
+        for layer in ordered {
+            let path = layer.source
+            guard !path.hasPrefix("/"), !path.split(separator: "/").contains(".."),
+                  let entry = archive[path] else {
+                throw NSError(domain: "ORA", code: 13, userInfo: [NSLocalizedDescriptionKey: "Не найден безопасный файл слоя: \(path)"])
+            }
+            var data = Data()
+            _ = try archive.extract(entry) { data.append($0) }
+            guard let image = UIImage(data: data) else {
+                throw NSError(domain: "ORA", code: 14, userInfo: [NSLocalizedDescriptionKey: "Не удалось прочитать слой: \(layer.name)"])
+            }
+            imported.append(Self.normalized(image, to: CGSize(width: width, height: height)))
+            opacities.append(layer.opacity)
+            visibility.append(layer.visible)
+        }
+        guard !imported.isEmpty else {
+            throw NSError(domain: "ORA", code: 15, userInfo: [NSLocalizedDescriptionKey: "В архиве нет доступных растровых слоёв."])
+        }
+
+        snapshot()
+        canvasSize = CGSize(width: width, height: height)
+        layers = imported
+        layerOpacities = opacities
+        layerVisibility = visibility
+        activeLayer = layers.count - 1
+        canvas.frame = CGRect(origin: .zero, size: canvasSize)
+        scroll.contentSize = canvasSize
+        resetZoom()
         render()
     }
 
@@ -942,6 +1015,34 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
         let alert = UIAlertController(title: title, message: message, preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: "ОК", style: .default))
         present(alert, animated: true)
+    }
+}
+
+private final class ORAStackParser: NSObject, XMLParserDelegate {
+    struct Layer {
+        let name: String
+        let source: String
+        let opacity: CGFloat
+        let visible: Bool
+    }
+
+    private(set) var width: Int?
+    private(set) var height: Int?
+    private(set) var layers: [Layer] = []
+
+    func parser(_ parser: XMLParser, didStartElement elementName: String,
+                namespaceURI: String?, qualifiedName qName: String?,
+                attributes attributeDict: [String: String] = [:]) {
+        if elementName == "image" {
+            width = Int(attributeDict["w"] ?? "")
+            height = Int(attributeDict["h"] ?? "")
+        } else if elementName == "layer", let source = attributeDict["src"], !source.isEmpty {
+            let rawOpacity = Double(attributeDict["opacity"] ?? "1") ?? 1
+            let opacity = rawOpacity.isFinite ? min(1, max(0, rawOpacity)) : 1
+            let visible = (attributeDict["visibility"] ?? "visible").lowercased() != "hidden"
+            layers.append(Layer(name: attributeDict["name"] ?? "Слой", source: source,
+                                opacity: CGFloat(opacity), visible: visible))
+        }
     }
 }
 
