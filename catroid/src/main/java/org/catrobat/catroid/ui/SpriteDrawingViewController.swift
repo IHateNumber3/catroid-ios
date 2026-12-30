@@ -963,7 +963,7 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
                 try addEntry(archive, path, png)
                 let opacity = layerOpacities[index]
                 let visibility = layerVisibility[index] ? "visible" : "hidden"
-                stack += "<layer name=\"Слой \\(index + 1)\" src=\"\\(path)\" opacity=\"\\(opacity)\" visibility=\"\\(visibility)\" composite-op=\"svg:src-over\"/>"
+                stack += "<layer name=\"Слой \(index + 1)\" src=\"\(path)\" opacity=\"\(opacity)\" visibility=\"\(visibility)\" composite-op=\"svg:src-over\"/>"
             }
             let xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?><image version=\"0.0.1\" w=\"\(Int(canvasSize.width))\" h=\"\(Int(canvasSize.height))\"><stack>\(stack)</stack></image>"
             try addEntry(archive, "stack.xml", Data(xml.utf8))
@@ -1026,23 +1026,55 @@ private final class ORAStackParser: NSObject, XMLParserDelegate {
         let visible: Bool
     }
 
+    private struct GroupState {
+        let opacity: Double
+        let visible: Bool
+    }
+
     private(set) var width: Int?
     private(set) var height: Int?
     private(set) var layers: [Layer] = []
+    private var groups: [GroupState] = []
 
     func parser(_ parser: XMLParser, didStartElement elementName: String,
                 namespaceURI: String?, qualifiedName qName: String?,
                 attributes attributeDict: [String: String] = [:]) {
-        if elementName == "image" {
+        switch elementName {
+        case "image":
             width = Int(attributeDict["w"] ?? "")
             height = Int(attributeDict["h"] ?? "")
-        } else if elementName == "layer", let source = attributeDict["src"], !source.isEmpty {
-            let rawOpacity = Double(attributeDict["opacity"] ?? "1") ?? 1
-            let opacity = rawOpacity.isFinite ? min(1, max(0, rawOpacity)) : 1
-            let visible = (attributeDict["visibility"] ?? "visible").lowercased() != "hidden"
-            layers.append(Layer(name: attributeDict["name"] ?? "Слой", source: source,
-                                opacity: CGFloat(opacity), visible: visible))
+        case "stack":
+            let parent = groups.last ?? GroupState(opacity: 1, visible: true)
+            let ownOpacity = Self.opacity(attributeDict["opacity"])
+            let ownVisible = Self.isVisible(attributeDict["visibility"])
+            groups.append(GroupState(opacity: parent.opacity * ownOpacity,
+                                     visible: parent.visible && ownVisible))
+        case "layer":
+            guard let source = attributeDict["src"], !source.isEmpty else { return }
+            let parent = groups.last ?? GroupState(opacity: 1, visible: true)
+            let ownOpacity = Self.opacity(attributeDict["opacity"])
+            let ownVisible = Self.isVisible(attributeDict["visibility"])
+            layers.append(Layer(name: attributeDict["name"] ?? "Слой",
+                                source: source,
+                                opacity: CGFloat(parent.opacity * ownOpacity),
+                                visible: parent.visible && ownVisible))
+        default:
+            break
         }
+    }
+
+    func parser(_ parser: XMLParser, didEndElement elementName: String,
+                namespaceURI: String?, qualifiedName qName: String?) {
+        if elementName == "stack", !groups.isEmpty { groups.removeLast() }
+    }
+
+    private static func opacity(_ value: String?) -> Double {
+        guard let value, let parsed = Double(value), parsed.isFinite else { return 1 }
+        return min(1, max(0, parsed))
+    }
+
+    private static func isVisible(_ value: String?) -> Bool {
+        (value ?? "visible").lowercased() != "hidden"
     }
 }
 
