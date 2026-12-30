@@ -8,6 +8,7 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
     private enum Tool: String, CaseIterable {
         case brush = "Кисть", eraser = "Ластик", line = "Линия"
         case rectangle = "Прямоугольник", ellipse = "Эллипс"
+        case star = "Звезда", heart = "Сердце"
         case fill = "Заливка", pipette = "Пипетка", text = "Текст"
         case hand = "Перемещение", spray = "Распылитель", watercolor = "Акварель"
         case smudge = "Размазывание", clip = "Выделение", crop = "Обрезка", stamp = "Штамп"
@@ -19,6 +20,8 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
             case .line: return "line.diagonal"
             case .rectangle: return "rectangle"
             case .ellipse: return "circle"
+            case .star: return "star"
+            case .heart: return "heart.fill"
             case .fill: return "drop.fill"
             case .pipette: return "eyedropper"
             case .text: return "textformat"
@@ -45,6 +48,7 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
     private var tool: Tool = .brush
     private var color: UIColor = .black
     private var width: CGFloat = 8
+    private var filledShapes = false
     private var undo: [Snapshot] = []
     private var redo: [Snapshot] = []
     private var strokePoint: CGPoint?
@@ -288,7 +292,7 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
         canvas.previewEnd = selectionEnd
         canvas.previewColor = color
         canvas.previewWidth = width
-        canvas.previewKind = [.line, .rectangle, .ellipse, .clip, .crop].contains(tool) ? tool.rawValue : nil
+        canvas.previewKind = [.line, .rectangle, .ellipse, .star, .heart, .clip, .crop].contains(tool) ? tool.rawValue : nil
         canvas.setNeedsDisplay()
         widthLabel.text = "\(Int(width)) px"
         status.text = "\(tool.rawValue) · Слой \(activeLayer + 1)/\(layers.count) · \(Int(canvasSize.width))×\(Int(canvasSize.height))"
@@ -311,7 +315,7 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
             snapshot()
             strokePoint = p
             stroke(from: p, to: p)
-        case .line, .rectangle, .ellipse, .clip, .crop:
+        case .line, .rectangle, .ellipse, .star, .heart, .clip, .crop:
             selectionStart = p
             selectionEnd = p
         case .fill:
@@ -356,7 +360,7 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
         } else if let start = selectionStart {
             selectionEnd = p
             switch tool {
-            case .line, .rectangle, .ellipse:
+            case .line, .rectangle, .ellipse, .star, .heart:
                 snapshot()
                 drawShape(start, p)
             case .clip:
@@ -427,10 +431,42 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
             case .rectangle:
                 context.stroke(rect)
             case .ellipse:
-                context.strokeEllipse(in: rect)
+                context.addEllipse(in: rect)
+            case .star:
+                context.addPath(Self.starPath(in: rect))
+            case .heart:
+                context.addPath(Self.heartPath(in: rect))
             default: break
             }
+            if tool == .line || !filledShapes { context.strokePath() } else { context.fillPath() }
         }
+    }
+
+    private static func starPath(in rect: CGRect) -> CGPath {
+        let path = CGMutablePath()
+        let center = CGPoint(x: rect.midX, y: rect.midY)
+        let outer = min(rect.width, rect.height) / 2
+        let inner = outer * 0.42
+        for index in 0..<10 {
+            let radius = index.isMultiple(of: 2) ? outer : inner
+            let angle = CGFloat(index) * .pi / 5 - .pi / 2
+            let p = CGPoint(x: center.x + cos(angle) * radius, y: center.y + sin(angle) * radius)
+            if index == 0 { path.move(to: p) } else { path.addLine(to: p) }
+        }
+        path.closeSubpath()
+        return path
+    }
+
+    private static func heartPath(in rect: CGRect) -> CGPath {
+        let path = CGMutablePath()
+        let x = rect.minX, y = rect.minY, w = rect.width, h = rect.height
+        path.move(to: CGPoint(x: x + w * 0.5, y: y + h * 0.92))
+        path.addCurve(to: CGPoint(x: x + w * 0.08, y: y + h * 0.30), control1: CGPoint(x: x + w * 0.08, y: y + h * 0.72), control2: CGPoint(x: x - w * 0.02, y: y + h * 0.43))
+        path.addCurve(to: CGPoint(x: x + w * 0.5, y: y + h * 0.24), control1: CGPoint(x: x + w * 0.18, y: y + h * 0.02), control2: CGPoint(x: x + w * 0.40, y: y + h * 0.08))
+        path.addCurve(to: CGPoint(x: x + w * 0.92, y: y + h * 0.30), control1: CGPoint(x: x + w * 0.60, y: y + h * 0.08), control2: CGPoint(x: x + w * 1.02, y: y + h * 0.02))
+        path.addCurve(to: CGPoint(x: x + w * 0.5, y: y + h * 0.92), control1: CGPoint(x: x + w * 1.02, y: y + h * 0.43), control2: CGPoint(x: x + w * 0.92, y: y + h * 0.72))
+        path.closeSubpath()
+        return path
     }
 
     private func moveLayer(by offset: CGSize) {
@@ -689,6 +725,12 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
             guard let self else { return }
             self.transform(CGAffineTransform(translationX: 0, y: self.canvasSize.height).scaledBy(x: 1, y: -1))
         })
+        sheet.addAction(UIAlertAction(title: "Заливка фигур: \(filledShapes ? "вкл." : "выкл.")", style: .default) { [weak self] _ in
+            guard let self else { return }
+            self.filledShapes.toggle()
+            self.render()
+            self.showTransforms()
+        })
         sheet.addAction(UIAlertAction(title: "Обрезать по рисунку", style: .default) { [weak self] _ in self?.cropToArtwork() })
         sheet.addAction(UIAlertAction(title: "Отмена", style: .cancel))
         if let pop = sheet.popoverPresentationController { pop.sourceView = transformButton; pop.sourceRect = transformButton.bounds }
@@ -876,6 +918,10 @@ private final class PocketPaintCanvasView: UIView {
             context.stroke(box)
         case "Эллипс":
             context.strokeEllipse(in: box)
+        case "Звезда":
+            context.addPath(SpriteDrawingViewController.starPath(in: box)); context.strokePath()
+        case "Сердце":
+            context.addPath(SpriteDrawingViewController.heartPath(in: box)); context.strokePath()
         case "Выделение", "Обрезка":
             context.setLineDash(phase: 0, lengths: [7, 4])
             context.stroke(box)
