@@ -836,36 +836,41 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
     }
 
     @objc private func showLayers() {
-        let sheet = UIAlertController(title: "Слои (\(layers.count))", message: "Активный слой: \(activeLayer + 1)", preferredStyle: .actionSheet)
-        sheet.addAction(UIAlertAction(title: "Добавить слой", style: .default) { [weak self] _ in
-            guard let self, self.layers.count < 30 else { return }
-            self.snapshot()
-            self.layers.append(Self.transparent(self.canvasSize))
-            self.layerOpacities.append(1)
-            self.layerVisibility.append(true)
-            self.layerNames.append("Слой \(self.layers.count)")
-            self.layerLocked.append(false)
-            self.layerBlendModes.append(.normal)
-            self.activeLayer = self.layers.count - 1
-            self.render()
-        })
-        sheet.addAction(UIAlertAction(title: "Дублировать активный слой", style: .default) { [weak self] _ in self?.duplicateLayer() })
-        sheet.addAction(UIAlertAction(title: "Выбрать активный слой", style: .default) { [weak self] _ in self?.chooseLayer() })
-        sheet.addAction(UIAlertAction(title: "Видимость слоя: \\(layerVisibility[activeLayer] ? "вкл." : "выкл.")", style: .default) { [weak self] _ in self?.toggleLayerVisibility() })
-        sheet.addAction(UIAlertAction(title: "Переименовать слой", style: .default) { [weak self] _ in self?.renameLayer() })
-        sheet.addAction(UIAlertAction(title: "Блокировка: \(layerLocked[activeLayer] ? "вкл." : "выкл.")", style: .default) { [weak self] _ in self?.toggleLayerLock() })
-        sheet.addAction(UIAlertAction(title: "Режим наложения", style: .default) { [weak self] _ in self?.chooseLayerBlendMode() })
-        sheet.addAction(UIAlertAction(title: "Прозрачность слоя", style: .default) { [weak self] _ in self?.setLayerOpacity() })
-        sheet.addAction(UIAlertAction(title: "Переместить выше", style: .default) { [weak self] _ in self?.moveLayerOrder(1) })
-        sheet.addAction(UIAlertAction(title: "Переместить ниже", style: .default) { [weak self] _ in self?.moveLayerOrder(-1) })
-        sheet.addAction(UIAlertAction(title: "Объединить с нижним", style: .default) { [weak self] _ in self?.mergeLayer() })
-        sheet.addAction(UIAlertAction(title: "Объединить видимые слои", style: .default) { [weak self] _ in self?.mergeVisibleLayers() })
-        sheet.addAction(UIAlertAction(title: "Изолировать активный слой", style: .default) { [weak self] _ in self?.soloActiveLayer() })
-        sheet.addAction(UIAlertAction(title: "Показать все слои", style: .default) { [weak self] _ in self?.showAllLayers() })
-        sheet.addAction(UIAlertAction(title: "Удалить слой", style: .destructive) { [weak self] _ in self?.deleteLayer() })
-        sheet.addAction(UIAlertAction(title: "Отмена", style: .cancel))
-        if let pop = sheet.popoverPresentationController { pop.sourceView = layerButton; pop.sourceRect = layerButton.bounds }
-        present(sheet, animated: true)
+        let manager = PocketPaintLayerManagerViewController(
+            layers: layers, names: layerNames, opacities: layerOpacities,
+            visibility: layerVisibility, selectedIndex: activeLayer
+        )
+        manager.delegate = self
+        manager.modalPresentationStyle = .pageSheet
+        if let sheet = manager.sheetPresentationController {
+            sheet.detents = [.medium(), .large()]
+            sheet.prefersGrabberVisible = true
+            sheet.preferredCornerRadius = 18
+        }
+        present(manager, animated: true)
+    }
+
+    private func refreshLayerManager(_ manager: PocketPaintLayerManagerViewController) {
+        manager.update(layers: layers, names: layerNames, opacities: layerOpacities,
+                       visibility: layerVisibility, selectedIndex: activeLayer)
+    }
+
+    private func reorderLayer(from source: Int, to destination: Int) {
+        guard layers.indices.contains(source), layers.indices.contains(destination), source != destination else { return }
+        snapshot()
+        func move<T>(_ values: inout [T]) {
+            let value = values.remove(at: source)
+            values.insert(value, at: destination)
+        }
+        move(&layers)
+        move(&layerOpacities)
+        move(&layerVisibility)
+        move(&layerNames)
+        move(&layerLocked)
+        move(&layerBlendModes)
+        activeLayer = destination
+        selectedRect = nil
+        render()
     }
 
     private func duplicateLayer() {
@@ -1790,6 +1795,260 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
         let alert = UIAlertController(title: title, message: message, preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: "ОК", style: .default))
         present(alert, animated: true)
+    }
+}
+
+private protocol PocketPaintLayerManagerDelegate: AnyObject {
+    func layerManagerDidSelect(_ index: Int, manager: PocketPaintLayerManagerViewController)
+    func layerManagerDidToggleVisibility(_ index: Int, manager: PocketPaintLayerManagerViewController)
+    func layerManagerDidChangeOpacity(_ index: Int, value: CGFloat, manager: PocketPaintLayerManagerViewController)
+    func layerManagerDidMove(_ source: Int, to destination: Int, manager: PocketPaintLayerManagerViewController)
+    func layerManagerDidAdd(manager: PocketPaintLayerManagerViewController)
+    func layerManagerDidDelete(manager: PocketPaintLayerManagerViewController)
+    func layerManagerDidMerge(manager: PocketPaintLayerManagerViewController)
+}
+
+private final class PocketPaintLayerManagerViewController: UIViewController, UITableViewDataSource, UITableViewDelegate {
+    weak var delegate: PocketPaintLayerManagerDelegate?
+    private var layers: [UIImage]
+    private var names: [String]
+    private var opacities: [CGFloat]
+    private var visibility: [Bool]
+    private var selectedIndex: Int
+    private let table = UITableView(frame: .zero, style: .insetGrouped)
+
+    init(layers: [UIImage], names: [String], opacities: [CGFloat], visibility: [Bool], selectedIndex: Int) {
+        self.layers = layers
+        self.names = names
+        self.opacities = opacities
+        self.visibility = visibility
+        self.selectedIndex = selectedIndex
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    required init?(coder: NSCoder) { return nil }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        title = "Слои"
+        view.backgroundColor = CatroidMaterial3.background
+        navigationItem.leftBarButtonItem = UIBarButtonItem(title: "Готово", style: .done, target: self, action: #selector(close))
+        navigationItem.rightBarButtonItem = editButtonItem
+        table.translatesAutoresizingMaskIntoConstraints = false
+        table.dataSource = self
+        table.delegate = self
+        table.rowHeight = 76
+        table.register(PocketPaintLayerCell.self, forCellReuseIdentifier: PocketPaintLayerCell.reuseID)
+        view.addSubview(table)
+        NSLayoutConstraint.activate([
+            table.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            table.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            table.topAnchor.constraint(equalTo: view.topAnchor),
+            table.bottomAnchor.constraint(equalTo: view.bottomAnchor)
+        ])
+        let add = UIBarButtonItem(barButtonSystemItem: .add, target: self, action: #selector(addLayer))
+        let merge = UIBarButtonItem(title: "Объединить", style: .plain, target: self, action: #selector(mergeLayers))
+        let delete = UIBarButtonItem(barButtonSystemItem: .trash, target: self, action: #selector(deleteLayer))
+        toolbarItems = [add, UIBarButtonItem.flexibleSpace(), merge, UIBarButtonItem.flexibleSpace(), delete]
+        navigationController?.isToolbarHidden = false
+        navigationController?.toolbar.tintColor = CatroidMaterial3.primary
+    }
+
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        navigationController?.isToolbarHidden = true
+    }
+
+    func update(layers: [UIImage], names: [String], opacities: [CGFloat], visibility: [Bool], selectedIndex: Int) {
+        self.layers = layers
+        self.names = names
+        self.opacities = opacities
+        self.visibility = visibility
+        self.selectedIndex = selectedIndex
+        if isViewLoaded { table.reloadData() }
+    }
+
+    func numberOfSections(in tableView: UITableView) -> Int { 1 }
+    func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int { layers.count }
+
+    func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
+        let cell = tableView.dequeueReusableCell(withIdentifier: PocketPaintLayerCell.reuseID, for: indexPath) as! PocketPaintLayerCell
+        let index = indexPath.row
+        cell.configure(image: layers[index], name: names.indices.contains(index) ? names[index] : "Слой \(index + 1)",
+                       opacity: opacities.indices.contains(index) ? opacities[index] : 1,
+                       visible: visibility.indices.contains(index) ? visibility[index] : true,
+                       selected: index == selectedIndex, index: index)
+        cell.onVisibility = { [weak self] row in
+            guard let self else { return }
+            self.delegate?.layerManagerDidToggleVisibility(row, manager: self)
+        }
+        cell.onOpacity = { [weak self] row, value in
+            guard let self else { return }
+            self.delegate?.layerManagerDidChangeOpacity(row, value: value, manager: self)
+        }
+        return cell
+    }
+
+    func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
+        delegate?.layerManagerDidSelect(indexPath.row, manager: self)
+    }
+
+    func tableView(_ tableView: UITableView, canMoveRowAt indexPath: IndexPath) -> Bool { true }
+
+    func tableView(_ tableView: UITableView, moveRowAt sourceIndexPath: IndexPath, to destinationIndexPath: IndexPath) {
+        delegate?.layerManagerDidMove(sourceIndexPath.row, to: destinationIndexPath.row, manager: self)
+    }
+
+    @objc private func close() { dismiss(animated: true) }
+    @objc private func addLayer() { delegate?.layerManagerDidAdd(manager: self) }
+    @objc private func deleteLayer() { delegate?.layerManagerDidDelete(manager: self) }
+    @objc private func mergeLayers() { delegate?.layerManagerDidMerge(manager: self) }
+}
+
+private final class PocketPaintLayerCell: UITableViewCell {
+    static let reuseID = "PocketPaintLayerCell"
+    private let thumbnail = UIImageView()
+    private let nameLabel = UILabel()
+    private let opacityLabel = UILabel()
+    private let opacitySlider = UISlider()
+    private let visibilitySwitch = UISwitch()
+    private var row = 0
+    var onVisibility: ((Int) -> Void)?
+    var onOpacity: ((Int, CGFloat) -> Void)?
+
+    override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
+        super.init(style: style, reuseIdentifier: reuseIdentifier)
+        selectionStyle = .default
+        thumbnail.translatesAutoresizingMaskIntoConstraints = false
+        thumbnail.contentMode = .scaleAspectFit
+        thumbnail.backgroundColor = UIColor.secondarySystemBackground
+        thumbnail.layer.cornerRadius = 6
+        thumbnail.layer.borderWidth = 1
+        thumbnail.layer.borderColor = UIColor.separator.cgColor
+        thumbnail.clipsToBounds = true
+        nameLabel.font = .systemFont(ofSize: 14, weight: .semibold)
+        nameLabel.lineBreakMode = .byTruncatingTail
+        opacityLabel.font = .systemFont(ofSize: 11, weight: .medium)
+        opacityLabel.textColor = .secondaryLabel
+        opacityLabel.textAlignment = .right
+        opacitySlider.minimumValue = 0
+        opacitySlider.maximumValue = 1
+        opacitySlider.addTarget(self, action: #selector(opacityChanged), for: .valueChanged)
+        visibilitySwitch.addTarget(self, action: #selector(visibilityChanged), for: .valueChanged)
+
+        let header = UIStackView(arrangedSubviews: [nameLabel, visibilitySwitch])
+        header.axis = .horizontal
+        header.alignment = .center
+        header.spacing = 8
+        let opacityRow = UIStackView(arrangedSubviews: [opacitySlider, opacityLabel])
+        opacityRow.axis = .horizontal
+        opacityRow.alignment = .center
+        opacityRow.spacing = 8
+        opacityLabel.widthAnchor.constraint(equalToConstant: 42).isActive = true
+        let details = UIStackView(arrangedSubviews: [header, opacityRow])
+        details.axis = .vertical
+        details.spacing = 5
+        details.translatesAutoresizingMaskIntoConstraints = false
+        contentView.addSubview(thumbnail)
+        contentView.addSubview(details)
+        NSLayoutConstraint.activate([
+            thumbnail.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 14),
+            thumbnail.centerYAnchor.constraint(equalTo: contentView.centerYAnchor),
+            thumbnail.widthAnchor.constraint(equalToConstant: 52),
+            thumbnail.heightAnchor.constraint(equalToConstant: 52),
+            details.leadingAnchor.constraint(equalTo: thumbnail.trailingAnchor, constant: 12),
+            details.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -12),
+            details.centerYAnchor.constraint(equalTo: contentView.centerYAnchor)
+        ])
+    }
+
+    required init?(coder: NSCoder) { return nil }
+
+    func configure(image: UIImage, name: String, opacity: CGFloat, visible: Bool, selected: Bool, index: Int) {
+        row = index
+        thumbnail.image = image
+        nameLabel.text = name
+        opacitySlider.value = Float(min(1, max(0, opacity)))
+        opacityLabel.text = "\(Int(opacitySlider.value * 100))%"
+        visibilitySwitch.isOn = visible
+        nameLabel.textColor = selected ? .systemBlue : .label
+        accessoryType = selected ? .checkmark : .none
+        accessibilityLabel = "\(name), \(visible ? "видимый" : "скрытый"), непрозрачность \(opacityLabel.text ?? "")"
+    }
+
+    @objc private func opacityChanged() {
+        opacityLabel.text = "\(Int(opacitySlider.value * 100))%"
+        onOpacity?(row, CGFloat(opacitySlider.value))
+    }
+
+    @objc private func visibilityChanged() { onVisibility?(row) }
+}
+
+extension SpriteDrawingViewController: PocketPaintLayerManagerDelegate {
+    func layerManagerDidSelect(_ index: Int, manager: PocketPaintLayerManagerViewController) {
+        guard layers.indices.contains(index) else { return }
+        activeLayer = index
+        selectedRect = nil
+        render()
+        refreshLayerManager(manager)
+    }
+
+    func layerManagerDidToggleVisibility(_ index: Int, manager: PocketPaintLayerManagerViewController) {
+        guard layerVisibility.indices.contains(index) else { return }
+        snapshot()
+        layerVisibility[index].toggle()
+        render()
+        refreshLayerManager(manager)
+    }
+
+    func layerManagerDidChangeOpacity(_ index: Int, value: CGFloat, manager: PocketPaintLayerManagerViewController) {
+        guard layerOpacities.indices.contains(index) else { return }
+        if abs(layerOpacities[index] - value) < 0.005 { return }
+        snapshot()
+        layerOpacities[index] = min(1, max(0, value))
+        render()
+        manager.update(layers: layers, names: layerNames, opacities: layerOpacities,
+                       visibility: layerVisibility, selectedIndex: activeLayer)
+    }
+
+    func layerManagerDidMove(_ source: Int, to destination: Int, manager: PocketPaintLayerManagerViewController) {
+        reorderLayer(from: source, to: destination)
+        refreshLayerManager(manager)
+    }
+
+    func layerManagerDidAdd(manager: PocketPaintLayerManagerViewController) {
+        guard layers.count < 30 else {
+            showError("Достигнут предел", "Можно создать не более 30 слоёв.")
+            return
+        }
+        snapshot()
+        layers.append(Self.transparent(canvasSize))
+        layerOpacities.append(1)
+        layerVisibility.append(true)
+        layerNames.append("Слой \(layers.count + 1)")
+        layerLocked.append(false)
+        layerBlendModes.append(.normal)
+        activeLayer = layers.count - 1
+        render()
+        refreshLayerManager(manager)
+    }
+
+    func layerManagerDidDelete(manager: PocketPaintLayerManagerViewController) {
+        guard layers.count > 1 else {
+            showError("Нельзя удалить", "На холсте должен остаться хотя бы один слой.")
+            return
+        }
+        deleteLayer()
+        refreshLayerManager(manager)
+    }
+
+    func layerManagerDidMerge(manager: PocketPaintLayerManagerViewController) {
+        guard activeLayer > 0 else {
+            showError("Нельзя объединить", "Выберите слой выше нижнего, чтобы объединить его с нижним.")
+            return
+        }
+        mergeLayer()
+        refreshLayerManager(manager)
     }
 }
 
