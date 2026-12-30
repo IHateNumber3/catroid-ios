@@ -24,7 +24,6 @@ public final class MidiSoundManager {
         guard value.isFinite else { return }
         volume = max(0, min(1, value))
         midiPlayers.forEach { state in
-            state.midiPlayer?.rate = 1
             state.midiSynthPlayer?.volume = volume
         }
     }
@@ -84,8 +83,10 @@ public final class MidiSoundManager {
             if state.midiPlayer?.isPlaying == true {
                 state.midiPlayer?.stop()
             }
-            if state.midiSynthPlayer?.isPlaying == true {
-                state.midiSynthPlayer?.stop()
+            if let synthPlayer = state.midiSynthPlayer {
+                synthPlayer.stop()
+                synthEngine?.detach(synthPlayer)
+                state.midiSynthPlayer = nil
             }
             state.isPlaying = false
             state.currentPosition = 0
