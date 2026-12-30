@@ -1,0 +1,893 @@
+import UIKit
+import UniformTypeIdentifiers
+import CoreFoundation
+import ZIPFoundation
+
+/// Pocket Paint-style editor for Catroid looks. The returned composite keeps alpha.
+public final class SpriteDrawingViewController: UIViewController, UIScrollViewDelegate, UIDocumentPickerDelegate {
+    private enum Tool: String, CaseIterable {
+        case brush = "Кисть", eraser = "Ластик", line = "Линия"
+        case rectangle = "Прямоугольник", ellipse = "Эллипс"
+        case fill = "Заливка", pipette = "Пипетка", text = "Текст"
+        case hand = "Перемещение", spray = "Распылитель", watercolor = "Акварель"
+        case smudge = "Размазывание", clip = "Выделение", crop = "Обрезка", stamp = "Штамп"
+
+        var icon: String {
+            switch self {
+            case .brush: return "paintbrush.pointed"
+            case .eraser: return "eraser"
+            case .line: return "line.diagonal"
+            case .rectangle: return "rectangle"
+            case .ellipse: return "circle"
+            case .fill: return "drop.fill"
+            case .pipette: return "eyedropper"
+            case .text: return "textformat"
+            case .hand: return "hand.draw"
+            case .spray: return "spraycan"
+            case .watercolor: return "drop"
+            case .smudge: return "scribble.variable"
+            case .clip: return "selection.pin.in.out"
+            case .crop: return "crop"
+            case .stamp: return "photo.badge.plus"
+            }
+        }
+    }
+
+    private struct Snapshot {
+        let layers: [UIImage]
+        let active: Int
+    }
+
+    private let completion: (UIImage) -> Void
+    private var canvasSize: CGSize
+    private var layers: [UIImage]
+    private var activeLayer = 0
+    private var tool: Tool = .brush
+    private var color: UIColor = .black
+    private var width: CGFloat = 8
+    private var undo: [Snapshot] = []
+    private var redo: [Snapshot] = []
+    private var strokePoint: CGPoint?
+    private var selectionStart: CGPoint?
+    private var selectionEnd: CGPoint?
+    private var changed = false
+
+    private let scroll = UIScrollView()
+    private let canvas = PocketPaintCanvasView()
+    private let tools = UIStackView()
+    private let slider = UISlider()
+    private let widthLabel = UILabel()
+    private let status = UILabel()
+    private let colorWell = UIColorWell()
+    private let layerButton = UIButton(type: .system)
+    private let transformButton = UIButton(type: .system)
+
+    public init(initialImage: UIImage? = nil, completion: @escaping (UIImage) -> Void) {
+        self.completion = completion
+        if let image = initialImage {
+            let size = CGSize(width: max(1, image.size.width * image.scale),
+                              height: max(1, image.size.height * image.scale))
+            self.canvasSize = CGSize(width: min(4096, size.width), height: min(4096, size.height))
+            self.layers = [Self.normalized(image, to: self.canvasSize)]
+        } else {
+            let project = ProjectManager.shared.currentProject
+            self.canvasSize = CGSize(
+                width: min(4096, max(1, CGFloat(project?.xmlHeader.virtualScreenWidth ?? 480))),
+                height: min(4096, max(1, CGFloat(project?.xmlHeader.virtualScreenHeight ?? 360)))
+            )
+            self.layers = [Self.transparent(self.canvasSize)]
+        }
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    required init?(coder: NSCoder) { return nil }
+
+    public override func viewDidLoad() {
+        super.viewDidLoad()
+        CatroidMaterial3.apply(to: self, title: "Рисование")
+        navigationItem.leftBarButtonItem = UIBarButtonItem(title: "Отмена", style: .plain, target: self, action: #selector(cancel))
+        navigationItem.rightBarButtonItems = [
+            UIBarButtonItem(title: "Готово", style: .done, target: self, action: #selector(done)),
+            UIBarButtonItem(image: UIImage(systemName: "square.and.arrow.up"), style: .plain, target: self, action: #selector(export))
+        ]
+        configureEditor()
+        render()
+    }
+
+    public override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        fitCanvasIfNeeded()
+    }
+
+    private func configureEditor() {
+        view.backgroundColor = CatroidMaterial3.background
+        scroll.translatesAutoresizingMaskIntoConstraints = false
+        scroll.delegate = self
+        scroll.minimumZoomScale = 0.05
+        scroll.maximumZoomScale = 24
+        scroll.bouncesZoom = true
+        scroll.backgroundColor = CatroidMaterial3.surfaceContainer
+        scroll.showsVerticalScrollIndicator = true
+        scroll.showsHorizontalScrollIndicator = true
+        view.addSubview(scroll)
+
+        canvas.frame = CGRect(origin: .zero, size: canvasSize)
+        canvas.onBegin = { [weak self] in self?.touchBegan($0) }
+        canvas.onMove = { [weak self] in self?.touchMoved($0) }
+        canvas.onEnd = { [weak self] in self?.touchEnded($0) }
+        scroll.addSubview(canvas)
+
+        let bottom = UIView()
+        bottom.translatesAutoresizingMaskIntoConstraints = false
+        bottom.backgroundColor = CatroidMaterial3.surface
+        view.addSubview(bottom)
+
+        let stack = UIStackView()
+        stack.axis = .vertical
+        stack.spacing = 7
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        bottom.addSubview(stack)
+
+        let actions = UIStackView()
+        actions.axis = .horizontal
+        actions.alignment = .center
+        actions.distribution = .equalSpacing
+        stack.addArrangedSubview(actions)
+
+        let undoButton = makeButton("arrow.uturn.backward", title: nil, action: #selector(undoTapped))
+        let redoButton = makeButton("arrow.uturn.forward", title: nil, action: #selector(redoTapped))
+        layerButton.setImage(UIImage(systemName: "square.3.layers.3d"), for: .normal)
+        layerButton.accessibilityLabel = "Слои"
+        layerButton.addTarget(self, action: #selector(showLayers), for: .touchUpInside)
+        let importButton = makeButton("photo.badge.plus", title: nil, action: #selector(importImage))
+        transformButton.setImage(UIImage(systemName: "crop.rotate"), for: .normal)
+        transformButton.accessibilityLabel = "Преобразование"
+        transformButton.addTarget(self, action: #selector(showTransforms), for: .touchUpInside)
+        colorWell.selectedColor = color
+        colorWell.supportsAlpha = true
+        colorWell.addTarget(self, action: #selector(colorChanged), for: .valueChanged)
+        [undoButton, redoButton, layerButton, importButton, transformButton, colorWell].forEach(actions.addArrangedSubview)
+
+        let widthRow = UIStackView()
+        widthRow.axis = .horizontal
+        widthRow.alignment = .center
+        widthRow.spacing = 10
+        stack.addArrangedSubview(widthRow)
+        widthLabel.font = .systemFont(ofSize: 12, weight: .medium)
+        widthLabel.textColor = CatroidMaterial3.onSurfaceVariant
+        widthLabel.widthAnchor.constraint(equalToConstant: 62).isActive = true
+        slider.minimumValue = 1
+        slider.maximumValue = 120
+        slider.value = Float(width)
+        slider.addTarget(self, action: #selector(widthChanged), for: .valueChanged)
+        widthRow.addArrangedSubview(widthLabel)
+        widthRow.addArrangedSubview(slider)
+
+        status.font = .systemFont(ofSize: 11)
+        status.textAlignment = .center
+        status.textColor = CatroidMaterial3.onSurfaceVariant
+        stack.addArrangedSubview(status)
+
+        let toolScroll = UIScrollView()
+        toolScroll.showsHorizontalScrollIndicator = false
+        stack.addArrangedSubview(toolScroll)
+        toolScroll.heightAnchor.constraint(equalToConstant: 42).isActive = true
+        tools.axis = .horizontal
+        tools.spacing = 7
+        tools.translatesAutoresizingMaskIntoConstraints = false
+        toolScroll.addSubview(tools)
+        NSLayoutConstraint.activate([
+            tools.leadingAnchor.constraint(equalTo: toolScroll.contentLayoutGuide.leadingAnchor, constant: 2),
+            tools.trailingAnchor.constraint(equalTo: toolScroll.contentLayoutGuide.trailingAnchor, constant: -2),
+            tools.topAnchor.constraint(equalTo: toolScroll.contentLayoutGuide.topAnchor),
+            tools.bottomAnchor.constraint(equalTo: toolScroll.contentLayoutGuide.bottomAnchor),
+            tools.heightAnchor.constraint(equalTo: toolScroll.frameLayoutGuide.heightAnchor)
+        ])
+        for item in Tool.allCases {
+            let button = UIButton(type: .system)
+            button.tag = Tool.allCases.firstIndex(of: item) ?? 0
+            button.setImage(UIImage(systemName: item.icon), for: .normal)
+            button.setTitle(item.rawValue, for: .normal)
+            button.titleLabel?.font = .systemFont(ofSize: 10, weight: .medium)
+            button.tintColor = CatroidMaterial3.onSurface
+            button.backgroundColor = CatroidMaterial3.surfaceContainer
+            button.layer.cornerRadius = 9
+            button.contentEdgeInsets = UIEdgeInsets(top: 6, left: 9, bottom: 6, right: 9)
+            button.addTarget(self, action: #selector(toolTapped(_:)), for: .touchUpInside)
+            tools.addArrangedSubview(button)
+        }
+
+        NSLayoutConstraint.activate([
+            bottom.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            bottom.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            bottom.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor),
+            bottom.heightAnchor.constraint(equalToConstant: 184),
+            stack.leadingAnchor.constraint(equalTo: bottom.leadingAnchor, constant: 12),
+            stack.trailingAnchor.constraint(equalTo: bottom.trailingAnchor, constant: -12),
+            stack.topAnchor.constraint(equalTo: bottom.topAnchor, constant: 7),
+            stack.bottomAnchor.constraint(equalTo: bottom.bottomAnchor, constant: -7),
+            scroll.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+            scroll.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            scroll.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            scroll.bottomAnchor.constraint(equalTo: bottom.topAnchor)
+        ])
+    }
+
+    private func makeButton(_ icon: String, title: String?, action: Selector) -> UIButton {
+        let button = UIButton(type: .system)
+        button.setImage(UIImage(systemName: icon), for: .normal)
+        if let title { button.setTitle(title, for: .normal) }
+        button.addTarget(self, action: action, for: .touchUpInside)
+        return button
+    }
+
+    public func viewForZooming(in scrollView: UIScrollView) -> UIView? { canvas }
+
+    private func fitCanvasIfNeeded() {
+        guard scroll.bounds.width > 0, scroll.bounds.height > 0,
+              scroll.contentSize == .zero || scroll.zoomScale == 1 else { return }
+        let fit = max(0.05, min(scroll.bounds.width / canvasSize.width, scroll.bounds.height / canvasSize.height))
+        scroll.minimumZoomScale = fit
+        scroll.zoomScale = fit
+        scroll.contentSize = canvasSize
+    }
+
+    private func resetZoom() {
+        guard scroll.bounds.width > 0, scroll.bounds.height > 0 else { return }
+        let fit = max(0.05, min(scroll.bounds.width / canvasSize.width, scroll.bounds.height / canvasSize.height))
+        scroll.minimumZoomScale = fit
+        scroll.zoomScale = fit
+        scroll.contentSize = canvasSize
+    }
+
+    private static func transparent(_ size: CGSize) -> UIImage {
+        let f = UIGraphicsImageRendererFormat()
+        f.scale = 1
+        f.opaque = false
+        return UIGraphicsImageRenderer(size: size, format: f).image { _ in }
+    }
+
+    private static func normalized(_ image: UIImage, to size: CGSize) -> UIImage {
+        let f = UIGraphicsImageRendererFormat()
+        f.scale = 1
+        f.opaque = false
+        return UIGraphicsImageRenderer(size: size, format: f).image { _ in
+            image.draw(in: CGRect(origin: .zero, size: size))
+        }
+    }
+
+    private func composite() -> UIImage {
+        let f = UIGraphicsImageRendererFormat()
+        f.scale = 1
+        f.opaque = false
+        return UIGraphicsImageRenderer(size: canvasSize, format: f).image { _ in
+            layers.forEach { $0.draw(in: CGRect(origin: .zero, size: canvasSize)) }
+        }
+    }
+
+    private func renderLayer(_ image: UIImage, _ draw: (CGContext) -> Void) -> UIImage {
+        let f = UIGraphicsImageRendererFormat()
+        f.scale = 1
+        f.opaque = false
+        return UIGraphicsImageRenderer(size: canvasSize, format: f).image { context in
+            image.draw(in: CGRect(origin: .zero, size: canvasSize))
+            draw(context.cgContext)
+        }
+    }
+
+    private func snapshot() {
+        undo.append(Snapshot(layers: layers, active: activeLayer))
+        if undo.count > 24 { undo.removeFirst() }
+        redo.removeAll()
+        changed = true
+    }
+
+    private func render() {
+        canvas.image = composite()
+        canvas.previewStart = selectionStart
+        canvas.previewEnd = selectionEnd
+        canvas.previewColor = color
+        canvas.previewWidth = width
+        canvas.previewKind = [.line, .rectangle, .ellipse, .clip, .crop].contains(tool) ? tool.rawValue : nil
+        canvas.setNeedsDisplay()
+        widthLabel.text = "\(Int(width)) px"
+        status.text = "\(tool.rawValue) · Слой \(activeLayer + 1)/\(layers.count) · \(Int(canvasSize.width))×\(Int(canvasSize.height))"
+        for (index, item) in tools.arrangedSubviews.enumerated() {
+            guard let button = item as? UIButton else { continue }
+            button.backgroundColor = Tool.allCases[index] == tool ? CatroidMaterial3.surfaceElevated : CatroidMaterial3.surfaceContainer
+            button.tintColor = CatroidMaterial3.onSurface
+        }
+    }
+
+    private func point(_ point: CGPoint) -> CGPoint {
+        CGPoint(x: min(max(0, point.x), canvasSize.width - 1),
+                y: min(max(0, point.y), canvasSize.height - 1))
+    }
+
+    private func touchBegan(_ raw: CGPoint) {
+        let p = point(raw)
+        switch tool {
+        case .brush, .eraser, .spray, .watercolor, .smudge:
+            snapshot()
+            strokePoint = p
+            stroke(from: p, to: p)
+        case .line, .rectangle, .ellipse, .clip, .crop:
+            selectionStart = p
+            selectionEnd = p
+        case .fill:
+            snapshot()
+            floodFill(p)
+            render()
+        case .pipette:
+            color = sample(p) ?? color
+            colorWell.selectedColor = color
+            tool = .brush
+            render()
+        case .text:
+            addText(at: p)
+        case .hand:
+            snapshot()
+            strokePoint = p
+        case .stamp:
+            break
+        }
+    }
+
+    private func touchMoved(_ raw: CGPoint) {
+        let p = point(raw)
+        if [.brush, .eraser, .spray, .watercolor, .smudge].contains(tool), let previous = strokePoint {
+            stroke(from: previous, to: p)
+            strokePoint = p
+            render()
+        } else if [.line, .rectangle, .ellipse, .clip, .crop].contains(tool) {
+            selectionEnd = p
+            render()
+        } else if tool == .hand, let previous = strokePoint {
+            moveLayer(by: CGSize(width: p.x - previous.x, height: p.y - previous.y))
+            strokePoint = p
+            render()
+        }
+    }
+
+    private func touchEnded(_ raw: CGPoint) {
+        let p = point(raw)
+        if [.brush, .eraser, .spray, .watercolor, .smudge].contains(tool) {
+            if let previous = strokePoint { stroke(from: previous, to: p) }
+        } else if let start = selectionStart {
+            selectionEnd = p
+            switch tool {
+            case .line, .rectangle, .ellipse:
+                snapshot()
+                drawShape(start, p)
+            case .clip:
+                clipLayer(start, p)
+            case .crop:
+                cropCanvas(start, p)
+            default: break
+            }
+        }
+        strokePoint = nil
+        selectionStart = nil
+        selectionEnd = nil
+        render()
+    }
+
+    private func stroke(from a: CGPoint, to b: CGPoint) {
+        guard layers.indices.contains(activeLayer) else { return }
+        if tool == .smudge {
+            let source = layers[activeLayer]
+            let delta = CGSize(width: b.x - a.x, height: b.y - a.y)
+            let radius = max(8, width)
+            layers[activeLayer] = renderLayer(source) { context in
+                context.saveGState()
+                context.addEllipse(in: CGRect(x: b.x - radius, y: b.y - radius, width: radius * 2, height: radius * 2))
+                context.clip()
+                context.setAlpha(0.55)
+                source.draw(in: CGRect(x: delta.width, y: delta.height, width: canvasSize.width, height: canvasSize.height))
+                context.restoreGState()
+            }
+            return
+        }
+        layers[activeLayer] = renderLayer(layers[activeLayer]) { context in
+            context.setLineCap(.round)
+            context.setLineJoin(.round)
+            context.setLineWidth(width)
+            context.setBlendMode(tool == .eraser ? .clear : .normal)
+            context.setStrokeColor((tool == .watercolor ? color.withAlphaComponent(0.22) : color).cgColor)
+            if tool == .spray {
+                context.setFillColor(color.cgColor)
+                let distance = hypot(b.x - a.x, b.y - a.y)
+                let steps = max(1, Int(distance / max(2, width / 2)))
+                for step in 0...steps {
+                    let t = CGFloat(step) / CGFloat(steps)
+                    let center = CGPoint(x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t)
+                    for _ in 0..<max(8, Int(width * 1.5)) {
+                        let angle = CGFloat.random(in: 0...(2 * .pi))
+                        let radius = CGFloat.random(in: 0...width)
+                        context.fillEllipse(in: CGRect(x: center.x + cos(angle) * radius - 1,
+                                                       y: center.y + sin(angle) * radius - 1, width: 2, height: 2))
+                    }
+                }
+            } else {
+                context.move(to: a)
+                context.addLine(to: b)
+                context.strokePath()
+            }
+        }
+    }
+
+    private func drawShape(_ a: CGPoint, _ b: CGPoint) {
+        layers[activeLayer] = renderLayer(layers[activeLayer]) { context in
+            context.setStrokeColor(color.cgColor)
+            context.setLineWidth(width)
+            let rect = CGRect(x: min(a.x, b.x), y: min(a.y, b.y), width: abs(b.x - a.x), height: abs(b.y - a.y))
+            switch tool {
+            case .line:
+                context.move(to: a); context.addLine(to: b); context.strokePath()
+            case .rectangle:
+                context.stroke(rect)
+            case .ellipse:
+                context.strokeEllipse(in: rect)
+            default: break
+            }
+        }
+    }
+
+    private func moveLayer(by offset: CGSize) {
+        let source = layers[activeLayer]
+        layers[activeLayer] = renderLayer(Self.transparent(canvasSize)) { _ in
+            source.draw(in: CGRect(x: offset.width, y: offset.height, width: canvasSize.width, height: canvasSize.height))
+        }
+    }
+
+    private func clipLayer(_ a: CGPoint, _ b: CGPoint) {
+        let rect = CGRect(x: min(a.x, b.x), y: min(a.y, b.y), width: abs(b.x - a.x), height: abs(b.y - a.y)).integral
+        guard rect.width > 1, rect.height > 1 else { return }
+        snapshot()
+        let source = layers[activeLayer]
+        layers[activeLayer] = renderLayer(Self.transparent(canvasSize)) { context in
+            context.saveGState()
+            context.addRect(rect)
+            context.clip()
+            source.draw(in: CGRect(origin: .zero, size: canvasSize))
+            context.restoreGState()
+        }
+    }
+
+    private func cropCanvas(_ a: CGPoint, _ b: CGPoint) {
+        let rect = CGRect(x: min(a.x, b.x), y: min(a.y, b.y), width: abs(b.x - a.x), height: abs(b.y - a.y)).integral
+        guard rect.width > 1, rect.height > 1 else { return }
+        snapshot()
+        let oldSize = canvasSize
+        let newSize = rect.size
+        let f = UIGraphicsImageRendererFormat()
+        f.scale = 1
+        f.opaque = false
+        layers = layers.map { image in
+            UIGraphicsImageRenderer(size: newSize, format: f).image { _ in
+                image.draw(in: CGRect(x: -rect.minX, y: -rect.minY, width: oldSize.width, height: oldSize.height))
+            }
+        }
+        canvasSize = newSize
+        canvas.frame = CGRect(origin: .zero, size: canvasSize)
+        scroll.contentSize = canvasSize
+        resetZoom()
+    }
+
+    private func floodFill(_ p: CGPoint) {
+        guard let cgImage = layers[activeLayer].cgImage else { return }
+        let w = cgImage.width, h = cgImage.height, row = cgImage.width * 4
+        let info = CGBitmapInfo.byteOrder32Big.union(CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue))
+        var pixels = [UInt8](repeating: 0, count: h * row)
+        let ok = pixels.withUnsafeMutableBytes { buffer -> Bool in
+            guard let ctx = CGContext(data: buffer.baseAddress, width: w, height: h, bitsPerComponent: 8,
+                                      bytesPerRow: row, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: info.rawValue) else { return false }
+            ctx.draw(cgImage, in: CGRect(x: 0, y: 0, width: w, height: h))
+            return true
+        }
+        guard ok else { return }
+        let x = min(max(0, Int(p.x)), w - 1), y = min(max(0, Int(p.y)), h - 1)
+        let start = (y * w + x) * 4
+        let target = Array(pixels[start..<start + 4])
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, alpha: CGFloat = 0
+        color.getRed(&r, green: &g, blue: &b, alpha: &alpha)
+        let replacement: [UInt8] = [UInt8(r * alpha * 255), UInt8(g * alpha * 255), UInt8(b * alpha * 255), UInt8(alpha * 255)]
+        if target == replacement { return }
+        var queue = [y * w + x]
+        var visited = [Bool](repeating: false, count: w * h)
+        var cursor = 0
+        while cursor < queue.count {
+            let index = queue[cursor]; cursor += 1
+            if visited[index] { continue }
+            let offset = index * 4
+            let matches = (0..<4).allSatisfy { abs(Int(pixels[offset + $0]) - Int(target[$0])) <= 18 }
+            guard matches else { continue }
+            visited[index] = true
+            for i in 0..<4 { pixels[offset + i] = replacement[i] }
+            let px = index % w, py = index / w
+            if px + 1 < w { queue.append(index + 1) }
+            if px > 0 { queue.append(index - 1) }
+            if py + 1 < h { queue.append(index + w) }
+            if py > 0 { queue.append(index - w) }
+        }
+        let image = pixels.withUnsafeMutableBytes { buffer -> CGImage? in
+            guard let ctx = CGContext(data: buffer.baseAddress, width: w, height: h, bitsPerComponent: 8,
+                                      bytesPerRow: row, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: info.rawValue) else { return nil }
+            return ctx.makeImage()
+        }
+        if let image { layers[activeLayer] = UIImage(cgImage: image, scale: 1, orientation: .up) }
+    }
+
+    private func sample(_ p: CGPoint) -> UIColor? {
+        guard let image = composite().cgImage else { return nil }
+        let w = image.width, h = image.height, row = image.width * 4
+        let info = CGBitmapInfo.byteOrder32Big.union(CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue))
+        var bytes = [UInt8](repeating: 0, count: h * row)
+        let ok = bytes.withUnsafeMutableBytes { buffer -> Bool in
+            guard let ctx = CGContext(data: buffer.baseAddress, width: w, height: h, bitsPerComponent: 8,
+                                      bytesPerRow: row, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: info.rawValue) else { return false }
+            ctx.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
+            return true
+        }
+        guard ok else { return nil }
+        let x = min(max(0, Int(p.x)), w - 1), y = min(max(0, Int(p.y)), h - 1)
+        let i = y * row + x * 4
+        let a = CGFloat(bytes[i + 3]) / 255
+        guard a > 0 else { return .clear }
+        return UIColor(red: min(1, CGFloat(bytes[i]) / 255 / a),
+                       green: min(1, CGFloat(bytes[i + 1]) / 255 / a),
+                       blue: min(1, CGFloat(bytes[i + 2]) / 255 / a), alpha: a)
+    }
+
+    private func addText(at point: CGPoint) {
+        let alert = UIAlertController(title: "Добавить текст", message: nil, preferredStyle: .alert)
+        alert.addTextField { $0.placeholder = "Текст" }
+        alert.addAction(UIAlertAction(title: "Отмена", style: .cancel))
+        alert.addAction(UIAlertAction(title: "Добавить", style: .default) { [weak self, weak alert] _ in
+            guard let self, let value = alert?.textFields?.first?.text, !value.isEmpty else { return }
+            self.snapshot()
+            self.layers[self.activeLayer] = self.renderLayer(self.layers[self.activeLayer]) { _ in
+                (value as NSString).draw(at: point, withAttributes: [
+                    .font: UIFont.systemFont(ofSize: max(12, self.width * 3)),
+                    .foregroundColor: self.color
+                ])
+            }
+            self.tool = .brush
+            self.render()
+        })
+        present(alert, animated: true)
+    }
+
+    @objc private func toolTapped(_ sender: UIButton) {
+        guard Tool.allCases.indices.contains(sender.tag) else { return }
+        let selected = Tool.allCases[sender.tag]
+        if selected == .stamp {
+            importImage()
+            tool = .brush
+        } else {
+            tool = selected
+        }
+        render()
+    }
+
+    @objc private func colorChanged() {
+        color = colorWell.selectedColor ?? .black
+        render()
+    }
+
+    @objc private func widthChanged() {
+        width = CGFloat(slider.value)
+        widthLabel.text = "\(Int(width)) px"
+    }
+
+    @objc private func undoTapped() {
+        guard let previous = undo.popLast() else { return }
+        redo.append(Snapshot(layers: layers, active: activeLayer))
+        layers = previous.layers
+        activeLayer = min(previous.active, layers.count - 1)
+        render()
+    }
+
+    @objc private func redoTapped() {
+        guard let next = redo.popLast() else { return }
+        undo.append(Snapshot(layers: layers, active: activeLayer))
+        layers = next.layers
+        activeLayer = min(next.active, layers.count - 1)
+        render()
+    }
+
+    @objc private func showLayers() {
+        let sheet = UIAlertController(title: "Слои (\(layers.count))", message: "Активный слой: \(activeLayer + 1)", preferredStyle: .actionSheet)
+        sheet.addAction(UIAlertAction(title: "Добавить слой", style: .default) { [weak self] _ in
+            guard let self, self.layers.count < 30 else { return }
+            self.snapshot()
+            self.layers.append(Self.transparent(self.canvasSize))
+            self.activeLayer = self.layers.count - 1
+            self.render()
+        })
+        sheet.addAction(UIAlertAction(title: "Выбрать активный слой", style: .default) { [weak self] _ in self?.chooseLayer() })
+        sheet.addAction(UIAlertAction(title: "Переместить выше", style: .default) { [weak self] _ in self?.moveLayerOrder(1) })
+        sheet.addAction(UIAlertAction(title: "Переместить ниже", style: .default) { [weak self] _ in self?.moveLayerOrder(-1) })
+        sheet.addAction(UIAlertAction(title: "Объединить с нижним", style: .default) { [weak self] _ in self?.mergeLayer() })
+        sheet.addAction(UIAlertAction(title: "Удалить слой", style: .destructive) { [weak self] _ in self?.deleteLayer() })
+        sheet.addAction(UIAlertAction(title: "Отмена", style: .cancel))
+        if let pop = sheet.popoverPresentationController { pop.sourceView = layerButton; pop.sourceRect = layerButton.bounds }
+        present(sheet, animated: true)
+    }
+
+    private func chooseLayer() {
+        let sheet = UIAlertController(title: "Выбрать слой", message: nil, preferredStyle: .actionSheet)
+        for index in layers.indices.reversed() {
+            sheet.addAction(UIAlertAction(title: "Слой \(index + 1)\(index == activeLayer ? " ✓" : "")", style: .default) { [weak self] _ in
+                self?.activeLayer = index
+                self?.render()
+            })
+        }
+        sheet.addAction(UIAlertAction(title: "Отмена", style: .cancel))
+        if let pop = sheet.popoverPresentationController { pop.sourceView = layerButton; pop.sourceRect = layerButton.bounds }
+        present(sheet, animated: true)
+    }
+
+    private func moveLayerOrder(_ delta: Int) {
+        let target = activeLayer + delta
+        guard layers.indices.contains(target) else { return }
+        snapshot()
+        layers.swapAt(activeLayer, target)
+        activeLayer = target
+        render()
+    }
+
+    private func mergeLayer() {
+        guard activeLayer > 0 else { return }
+        snapshot()
+        let upper = layers[activeLayer]
+        layers[activeLayer - 1] = renderLayer(layers[activeLayer - 1]) { _ in
+            upper.draw(in: CGRect(origin: .zero, size: canvasSize))
+        }
+        layers.remove(at: activeLayer)
+        activeLayer -= 1
+        render()
+    }
+
+    private func deleteLayer() {
+        guard layers.count > 1 else { return }
+        snapshot()
+        layers.remove(at: activeLayer)
+        activeLayer = min(activeLayer, layers.count - 1)
+        render()
+    }
+
+    @objc private func importImage() {
+        let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.image], asCopy: true)
+        picker.delegate = self
+        present(picker, animated: true)
+    }
+
+    public func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+        guard let url = urls.first, let image = UIImage(contentsOfFile: url.path) else { return }
+        snapshot()
+        layers.append(Self.normalized(image, to: canvasSize))
+        activeLayer = layers.count - 1
+        render()
+    }
+
+    @objc private func showTransforms() {
+        let sheet = UIAlertController(title: "Преобразование", message: nil, preferredStyle: .actionSheet)
+        sheet.addAction(UIAlertAction(title: "Повернуть на 90°", style: .default) { [weak self] _ in
+            guard let self else { return }
+            self.transform(CGAffineTransform(translationX: self.canvasSize.height, y: 0).rotated(by: .pi / 2), swap: true)
+        })
+        sheet.addAction(UIAlertAction(title: "Отразить по горизонтали", style: .default) { [weak self] _ in
+            guard let self else { return }
+            self.transform(CGAffineTransform(translationX: self.canvasSize.width, y: 0).scaledBy(x: -1, y: 1))
+        })
+        sheet.addAction(UIAlertAction(title: "Отразить по вертикали", style: .default) { [weak self] _ in
+            guard let self else { return }
+            self.transform(CGAffineTransform(translationX: 0, y: self.canvasSize.height).scaledBy(x: 1, y: -1))
+        })
+        sheet.addAction(UIAlertAction(title: "Обрезать по рисунку", style: .default) { [weak self] _ in self?.cropToArtwork() })
+        sheet.addAction(UIAlertAction(title: "Отмена", style: .cancel))
+        if let pop = sheet.popoverPresentationController { pop.sourceView = transformButton; pop.sourceRect = transformButton.bounds }
+        present(sheet, animated: true)
+    }
+
+    private func transform(_ t: CGAffineTransform, swap: Bool = false) {
+        snapshot()
+        let old = canvasSize
+        let size = swap ? CGSize(width: old.height, height: old.width) : old
+        let f = UIGraphicsImageRendererFormat()
+        f.scale = 1
+        f.opaque = false
+        layers = layers.map { image in
+            UIGraphicsImageRenderer(size: size, format: f).image { context in
+                context.cgContext.concatenate(t)
+                image.draw(in: CGRect(origin: .zero, size: old))
+            }
+        }
+        canvasSize = size
+        canvas.frame = CGRect(origin: .zero, size: size)
+        scroll.contentSize = size
+        resetZoom()
+        render()
+    }
+
+    private func cropToArtwork() {
+        guard let image = composite().cgImage else { return }
+        let w = image.width, h = image.height, row = image.width * 4
+        let info = CGBitmapInfo.byteOrder32Big.union(CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue))
+        var bytes = [UInt8](repeating: 0, count: h * row)
+        let ok = bytes.withUnsafeMutableBytes { buffer -> Bool in
+            guard let ctx = CGContext(data: buffer.baseAddress, width: w, height: h, bitsPerComponent: 8,
+                                      bytesPerRow: row, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: info.rawValue) else { return false }
+            ctx.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
+            return true
+        }
+        guard ok else { return }
+        var minX = w, minY = h, maxX = -1, maxY = -1
+        for y in 0..<h {
+            for x in 0..<w where bytes[y * row + x * 4 + 3] > 0 {
+                minX = min(minX, x); minY = min(minY, y)
+                maxX = max(maxX, x); maxY = max(maxY, y)
+            }
+        }
+        if maxX >= minX, maxY >= minY {
+            cropCanvas(CGPoint(x: minX, y: minY), CGPoint(x: maxX + 1, y: maxY + 1))
+        }
+    }
+
+    @objc private func export() {
+        let sheet = UIAlertController(title: "Экспорт рисунка", message: nil, preferredStyle: .actionSheet)
+        sheet.addAction(UIAlertAction(title: "PNG — прозрачность", style: .default) { [weak self] _ in self?.exportPNG() })
+        sheet.addAction(UIAlertAction(title: "JPG — белый фон", style: .default) { [weak self] _ in self?.exportJPG() })
+        sheet.addAction(UIAlertAction(title: "ORA — сохранить слои", style: .default) { [weak self] _ in self?.exportORA() })
+        sheet.addAction(UIAlertAction(title: "Отмена", style: .cancel))
+        if let pop = sheet.popoverPresentationController { pop.barButtonItem = navigationItem.rightBarButtonItems?.last }
+        present(sheet, animated: true)
+    }
+
+    private func exportPNG() {
+        guard let data = composite().pngData() else { return }
+        share(data, ext: "png")
+    }
+
+    private func exportJPG() {
+        let f = UIGraphicsImageRendererFormat()
+        f.scale = 1
+        f.opaque = true
+        let image = UIGraphicsImageRenderer(size: canvasSize, format: f).image { context in
+            UIColor.white.setFill()
+            context.cgContext.fill(CGRect(origin: .zero, size: canvasSize))
+            composite().draw(in: CGRect(origin: .zero, size: canvasSize))
+        }
+        if let data = image.jpegData(compressionQuality: 0.92) { share(data, ext: "jpg") }
+    }
+
+    private func exportORA() {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("PocketPaint-\(UUID().uuidString).ora")
+        do {
+            let archive = try Archive(url: url, accessMode: .create)
+            try addEntry(archive, "mimetype", Data("image/openraster".utf8), .none)
+            guard let merged = composite().pngData() else { throw NSError(domain: "ORA", code: 1) }
+            try addEntry(archive, "mergedimage.png", merged)
+            try addEntry(archive, "thumbnail.png", merged)
+            var stack = ""
+            for index in layers.indices.reversed() {
+                guard let png = layers[index].pngData() else { continue }
+                let path = "data/layer\(index).png"
+                try addEntry(archive, path, png)
+                stack += "<layer name=\"Слой \(index + 1)\" src=\"\(path)\" opacity=\"1.0\" visibility=\"visible\" composite-op=\"svg:src-over\"/>"
+            }
+            let xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?><image version=\"0.0.1\" w=\"\(Int(canvasSize.width))\" h=\"\(Int(canvasSize.height))\"><stack>\(stack)</stack></image>"
+            try addEntry(archive, "stack.xml", Data(xml.utf8))
+            share(url)
+        } catch {
+            showError("Не удалось экспортировать ORA", error.localizedDescription)
+        }
+    }
+
+    private func addEntry(_ archive: Archive, _ name: String, _ data: Data,
+                          _ compression: CompressionMethod = .deflate) throws {
+        guard data.count <= Int(UInt32.max) else { throw NSError(domain: "ORA", code: 2) }
+        try archive.addEntry(with: name, type: .file, uncompressedSize: UInt32(data.count),
+                             compressionMethod: compression) { position, size in
+            let start = Int(position)
+            let end = min(data.count, start + size)
+            return start < end ? data.subdata(in: start..<end) : Data()
+        }
+    }
+
+    private func share(_ data: Data, ext: String) {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("PocketPaint-\(UUID().uuidString).\(ext)")
+        do { try data.write(to: url, options: .atomic); share(url) }
+        catch { showError("Не удалось экспортировать файл", error.localizedDescription) }
+    }
+
+    private func share(_ url: URL) {
+        let activity = UIActivityViewController(activityItems: [url], applicationActivities: nil)
+        if let pop = activity.popoverPresentationController { pop.barButtonItem = navigationItem.rightBarButtonItems?.last }
+        present(activity, animated: true)
+    }
+
+    @objc private func done() {
+        completion(composite())
+        navigationController?.popViewController(animated: true)
+    }
+
+    @objc private func cancel() {
+        guard changed else { navigationController?.popViewController(animated: true); return }
+        let alert = UIAlertController(title: "Отменить рисунок?", message: "Несохранённые изменения будут потеряны.", preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "Продолжить", style: .cancel))
+        alert.addAction(UIAlertAction(title: "Отменить", style: .destructive) { [weak self] _ in
+            self?.navigationController?.popViewController(animated: true)
+        })
+        present(alert, animated: true)
+    }
+
+    private func showError(_ title: String, _ message: String) {
+        let alert = UIAlertController(title: title, message: message, preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "ОК", style: .default))
+        present(alert, animated: true)
+    }
+}
+
+private final class PocketPaintCanvasView: UIView {
+    var image: UIImage?
+    var previewStart: CGPoint?
+    var previewEnd: CGPoint?
+    var previewColor: UIColor = .black
+    var previewWidth: CGFloat = 4
+    var previewKind: String?
+    var onBegin: ((CGPoint) -> Void)?
+    var onMove: ((CGPoint) -> Void)?
+    var onEnd: ((CGPoint) -> Void)?
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        backgroundColor = .clear
+        isMultipleTouchEnabled = false
+    }
+
+    required init?(coder: NSCoder) { return nil }
+
+    override func draw(_ rect: CGRect) {
+        guard let context = UIGraphicsGetCurrentContext() else { return }
+        let tile: CGFloat = 18
+        for y in stride(from: 0, to: bounds.height, by: tile) {
+            for x in stride(from: 0, to: bounds.width, by: tile) {
+                let light = (Int(x / tile) + Int(y / tile)).isMultiple(of: 2)
+                context.setFillColor((light ? UIColor(white: 0.91, alpha: 1) : .white).cgColor)
+                context.fill(CGRect(x: x, y: y, width: tile, height: tile))
+            }
+        }
+        image?.draw(in: bounds)
+        guard let a = previewStart, let b = previewEnd, let kind = previewKind else { return }
+        context.setStrokeColor(previewColor.cgColor)
+        context.setLineWidth(previewWidth)
+        let box = CGRect(x: min(a.x, b.x), y: min(a.y, b.y), width: abs(b.x - a.x), height: abs(b.y - a.y))
+        switch kind {
+        case "Линия":
+            context.move(to: a); context.addLine(to: b); context.strokePath()
+        case "Прямоугольник":
+            context.stroke(box)
+        case "Эллипс":
+            context.strokeEllipse(in: box)
+        case "Выделение", "Обрезка":
+            context.setLineDash(phase: 0, lengths: [7, 4])
+            context.stroke(box)
+        default: break
+        }
+    }
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+        if let p = touches.first?.location(in: self) { onBegin?(p) }
+    }
+    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
+        if let p = touches.first?.location(in: self) { onMove?(p) }
+    }
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
+        if let p = touches.first?.location(in: self) { onEnd?(p) }
+    }
+    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
+        if let p = touches.first?.location(in: self) { onEnd?(p) }
+    }
+}
