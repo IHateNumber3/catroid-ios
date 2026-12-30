@@ -42,6 +42,7 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
         let visibility: [Bool]
         let active: Int
         let canvasSize: CGSize
+        let selection: CGRect?
     }
 
     private let completion: (UIImage) -> Void
@@ -305,7 +306,7 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
     }
 
     private func snapshot() {
-        undo.append(Snapshot(layers: layers, opacities: layerOpacities, visibility: layerVisibility, active: activeLayer, canvasSize: canvasSize))
+        undo.append(Snapshot(layers: layers, opacities: layerOpacities, visibility: layerVisibility, active: activeLayer, canvasSize: canvasSize, selection: selectedRect))
         if undo.count > 24 { undo.removeFirst() }
         redo.removeAll()
         changed = true
@@ -647,12 +648,13 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
 
     @objc private func undoTapped() {
         guard let previous = undo.popLast() else { return }
-        redo.append(Snapshot(layers: layers, opacities: layerOpacities, visibility: layerVisibility, active: activeLayer, canvasSize: canvasSize))
+        redo.append(Snapshot(layers: layers, opacities: layerOpacities, visibility: layerVisibility, active: activeLayer, canvasSize: canvasSize, selection: selectedRect))
         layers = previous.layers
         layerOpacities = previous.opacities
         layerVisibility = previous.visibility
         activeLayer = min(previous.active, layers.count - 1)
         canvasSize = previous.canvasSize
+        selectedRect = previous.selection
         canvas.frame = CGRect(origin: .zero, size: canvasSize)
         scroll.contentSize = canvasSize
         resetZoom()
@@ -661,12 +663,13 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
 
     @objc private func redoTapped() {
         guard let next = redo.popLast() else { return }
-        undo.append(Snapshot(layers: layers, opacities: layerOpacities, visibility: layerVisibility, active: activeLayer, canvasSize: canvasSize))
+        undo.append(Snapshot(layers: layers, opacities: layerOpacities, visibility: layerVisibility, active: activeLayer, canvasSize: canvasSize, selection: selectedRect))
         layers = next.layers
         layerOpacities = next.opacities
         layerVisibility = next.visibility
         activeLayer = min(next.active, layers.count - 1)
         canvasSize = next.canvasSize
+        selectedRect = next.selection
         canvas.frame = CGRect(origin: .zero, size: canvasSize)
         scroll.contentSize = canvasSize
         resetZoom()
@@ -684,6 +687,7 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
             self.activeLayer = self.layers.count - 1
             self.render()
         })
+        sheet.addAction(UIAlertAction(title: "Дублировать активный слой", style: .default) { [weak self] _ in self?.duplicateLayer() })
         sheet.addAction(UIAlertAction(title: "Выбрать активный слой", style: .default) { [weak self] _ in self?.chooseLayer() })
         sheet.addAction(UIAlertAction(title: "Видимость слоя: \\(layerVisibility[activeLayer] ? "вкл." : "выкл.")", style: .default) { [weak self] _ in self?.toggleLayerVisibility() })
         sheet.addAction(UIAlertAction(title: "Прозрачность слоя", style: .default) { [weak self] _ in self?.setLayerOpacity() })
@@ -694,6 +698,21 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
         sheet.addAction(UIAlertAction(title: "Отмена", style: .cancel))
         if let pop = sheet.popoverPresentationController { pop.sourceView = layerButton; pop.sourceRect = layerButton.bounds }
         present(sheet, animated: true)
+    }
+
+    private func duplicateLayer() {
+        guard layers.indices.contains(activeLayer), layers.count < 30 else {
+            showError("Нельзя дублировать слой", "Достигнут предел в 30 слоёв.")
+            return
+        }
+        snapshot()
+        let insertAt = activeLayer + 1
+        layers.insert(layers[activeLayer], at: insertAt)
+        layerOpacities.insert(layerOpacities[activeLayer], at: insertAt)
+        layerVisibility.insert(layerVisibility[activeLayer], at: insertAt)
+        activeLayer = insertAt
+        selectedRect = nil
+        render()
     }
 
     private func toggleLayerVisibility() {
@@ -726,6 +745,7 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
         for index in layers.indices.reversed() {
             sheet.addAction(UIAlertAction(title: "Слой \(index + 1)\(index == activeLayer ? " ✓" : "")", style: .default) { [weak self] _ in
                 self?.activeLayer = index
+                self?.selectedRect = nil
                 self?.render()
             })
         }
@@ -943,14 +963,19 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
     }
 
     private func selectedPatch() -> (UIImage, CGRect)? {
-        guard let rect = selectedRect, layers.indices.contains(activeLayer),
-              let image = layers[activeLayer].cgImage else { return nil }
+        guard let rect = selectedRect, layers.indices.contains(activeLayer) else { return nil }
         let bounds = CGRect(origin: .zero, size: canvasSize)
         let clipped = rect.integral.intersection(bounds)
-        guard clipped.width > 1, clipped.height > 1,
-              let cgPatch = image.cropping(to: CGRect(x: clipped.minX, y: CGFloat(image.height) - clipped.maxY,
-                                                       width: clipped.width, height: clipped.height)) else { return nil }
-        return (UIImage(cgImage: cgPatch, scale: 1, orientation: .up), clipped)
+        guard clipped.width > 1, clipped.height > 1 else { return nil }
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = false
+        let source = layers[activeLayer]
+        let patch = UIGraphicsImageRenderer(size: clipped.size, format: format).image { _ in
+            source.draw(in: CGRect(x: -clipped.minX, y: -clipped.minY,
+                                   width: canvasSize.width, height: canvasSize.height))
+        }
+        return (patch, clipped)
     }
 
     private func transformSelectedFragment(destination: (CGRect) -> CGRect) {
