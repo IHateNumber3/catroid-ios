@@ -733,14 +733,20 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
     private func mergeLayer() {
         guard activeLayer > 0 else { return }
         snapshot()
+        let lowerIndex = activeLayer - 1
+        let lower = layers[lowerIndex]
         let upper = layers[activeLayer]
+        let lowerVisible = layerVisibility[lowerIndex]
         let upperVisible = layerVisibility[activeLayer]
+        let lowerOpacity = layerOpacities[lowerIndex]
         let upperOpacity = layerOpacities[activeLayer]
-        layers[activeLayer - 1] = renderLayer(layers[activeLayer - 1]) { _ in
-            if upperVisible {
-                upper.draw(in: CGRect(origin: .zero, size: canvasSize), blendMode: .normal, alpha: upperOpacity)
-            }
+        layers[lowerIndex] = renderLayer(Self.transparent(canvasSize)) { _ in
+            let rect = CGRect(origin: .zero, size: canvasSize)
+            if lowerVisible { lower.draw(in: rect, blendMode: .normal, alpha: lowerOpacity) }
+            if upperVisible { upper.draw(in: rect, blendMode: .normal, alpha: upperOpacity) }
         }
+        layerOpacities[lowerIndex] = 1
+        layerVisibility[lowerIndex] = lowerVisible || upperVisible
         layers.remove(at: activeLayer)
         layerOpacities.remove(at: activeLayer)
         layerVisibility.remove(at: activeLayer)
