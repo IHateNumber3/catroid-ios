@@ -177,19 +177,69 @@ public final class SpriteViewController: UIViewController, UIDocumentPickerDeleg
         return result.map { (list: $0.0, scope: $0.1, isGlobal: $0.2) }
     }
 
+    @objc private func editLookButtonTapped(_ sender: UIButton) {
+        guard sprite.lookList.indices.contains(sender.tag) else { return }
+        editLook(sprite.lookList[sender.tag])
+    }
+
     private func openDrawingEditor() {
         let editor = SpriteDrawingViewController { [weak self] image in
             guard let self, let scene = ProjectManager.shared.currentlyEditedScene else { return }
             let directory = scene.directory.appendingPathComponent(Constants.imageDirectoryName, isDirectory: true)
             do {
                 try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-                let name = "Drawing-" + String(Int(Date().timeIntervalSince1970)) + ".png"
-                let destination = directory.appendingPathComponent(name)
-                guard let data = image.pngData() else { throw NSError(domain: "CatroidDrawing", code: 1, userInfo: [NSLocalizedDescriptionKey: "Не удалось подготовить PNG"]) }
+                let destination = directory.appendingPathComponent("Drawing-\(UUID().uuidString).png")
+                guard let data = image.pngData() else {
+                    throw NSError(domain: "CatroidDrawing", code: 1, userInfo: [NSLocalizedDescriptionKey: "Не удалось подготовить PNG"])
+                }
                 try data.write(to: destination, options: .atomic)
-                self.sprite.setLookList(self.sprite.lookList + [LookData(name: "Рисунок", file: destination)])
+                let baseName = "Рисунок"
+                var lookName = baseName
+                var suffix = 2
+                while self.sprite.lookList.contains(where: { $0.name.caseInsensitiveCompare(lookName) == .orderedSame }) {
+                    lookName = "\(baseName) \(suffix)"
+                    suffix += 1
+                }
+                self.sprite.setLookList(self.sprite.lookList + [LookData(name: lookName, file: destination)])
                 self.save()
-            } catch { self.showInfo("Не удалось сохранить рисунок", message: error.localizedDescription) }
+            } catch {
+                self.showInfo("Не удалось сохранить рисунок", message: error.localizedDescription)
+            }
+        }
+        navigationController?.pushViewController(editor, animated: true)
+    }
+
+    private func editLook(_ look: LookData) {
+        guard let image = UIImage(contentsOfFile: look.file.path),
+              let scene = ProjectManager.shared.currentlyEditedScene else {
+            showInfo("Образ недоступен", message: "Файл изображения не удалось открыть.")
+            return
+        }
+        let oldFile = look.file
+        let editor = SpriteDrawingViewController(initialImage: image) { [weak self] editedImage in
+            guard let self else { return }
+            let directory = scene.directory.appendingPathComponent(Constants.imageDirectoryName, isDirectory: true)
+            do {
+                try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+                let destination = directory.appendingPathComponent("Edited-\(UUID().uuidString).png")
+                guard let data = editedImage.pngData() else {
+                    throw NSError(domain: "CatroidDrawing", code: 2, userInfo: [NSLocalizedDescriptionKey: "Не удалось подготовить PNG"])
+                }
+                try data.write(to: destination, options: .atomic)
+                look.setFile(destination)
+                look.invalidateThumbnailBitmap()
+                look.clearCollisionInformation()
+                look.collisionInformation.calculate()
+                guard let project = ProjectManager.shared.currentProject else { return }
+                if ProjectStore.save(project) {
+                    try? FileManager.default.removeItem(at: oldFile)
+                    self.tableView.reloadData()
+                } else {
+                    self.showInfo("Ошибка сохранения", message: "Изменённый образ находится в памяти, но проект не удалось сохранить.")
+                }
+            } catch {
+                self.showInfo("Не удалось сохранить образ", message: error.localizedDescription)
+            }
         }
         navigationController?.pushViewController(editor, animated: true)
     }
@@ -463,7 +513,12 @@ extension SpriteViewController: UITableViewDataSource, UITableViewDelegate {
             c.secondaryText = look.file.lastPathComponent
             c.image = PocketCodeAndroidAssets.spriteTabIcon(named: "looks", tint: CatroidMaterial3.primary)
             if let image = UIImage(contentsOfFile: look.file.path) { c.image = image }
-            cell.accessoryType = .none
+            let editButton = UIButton(type: .system)
+            editButton.setImage(UIImage(systemName: "pencil"), for: .normal)
+            editButton.accessibilityLabel = "Редактировать образ"
+            editButton.tag = indexPath.row
+            editButton.addTarget(self, action: #selector(editLookButtonTapped(_:)), for: .touchUpInside)
+            cell.accessoryView = editButton
         case 2:
             let sound = sprite.soundList[indexPath.row]
             c.text = sound.name
