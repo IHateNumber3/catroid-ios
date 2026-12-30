@@ -67,6 +67,9 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
     private var brushOpacity: CGFloat = 1
     private var fillTolerance: Int = 18
     private var boldText = false
+    private var outlinedText = false
+    private var shadowedText = false
+    private var textAlignment: NSTextAlignment = .left
     private var filledShapes = false
     private var squareBrushTip = false
     private var undo: [Snapshot] = []
@@ -671,10 +674,25 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
             let fontSize = CGFloat(min(240, max(6, rawSize)))
             self.snapshot()
             self.layers[self.activeLayer] = self.renderLayer(self.layers[self.activeLayer]) { _ in
-                (value as NSString).draw(at: point, withAttributes: [
+                let paragraph = NSMutableParagraphStyle()
+                paragraph.alignment = self.textAlignment
+                var attributes: [NSAttributedString.Key: Any] = [
                     .font: self.boldText ? UIFont.boldSystemFont(ofSize: fontSize) : UIFont.systemFont(ofSize: fontSize),
-                    .foregroundColor: self.color.withAlphaComponent(self.brushOpacity)
-                ])
+                    .foregroundColor: self.color.withAlphaComponent(self.brushOpacity),
+                    .paragraphStyle: paragraph
+                ]
+                if self.outlinedText {
+                    attributes[.strokeColor] = self.color
+                    attributes[.strokeWidth] = -2.0
+                }
+                if self.shadowedText {
+                    let shadow = NSShadow()
+                    shadow.shadowColor = UIColor.black.withAlphaComponent(0.55)
+                    shadow.shadowOffset = CGSize(width: 2, height: 2)
+                    shadow.shadowBlurRadius = 3
+                    attributes[.shadow] = shadow
+                }
+                (value as NSString).draw(at: point, withAttributes: attributes)
             }
             self.tool = .brush
             self.render()
@@ -1285,10 +1303,37 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
     }
 
     private func toggleTextWeight() {
-        boldText.toggle()
-        let alert = UIAlertController(title: "Настройки текста", message: "Начертание: \(boldText ? "полужирное" : "обычное").", preferredStyle: .alert)
-        alert.addAction(UIAlertAction(title: "Готово", style: .default))
-        present(alert, animated: true)
+        let sheet = UIAlertController(title: "Настройки текста", message: "Настройте начертание, контур, тень и выравнивание для следующей надписи.", preferredStyle: .actionSheet)
+        sheet.addAction(UIAlertAction(title: "Начертание: \(boldText ? "полужирное" : "обычное")", style: .default) { [weak self] _ in
+            self?.boldText.toggle()
+            self?.toggleTextWeight()
+        })
+        sheet.addAction(UIAlertAction(title: "Контур: \(outlinedText ? "вкл." : "выкл.")", style: .default) { [weak self] _ in
+            self?.outlinedText.toggle()
+            self?.toggleTextWeight()
+        })
+        sheet.addAction(UIAlertAction(title: "Тень: \(shadowedText ? "вкл." : "выкл.")", style: .default) { [weak self] _ in
+            self?.shadowedText.toggle()
+            self?.toggleTextWeight()
+        })
+        sheet.addAction(UIAlertAction(title: "Выравнивание: слева", style: .default) { [weak self] _ in
+            self?.textAlignment = .left
+            self?.toggleTextWeight()
+        })
+        sheet.addAction(UIAlertAction(title: "Выравнивание: по центру", style: .default) { [weak self] _ in
+            self?.textAlignment = .center
+            self?.toggleTextWeight()
+        })
+        sheet.addAction(UIAlertAction(title: "Выравнивание: справа", style: .default) { [weak self] _ in
+            self?.textAlignment = .right
+            self?.toggleTextWeight()
+        })
+        sheet.addAction(UIAlertAction(title: "Готово", style: .cancel))
+        if let pop = sheet.popoverPresentationController {
+            pop.sourceView = transformButton
+            pop.sourceRect = transformButton.bounds
+        }
+        present(sheet, animated: true)
     }
 
     private func clearActiveLayer() {
