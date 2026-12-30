@@ -300,8 +300,8 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
     }
 
     private func point(_ point: CGPoint) -> CGPoint {
-        CGPoint(x: min(max(0, point.x), canvasSize.width - 1),
-                y: min(max(0, point.y), canvasSize.height - 1))
+        CGPoint(x: min(max(0.0, point.x), canvasSize.width - 1.0),
+                y: min(max(0.0, point.y), canvasSize.height - 1.0))
     }
 
     private func touchBegan(_ raw: CGPoint) {
@@ -377,7 +377,7 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
         if tool == .smudge {
             let source = layers[activeLayer]
             let delta = CGSize(width: b.x - a.x, height: b.y - a.y)
-            let radius = max(8, width)
+            let radius = max(8.0, width)
             layers[activeLayer] = renderLayer(source) { context in
                 context.saveGState()
                 context.addEllipse(in: CGRect(x: b.x - radius, y: b.y - radius, width: radius * 2, height: radius * 2))
@@ -397,7 +397,7 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
             if tool == .spray {
                 context.setFillColor(color.cgColor)
                 let distance = hypot(b.x - a.x, b.y - a.y)
-                let steps = max(1, Int(distance / max(2, width / 2)))
+                let steps = max(1, Int(distance / max(2.0, width / 2)))
                 for step in 0...steps {
                     let t = CGFloat(step) / CGFloat(steps)
                     let center = CGPoint(x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t)
@@ -534,9 +534,9 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
         let i = y * row + x * 4
         let a = CGFloat(bytes[i + 3]) / 255
         guard a > 0 else { return .clear }
-        return UIColor(red: min(1, CGFloat(bytes[i]) / 255 / a),
-                       green: min(1, CGFloat(bytes[i + 1]) / 255 / a),
-                       blue: min(1, CGFloat(bytes[i + 2]) / 255 / a), alpha: a)
+        return UIColor(red: min(1.0, CGFloat(bytes[i]) / 255 / a),
+                       green: min(1.0, CGFloat(bytes[i + 1]) / 255 / a),
+                       blue: min(1.0, CGFloat(bytes[i + 2]) / 255 / a), alpha: a)
     }
 
     private func addText(at point: CGPoint) {
@@ -548,7 +548,7 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
             self.snapshot()
             self.layers[self.activeLayer] = self.renderLayer(self.layers[self.activeLayer]) { _ in
                 (value as NSString).draw(at: point, withAttributes: [
-                    .font: UIFont.systemFont(ofSize: max(12, self.width * 3)),
+                    .font: UIFont.systemFont(ofSize: max(12.0, self.width * 3)),
                     .foregroundColor: self.color
                 ])
             }
