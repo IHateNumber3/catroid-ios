@@ -114,6 +114,7 @@ public final class SoundPlaybackState {
     public var currentPosition: Float
     public var audioPlayer: AVAudioPlayer?
     public var midiPlayer: AVMIDIPlayer?
+    public var midiSynthPlayer: AVAudioPlayerNode?
 
     public init(isPlaying: Bool = false, startedBySprite: Sprite? = nil,
                 pathToSoundFile: String = "", currentPosition: Float = 0) {
@@ -123,5 +124,6 @@ public final class SoundPlaybackState {
         self.currentPosition = currentPosition
         self.audioPlayer = nil
         self.midiPlayer = nil
+        self.midiSynthPlayer = nil
     }
 }
