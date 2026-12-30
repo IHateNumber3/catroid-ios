@@ -8,8 +8,9 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
     private enum Tool: String, CaseIterable {
         case brush = "Кисть", eraser = "Ластик", line = "Линия"
         case rectangle = "Прямоугольник", ellipse = "Эллипс"
-        case star = "Звезда", heart = "Сердце"
+        case star = "Звезда", heart = "Сердце", roundedRectangle = "Скруглённый прямоугольник", hexagon = "Шестиугольник"
         case fill = "Заливка", pipette = "Пипетка", text = "Текст"
+        case linearGradient = "Линейный градиент", radialGradient = "Радиальный градиент"
         case hand = "Перемещение", spray = "Распылитель", watercolor = "Акварель"
         case smudge = "Размазывание", clip = "Выделение", crop = "Обрезка", stamp = "Штамп"
 
@@ -22,7 +23,11 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
             case .ellipse: return "circle"
             case .star: return "star"
             case .heart: return "heart.fill"
+            case .roundedRectangle: return "rectangle.roundedtop"
+            case .hexagon: return "hexagon"
             case .fill: return "drop.fill"
+            case .linearGradient: return "paintbrush.pointed.fill"
+            case .radialGradient: return "circle.dotted"
             case .pipette: return "eyedropper"
             case .text: return "textformat"
             case .hand: return "hand.draw"
@@ -54,7 +59,9 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
     private var tool: Tool = .brush
     private var color: UIColor = .black
     private var width: CGFloat = 8
+    private var brushOpacity: CGFloat = 1
     private var fillTolerance: Int = 18
+    private var boldText = false
     private var filledShapes = false
     private var squareBrushTip = false
     private var undo: [Snapshot] = []
@@ -318,7 +325,7 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
         canvas.previewEnd = selectionEnd
         canvas.previewColor = color
         canvas.previewWidth = width
-        canvas.previewKind = [.line, .rectangle, .ellipse, .star, .heart, .clip, .crop].contains(tool) ? tool.rawValue : nil
+        canvas.previewKind = [.line, .rectangle, .ellipse, .star, .heart, .roundedRectangle, .hexagon, .linearGradient, .radialGradient, .clip, .crop].contains(tool) ? tool.rawValue : nil
         canvas.selectionRect = selectedRect
         canvas.setNeedsDisplay()
         widthLabel.text = "\(Int(width)) px"
@@ -342,7 +349,7 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
             snapshot()
             strokePoint = p
             stroke(from: p, to: p)
-        case .line, .rectangle, .ellipse, .star, .heart, .clip, .crop:
+        case .line, .rectangle, .ellipse, .star, .heart, .roundedRectangle, .hexagon, .linearGradient, .radialGradient, .clip, .crop:
             selectionStart = p
             selectionEnd = p
         case .fill:
@@ -370,7 +377,7 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
             stroke(from: previous, to: p)
             strokePoint = p
             render()
-        } else if [.line, .rectangle, .ellipse, .star, .heart, .clip, .crop].contains(tool) {
+        } else if [.line, .rectangle, .ellipse, .star, .heart, .roundedRectangle, .hexagon, .linearGradient, .radialGradient, .clip, .crop].contains(tool) {
             selectionEnd = p
             render()
         } else if tool == .hand, let previous = strokePoint {
@@ -387,9 +394,12 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
         } else if let start = selectionStart {
             selectionEnd = p
             switch tool {
-            case .line, .rectangle, .ellipse, .star, .heart:
+            case .line, .rectangle, .ellipse, .star, .heart, .roundedRectangle, .hexagon:
                 snapshot()
                 drawShape(start, p)
+            case .linearGradient, .radialGradient:
+                snapshot()
+                drawGradient(start, p, radial: tool == .radialGradient)
             case .clip:
                 let rect = CGRect(x: min(start.x, p.x), y: min(start.y, p.y), width: abs(p.x - start.x), height: abs(p.y - start.y)).integral
                 if rect.width > 1, rect.height > 1 { selectedRect = rect }
@@ -425,9 +435,10 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
             context.setLineJoin(squareBrushTip ? .miter : .round)
             context.setLineWidth(width)
             context.setBlendMode(tool == .eraser ? .clear : .normal)
-            context.setStrokeColor((tool == .watercolor ? color.withAlphaComponent(0.22) : color).cgColor)
+            let strokeAlpha = brushOpacity * (tool == .watercolor ? 0.22 : 1.0)
+            context.setStrokeColor(color.withAlphaComponent(strokeAlpha).cgColor)
             if tool == .spray {
-                context.setFillColor(color.cgColor)
+                context.setFillColor(color.withAlphaComponent(brushOpacity).cgColor)
                 let distance = hypot(b.x - a.x, b.y - a.y)
                 let steps = max(1, Int(distance / max(2.0, width / 2)))
                 for step in 0...steps {
@@ -450,7 +461,7 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
 
     private func drawShape(_ a: CGPoint, _ b: CGPoint) {
         layers[activeLayer] = renderLayer(layers[activeLayer]) { context in
-            context.setStrokeColor(color.cgColor)
+            context.setStrokeColor(color.withAlphaComponent(brushOpacity).cgColor)
             context.setLineWidth(width)
             let rect = CGRect(x: min(a.x, b.x), y: min(a.y, b.y), width: abs(b.x - a.x), height: abs(b.y - a.y))
             switch tool {
@@ -464,6 +475,10 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
                 context.addPath(Self.starPath(in: rect))
             case .heart:
                 context.addPath(Self.heartPath(in: rect))
+            case .roundedRectangle:
+                context.addPath(UIBezierPath(roundedRect: rect, cornerRadius: min(rect.width, rect.height) * 0.16).cgPath)
+            case .hexagon:
+                context.addPath(Self.regularPolygonPath(in: rect, sides: 6))
             default: break
             }
             if tool == .line || !filledShapes { context.strokePath() } else { context.fillPath() }
@@ -483,6 +498,36 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
         }
         path.closeSubpath()
         return path
+    }
+
+    fileprivate static func regularPolygonPath(in rect: CGRect, sides: Int) -> CGPath {
+        let path = CGMutablePath()
+        guard sides >= 3 else { return path }
+        let center = CGPoint(x: rect.midX, y: rect.midY)
+        for index in 0..<sides {
+            let angle = CGFloat(index) * 2 * .pi / CGFloat(sides) - .pi / 2
+            let point = CGPoint(x: center.x + cos(angle) * rect.width / 2,
+                                y: center.y + sin(angle) * rect.height / 2)
+            if index == 0 { path.move(to: point) } else { path.addLine(to: point) }
+        }
+        path.closeSubpath()
+        return path
+    }
+
+    private func drawGradient(_ a: CGPoint, _ b: CGPoint, radial: Bool) {
+        let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(),
+                                  colors: [color.withAlphaComponent(brushOpacity).cgColor, color.withAlphaComponent(0).cgColor] as CFArray,
+                                  locations: [0, 1])
+        guard let gradient else { return }
+        layers[activeLayer] = renderLayer(layers[activeLayer]) { context in
+            if radial {
+                let radius = max(1, hypot(b.x - a.x, b.y - a.y))
+                context.drawRadialGradient(gradient, startCenter: a, startRadius: 0,
+                                           endCenter: a, endRadius: radius, options: [.drawsAfterEndLocation])
+            } else {
+                context.drawLinearGradient(gradient, start: a, end: b, options: [.drawsAfterEndLocation])
+            }
+        }
     }
 
     fileprivate static func heartPath(in rect: CGRect) -> CGPath {
@@ -602,15 +647,24 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
 
     private func addText(at point: CGPoint) {
         let alert = UIAlertController(title: "Добавить текст", message: nil, preferredStyle: .alert)
+        alert.message = "Введите надпись и размер шрифта в пикселях."
         alert.addTextField { $0.placeholder = "Текст" }
+        alert.addTextField {
+            $0.placeholder = "Размер шрифта"
+            $0.keyboardType = .numberPad
+            $0.text = String(Int(max(12, self.width * 3)))
+        }
         alert.addAction(UIAlertAction(title: "Отмена", style: .cancel))
         alert.addAction(UIAlertAction(title: "Добавить", style: .default) { [weak self, weak alert] _ in
-            guard let self, let value = alert?.textFields?.first?.text, !value.isEmpty else { return }
+            guard let self, let value = alert?.textFields?.first?.text, !value.isEmpty,
+                  let rawSize = Double(alert?.textFields?.dropFirst().first?.text ?? ""),
+                  rawSize.isFinite else { return }
+            let fontSize = CGFloat(min(240, max(6, rawSize)))
             self.snapshot()
             self.layers[self.activeLayer] = self.renderLayer(self.layers[self.activeLayer]) { _ in
                 (value as NSString).draw(at: point, withAttributes: [
-                    .font: UIFont.systemFont(ofSize: max(12.0, self.width * 3)),
-                    .foregroundColor: self.color
+                    .font: self.boldText ? UIFont.boldSystemFont(ofSize: fontSize) : UIFont.systemFont(ofSize: fontSize),
+                    .foregroundColor: self.color.withAlphaComponent(self.brushOpacity)
                 ])
             }
             self.tool = .brush
@@ -898,6 +952,10 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
             self.showTransforms()
         })
         sheet.addAction(UIAlertAction(title: "Чувствительность заливки: \(fillTolerance)", style: .default) { [weak self] _ in self?.setFillTolerance() })
+        sheet.addAction(UIAlertAction(title: "Непрозрачность кисти: \(Int(brushOpacity * 100))%", style: .default) { [weak self] _ in self?.setBrushOpacity() })
+        sheet.addAction(UIAlertAction(title: "Настройки текста", style: .default) { [weak self] _ in self?.toggleTextWeight() })
+        sheet.addAction(UIAlertAction(title: "Очистить активный слой", style: .destructive) { [weak self] _ in self?.clearActiveLayer() })
+        sheet.addAction(UIAlertAction(title: "Залить весь активный слой", style: .default) { [weak self] _ in self?.fillActiveLayer() })
         sheet.addAction(UIAlertAction(title: "Обрезать по рисунку", style: .default) { [weak self] _ in self?.cropToArtwork() })
         sheet.addAction(UIAlertAction(title: "Изменить размер холста", style: .default) { [weak self] _ in self?.resizeCanvasPrompt() })
         if selectedRect != nil {
@@ -1064,6 +1122,47 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
             context.fill(rect)
         }
         selectedRect = nil
+        render()
+    }
+
+    private func setBrushOpacity() {
+        let alert = UIAlertController(title: "Непрозрачность кисти", message: "Значение от 1 до 100 процентов.", preferredStyle: .alert)
+        alert.addTextField {
+            $0.keyboardType = .numberPad
+            $0.text = String(Int(self.brushOpacity * 100))
+        }
+        alert.addAction(UIAlertAction(title: "Отмена", style: .cancel))
+        alert.addAction(UIAlertAction(title: "Применить", style: .default) { [weak self, weak alert] _ in
+            guard let self, let raw = Int(alert?.textFields?.first?.text ?? "") else { return }
+            self.brushOpacity = CGFloat(min(100, max(1, raw))) / 100
+            self.render()
+        })
+        present(alert, animated: true)
+    }
+
+    private func toggleTextWeight() {
+        boldText.toggle()
+        let alert = UIAlertController(title: "Настройки текста", message: "Начертание: \(boldText ? "полужирное" : "обычное").", preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "Готово", style: .default))
+        present(alert, animated: true)
+    }
+
+    private func clearActiveLayer() {
+        guard layers.indices.contains(activeLayer) else { return }
+        snapshot()
+        layers[activeLayer] = Self.transparent(canvasSize)
+        selectedRect = nil
+        render()
+    }
+
+    private func fillActiveLayer() {
+        guard layers.indices.contains(activeLayer) else { return }
+        snapshot()
+        let fillColor = color.withAlphaComponent(brushOpacity)
+        layers[activeLayer] = renderLayer(layers[activeLayer]) { context in
+            context.setFillColor(fillColor.cgColor)
+            context.fill(CGRect(origin: .zero, size: canvasSize))
+        }
         render()
     }
 
@@ -1393,6 +1492,13 @@ private final class PocketPaintCanvasView: UIView {
             context.addPath(SpriteDrawingViewController.starPath(in: box)); context.strokePath()
         case "Сердце":
             context.addPath(SpriteDrawingViewController.heartPath(in: box)); context.strokePath()
+        case "Скруглённый прямоугольник":
+            context.addPath(UIBezierPath(roundedRect: box, cornerRadius: min(box.width, box.height) * 0.16).cgPath); context.strokePath()
+        case "Шестиугольник":
+            context.addPath(SpriteDrawingViewController.regularPolygonPath(in: box, sides: 6)); context.strokePath()
+        case "Линейный градиент", "Радиальный градиент":
+            context.setStrokeColor(previewColor.withAlphaComponent(0.7).cgColor)
+            context.move(to: a); context.addLine(to: b); context.strokePath()
         case "Выделение", "Обрезка":
             context.setLineDash(phase: 0, lengths: [7, 4])
             context.stroke(box)
