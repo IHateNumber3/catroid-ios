@@ -871,7 +871,9 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
                 guard let png = layers[index].pngData() else { continue }
                 let path = "data/layer\(index).png"
                 try addEntry(archive, path, png)
-                stack += "<layer name=\"Слой \(index + 1)\" src=\"\(path)\" opacity=\"1.0\" visibility=\"visible\" composite-op=\"svg:src-over\"/>"
+                let opacity = layerOpacities[index]
+                let visibility = layerVisibility[index] ? "visible" : "hidden"
+                stack += "<layer name=\"Слой \\(index + 1)\" src=\"\\(path)\" opacity=\"\\(opacity)\" visibility=\"\\(visibility)\" composite-op=\"svg:src-over\"/>"
             }
             let xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?><image version=\"0.0.1\" w=\"\(Int(canvasSize.width))\" h=\"\(Int(canvasSize.height))\"><stack>\(stack)</stack></image>"
             try addEntry(archive, "stack.xml", Data(xml.utf8))
