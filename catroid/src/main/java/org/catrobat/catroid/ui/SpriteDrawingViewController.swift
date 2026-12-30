@@ -1803,6 +1803,7 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
 private protocol PocketPaintLayerManagerDelegate: AnyObject {
     func layerManagerDidSelect(_ index: Int, manager: PocketPaintLayerManagerViewController)
     func layerManagerDidToggleVisibility(_ index: Int, manager: PocketPaintLayerManagerViewController)
+    func layerManagerWillChangeOpacity(_ index: Int, manager: PocketPaintLayerManagerViewController)
     func layerManagerDidChangeOpacity(_ index: Int, value: CGFloat, manager: PocketPaintLayerManagerViewController)
     func layerManagerDidMove(_ source: Int, to destination: Int, manager: PocketPaintLayerManagerViewController)
     func layerManagerDidAdd(manager: PocketPaintLayerManagerViewController)
@@ -1884,6 +1885,10 @@ private final class PocketPaintLayerManagerViewController: UIViewController, UIT
             guard let self else { return }
             self.delegate?.layerManagerDidToggleVisibility(row, manager: self)
         }
+        cell.onOpacityStart = { [weak self] row in
+            guard let self else { return }
+            self.delegate?.layerManagerWillChangeOpacity(row, manager: self)
+        }
         cell.onOpacity = { [weak self] row, value in
             guard let self else { return }
             self.delegate?.layerManagerDidChangeOpacity(row, value: value, manager: self)
@@ -1918,6 +1923,7 @@ private final class PocketPaintLayerCell: UITableViewCell {
     private let visibilitySwitch = UISwitch()
     private var row = 0
     var onVisibility: ((Int) -> Void)?
+    var onOpacityStart: ((Int) -> Void)?
     var onOpacity: ((Int, CGFloat) -> Void)?
 
     override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
@@ -1937,6 +1943,7 @@ private final class PocketPaintLayerCell: UITableViewCell {
         opacityLabel.textAlignment = .right
         opacitySlider.minimumValue = 0
         opacitySlider.maximumValue = 1
+        opacitySlider.addTarget(self, action: #selector(opacityTouchDown), for: .touchDown)
         opacitySlider.addTarget(self, action: #selector(opacityChanged), for: .valueChanged)
         visibilitySwitch.addTarget(self, action: #selector(visibilityChanged), for: .valueChanged)
 
@@ -1980,6 +1987,8 @@ private final class PocketPaintLayerCell: UITableViewCell {
         accessibilityLabel = "\(name), \(visible ? "видимый" : "скрытый"), непрозрачность \(opacityLabel.text ?? "")"
     }
 
+    @objc private func opacityTouchDown() { onOpacityStart?(row) }
+
     @objc private func opacityChanged() {
         opacityLabel.text = "\(Int(opacitySlider.value * 100))%"
         onOpacity?(row, CGFloat(opacitySlider.value))
@@ -2005,14 +2014,15 @@ extension SpriteDrawingViewController: PocketPaintLayerManagerDelegate {
         refreshLayerManager(manager)
     }
 
+    func layerManagerWillChangeOpacity(_ index: Int, manager: PocketPaintLayerManagerViewController) {
+        guard layerOpacities.indices.contains(index) else { return }
+        snapshot()
+    }
+
     func layerManagerDidChangeOpacity(_ index: Int, value: CGFloat, manager: PocketPaintLayerManagerViewController) {
         guard layerOpacities.indices.contains(index) else { return }
-        if abs(layerOpacities[index] - value) < 0.005 { return }
-        snapshot()
         layerOpacities[index] = min(1, max(0, value))
         render()
-        manager.update(layers: layers, names: layerNames, opacities: layerOpacities,
-                       visibility: layerVisibility, selectedIndex: activeLayer)
     }
 
     func layerManagerDidMove(_ source: Int, to destination: Int, manager: PocketPaintLayerManagerViewController) {
