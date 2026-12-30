@@ -150,13 +150,10 @@ public final class MidiSoundManager {
                 !$0.isPlaying && !($0.midiPlayer?.isPlaying ?? false) &&
                 !($0.midiSynthPlayer?.isPlaying ?? false)
             }
-            guard self.midiPlayers.count < 15,
-                  let buffer = makeBuffer(),
-                  let engine = self.audioEngine() else { return }
+            guard self.midiPlayers.count < 15, let buffer = makeBuffer() else { return }
 
             let player = AVAudioPlayerNode()
-            engine.attach(player)
-            engine.connect(player, to: engine.mainMixerNode, format: buffer.format)
+            guard self.audioEngine(attaching: player, format: buffer.format) != nil else { return }
 
             let state = SoundPlaybackState(isPlaying: true, startedBySprite: sprite,
                                            pathToSoundFile: "", currentPosition: 0)
@@ -184,18 +181,24 @@ public final class MidiSoundManager {
         }
     }
 
-    private func audioEngine() -> AVAudioEngine? {
-        if let synthEngine, synthEngine.isRunning { return synthEngine }
+    private func audioEngine(attaching player: AVAudioPlayerNode, format: AVAudioFormat) -> AVAudioEngine? {
         let engine = synthEngine ?? AVAudioEngine()
-        engine.prepare()
-        do {
-            try engine.start()
-            synthEngine = engine
-            return engine
-        } catch {
-            NSLog("Catroid MIDI: unable to start note synthesizer: %@", String(describing: error))
-            return nil
+        engine.attach(player)
+        engine.connect(player, to: engine.mainMixerNode, format: format)
+
+        if !engine.isRunning {
+            engine.prepare()
+            do {
+                try engine.start()
+            } catch {
+                engine.detach(player)
+                NSLog("Catroid MIDI: unable to start note synthesizer: %@", String(describing: error))
+                return nil
+            }
         }
+
+        synthEngine = engine
+        return engine
     }
 
     private static func makeNoteBuffer(
