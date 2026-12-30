@@ -899,11 +899,13 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
         })
         sheet.addAction(UIAlertAction(title: "Чувствительность заливки: \(fillTolerance)", style: .default) { [weak self] _ in self?.setFillTolerance() })
         sheet.addAction(UIAlertAction(title: "Обрезать по рисунку", style: .default) { [weak self] _ in self?.cropToArtwork() })
+        sheet.addAction(UIAlertAction(title: "Изменить размер холста", style: .default) { [weak self] _ in self?.resizeCanvasPrompt() })
         if selectedRect != nil {
             sheet.addAction(UIAlertAction(title: "Переместить выделенный фрагмент", style: .default) { [weak self] _ in self?.moveSelectionPrompt() })
             sheet.addAction(UIAlertAction(title: "Масштабировать фрагмент", style: .default) { [weak self] _ in self?.scaleSelectionPrompt() })
             sheet.addAction(UIAlertAction(title: "Повернуть фрагмент на 90°", style: .default) { [weak self] _ in self?.rotateSelection() })
-            sheet.addAction(UIAlertAction(title: "Отразить фрагмент", style: .default) { [weak self] _ in self?.flipSelection() })
+            sheet.addAction(UIAlertAction(title: "Отразить фрагмент по горизонтали", style: .default) { [weak self] _ in self?.flipSelection(horizontal: true) })
+            sheet.addAction(UIAlertAction(title: "Отразить фрагмент по вертикали", style: .default) { [weak self] _ in self?.flipSelection(horizontal: false) })
             sheet.addAction(UIAlertAction(title: "Удалить содержимое выделения", style: .destructive) { [weak self] _ in self?.deleteSelection() })
             sheet.addAction(UIAlertAction(title: "Обрезать холст по выделению", style: .default) { [weak self] _ in
                 guard let rect = self?.selectedRect else { return }
@@ -1026,14 +1028,19 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
         render()
     }
 
-    private func flipSelection() {
+    private func flipSelection(horizontal: Bool) {
         guard let (patch, rect) = selectedPatch() else { return }
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
         format.opaque = false
         let flipped = UIGraphicsImageRenderer(size: patch.size, format: format).image { context in
-            context.cgContext.translateBy(x: patch.size.width, y: 0)
-            context.cgContext.scaleBy(x: -1, y: 1)
+            if horizontal {
+                context.cgContext.translateBy(x: patch.size.width, y: 0)
+                context.cgContext.scaleBy(x: -1, y: 1)
+            } else {
+                context.cgContext.translateBy(x: 0, y: patch.size.height)
+                context.cgContext.scaleBy(x: 1, y: -1)
+            }
             patch.draw(in: CGRect(origin: .zero, size: patch.size))
         }
         snapshot()
@@ -1096,6 +1103,54 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
         scroll.contentSize = size
         resetZoom()
         render()
+    }
+
+    private func resizeCanvasPrompt() {
+        let alert = UIAlertController(title: "Размер холста",
+                                      message: "Изменение размера сохраняет рисунок по центру нового холста. Максимум — 4096×4096 и 16 млн пикселей.",
+                                      preferredStyle: .alert)
+        alert.addTextField {
+            $0.placeholder = "Ширина"
+            $0.keyboardType = .numberPad
+            $0.text = String(Int(self.canvasSize.width))
+        }
+        alert.addTextField {
+            $0.placeholder = "Высота"
+            $0.keyboardType = .numberPad
+            $0.text = String(Int(self.canvasSize.height))
+        }
+        alert.addAction(UIAlertAction(title: "Отмена", style: .cancel))
+        alert.addAction(UIAlertAction(title: "Изменить", style: .default) { [weak self, weak alert] _ in
+            guard let self, let fields = alert?.textFields,
+                  let width = Int(fields[0].text ?? ""), let height = Int(fields[1].text ?? ""),
+                  (1...4096).contains(width), (1...4096).contains(height),
+                  width * height <= 16_000_000 else {
+                self?.showError("Недопустимый размер", "Ширина и высота должны быть от 1 до 4096, а площадь — не более 16 млн пикселей.")
+                return
+            }
+            let newSize = CGSize(width: width, height: height)
+            guard newSize != self.canvasSize else { return }
+            self.snapshot()
+            let oldSize = self.canvasSize
+            let offset = CGPoint(x: (newSize.width - oldSize.width) / 2,
+                                 y: (newSize.height - oldSize.height) / 2)
+            let format = UIGraphicsImageRendererFormat()
+            format.scale = 1
+            format.opaque = false
+            self.layers = self.layers.map { image in
+                UIGraphicsImageRenderer(size: newSize, format: format).image { _ in
+                    image.draw(in: CGRect(x: offset.x, y: offset.y,
+                                          width: oldSize.width, height: oldSize.height))
+                }
+            }
+            self.canvasSize = newSize
+            self.selectedRect = nil
+            self.canvas.frame = CGRect(origin: .zero, size: newSize)
+            self.scroll.contentSize = newSize
+            self.resetZoom()
+            self.render()
+        })
+        present(alert, animated: true)
     }
 
     private func cropToArtwork() {
