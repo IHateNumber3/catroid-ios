@@ -53,6 +53,7 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
     private var color: UIColor = .black
     private var width: CGFloat = 8
     private var filledShapes = false
+    private var squareBrushTip = false
     private var undo: [Snapshot] = []
     private var redo: [Snapshot] = []
     private var strokePoint: CGPoint?
@@ -170,6 +171,11 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
         slider.addTarget(self, action: #selector(widthChanged), for: .valueChanged)
         widthRow.addArrangedSubview(widthLabel)
         widthRow.addArrangedSubview(slider)
+        let tipButton = UIButton(type: .system)
+        tipButton.setTitle("Круглая", for: .normal)
+        tipButton.titleLabel?.font = .systemFont(ofSize: 11, weight: .medium)
+        tipButton.addTarget(self, action: #selector(toggleBrushTip(_:)), for: .touchUpInside)
+        widthRow.addArrangedSubview(tipButton)
 
         status.font = .systemFont(ofSize: 11)
         status.textAlignment = .center
@@ -400,8 +406,8 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
             return
         }
         layers[activeLayer] = renderLayer(layers[activeLayer]) { context in
-            context.setLineCap(.round)
-            context.setLineJoin(.round)
+            context.setLineCap(squareBrushTip ? .square : .round)
+            context.setLineJoin(squareBrushTip ? .miter : .round)
             context.setLineWidth(width)
             context.setBlendMode(tool == .eraser ? .clear : .normal)
             context.setStrokeColor((tool == .watercolor ? color.withAlphaComponent(0.22) : color).cgColor)
@@ -625,6 +631,11 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
     @objc private func widthChanged() {
         width = CGFloat(slider.value)
         widthLabel.text = "\(Int(width)) px"
+    }
+
+    @objc private func toggleBrushTip(_ sender: UIButton) {
+        squareBrushTip.toggle()
+        sender.setTitle(squareBrushTip ? "Квадратная" : "Круглая", for: .normal)
     }
 
     @objc private func undoTapped() {
