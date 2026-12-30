@@ -1875,7 +1875,7 @@ private final class PocketPaintLayerManagerViewController: UIViewController, UIT
 
     func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let cell = tableView.dequeueReusableCell(withIdentifier: PocketPaintLayerCell.reuseID, for: indexPath) as! PocketPaintLayerCell
-        let index = indexPath.row
+        let index = layers.count - 1 - indexPath.row
         cell.configure(image: layers[index], name: names.indices.contains(index) ? names[index] : "Слой \(index + 1)",
                        opacity: opacities.indices.contains(index) ? opacities[index] : 1,
                        visible: visibility.indices.contains(index) ? visibility[index] : true,
@@ -1892,13 +1892,15 @@ private final class PocketPaintLayerManagerViewController: UIViewController, UIT
     }
 
     func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
-        delegate?.layerManagerDidSelect(indexPath.row, manager: self)
+        delegate?.layerManagerDidSelect(layers.count - 1 - indexPath.row, manager: self)
     }
 
     func tableView(_ tableView: UITableView, canMoveRowAt indexPath: IndexPath) -> Bool { true }
 
     func tableView(_ tableView: UITableView, moveRowAt sourceIndexPath: IndexPath, to destinationIndexPath: IndexPath) {
-        delegate?.layerManagerDidMove(sourceIndexPath.row, to: destinationIndexPath.row, manager: self)
+        let source = layers.count - 1 - sourceIndexPath.row
+        let destination = layers.count - 1 - destinationIndexPath.row
+        delegate?.layerManagerDidMove(source, to: destination, manager: self)
     }
 
     @objc private func close() { dismiss(animated: true) }
@@ -2027,7 +2029,7 @@ extension SpriteDrawingViewController: PocketPaintLayerManagerDelegate {
         layers.append(Self.transparent(canvasSize))
         layerOpacities.append(1)
         layerVisibility.append(true)
-        layerNames.append("Слой \(layers.count + 1)")
+        layerNames.append("Слой \(layers.count)")
         layerLocked.append(false)
         layerBlendModes.append(.normal)
         activeLayer = layers.count - 1
