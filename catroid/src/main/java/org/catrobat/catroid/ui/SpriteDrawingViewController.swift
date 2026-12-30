@@ -53,6 +53,7 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
     private var tool: Tool = .brush
     private var color: UIColor = .black
     private var width: CGFloat = 8
+    private var fillTolerance: Int = 18
     private var filledShapes = false
     private var squareBrushTip = false
     private var undo: [Snapshot] = []
@@ -554,7 +555,7 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
             let index = queue[cursor]; cursor += 1
             if visited[index] { continue }
             let offset = index * 4
-            let matches = (0..<4).allSatisfy { abs(Int(pixels[offset + $0]) - Int(target[$0])) <= 18 }
+            let matches = (0..<4).allSatisfy { abs(Int(pixels[offset + $0]) - Int(target[$0])) <= fillTolerance }
             guard matches else { continue }
             visited[index] = true
             for i in 0..<4 { pixels[offset + i] = replacement[i] }
@@ -871,10 +872,29 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
             self.render()
             self.showTransforms()
         })
+        sheet.addAction(UIAlertAction(title: "Чувствительность заливки: \(fillTolerance)", style: .default) { [weak self] _ in self?.setFillTolerance() })
         sheet.addAction(UIAlertAction(title: "Обрезать по рисунку", style: .default) { [weak self] _ in self?.cropToArtwork() })
         sheet.addAction(UIAlertAction(title: "Отмена", style: .cancel))
         if let pop = sheet.popoverPresentationController { pop.sourceView = transformButton; pop.sourceRect = transformButton.bounds }
         present(sheet, animated: true)
+    }
+
+    private func setFillTolerance() {
+        let alert = UIAlertController(title: "Чувствительность заливки",
+                                      message: "0 — точное совпадение, 255 — максимальный допуск.",
+                                      preferredStyle: .alert)
+        alert.addTextField { field in
+            field.keyboardType = .numberPad
+            field.text = String(self.fillTolerance)
+        }
+        alert.addAction(UIAlertAction(title: "Отмена", style: .cancel))
+        alert.addAction(UIAlertAction(title: "Применить", style: .default) { [weak self, weak alert] _ in
+            guard let self, let text = alert?.textFields?.first?.text,
+                  let value = Int(text) else { return }
+            self.fillTolerance = min(255, max(0, value))
+            self.render()
+        })
+        present(alert, animated: true)
     }
 
     private func transform(_ t: CGAffineTransform, swap: Bool = false) {
