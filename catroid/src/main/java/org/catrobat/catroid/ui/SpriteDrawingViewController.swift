@@ -377,6 +377,10 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
 
     private func touchBegan(_ raw: CGPoint) {
         let p = point(raw)
+        if tool != .pipette, layerLocked.indices.contains(activeLayer), layerLocked[activeLayer] {
+            status.text = "Слой заблокирован · снимите 🔒 для рисования"
+            return
+        }
         switch tool {
         case .brush, .eraser, .spray, .watercolor, .smudge:
             snapshot()
@@ -1031,6 +1035,7 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
         var opacities: [CGFloat] = []
         var visibility: [Bool] = []
         var names: [String] = []
+        var blendModes: [LayerBlend] = []
         for layer in ordered {
             let path = layer.source
             guard !path.hasPrefix("/"), !path.split(separator: "/").contains(".."),
@@ -1046,6 +1051,16 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
             opacities.append(layer.opacity)
             visibility.append(layer.visible)
             names.append(layer.name)
+            let blend: LayerBlend
+            switch layer.blendMode {
+            case "svg:multiply": blend = .multiply
+            case "svg:screen": blend = .screen
+            case "svg:overlay": blend = .overlay
+            case "svg:darken": blend = .darken
+            case "svg:lighten": blend = .lighten
+            default: blend = .normal
+            }
+            blendModes.append(blend)
         }
         guard !imported.isEmpty else {
             throw NSError(domain: "ORA", code: 15, userInfo: [NSLocalizedDescriptionKey: "В архиве нет доступных растровых слоёв."])
@@ -1058,7 +1073,7 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
         layerVisibility = visibility
         layerNames = names
         layerLocked = Array(repeating: false, count: imported.count)
-        layerBlendModes = Array(repeating: .normal, count: imported.count)
+        layerBlendModes = blendModes
         activeLayer = layers.count - 1
         canvas.frame = CGRect(origin: .zero, size: canvasSize)
         scroll.contentSize = canvasSize
@@ -1440,6 +1455,7 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
 
     private func clearActiveLayer() {
         guard layers.indices.contains(activeLayer) else { return }
+        guard !layerLocked[activeLayer] else { showError("Слой заблокирован", "Снимите блокировку перед очисткой."); return }
         snapshot()
         layers[activeLayer] = Self.transparent(canvasSize)
         selectedRect = nil
@@ -1448,6 +1464,7 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
 
     private func fillActiveLayer() {
         guard layers.indices.contains(activeLayer) else { return }
+        guard !layerLocked[activeLayer] else { showError("Слой заблокирован", "Снимите блокировку перед заливкой."); return }
         snapshot()
         let fillColor = color.withAlphaComponent(brushOpacity)
         layers[activeLayer] = renderLayer(layers[activeLayer]) { context in
@@ -1679,6 +1696,7 @@ private final class ORAStackParser: NSObject, XMLParserDelegate {
         let source: String
         let opacity: CGFloat
         let visible: Bool
+        let blendMode: String
         let x: Int
         let y: Int
     }
@@ -1715,6 +1733,7 @@ private final class ORAStackParser: NSObject, XMLParserDelegate {
                                 source: source,
                                 opacity: CGFloat(parent.opacity * ownOpacity),
                                 visible: parent.visible && ownVisible,
+                                blendMode: attributeDict["composite-op"] ?? "svg:src-over",
                                 x: Int(attributeDict["x"] ?? "") ?? 0,
                                 y: Int(attributeDict["y"] ?? "") ?? 0))
         default:
