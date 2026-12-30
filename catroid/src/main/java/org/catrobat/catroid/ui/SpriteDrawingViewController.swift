@@ -272,6 +272,15 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
         }
     }
 
+    private static func positioned(_ image: UIImage, on size: CGSize, x: Int, y: Int) -> UIImage {
+        let f = UIGraphicsImageRendererFormat()
+        f.scale = 1
+        f.opaque = false
+        return UIGraphicsImageRenderer(size: size, format: f).image { _ in
+            image.draw(in: CGRect(x: x, y: y, width: image.size.width, height: image.size.height))
+        }
+    }
+
     private func composite() -> UIImage {
         let f = UIGraphicsImageRendererFormat()
         f.scale = 1
@@ -832,7 +841,7 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
             guard let image = UIImage(data: data) else {
                 throw NSError(domain: "ORA", code: 14, userInfo: [NSLocalizedDescriptionKey: "Не удалось прочитать слой: \(layer.name)"])
             }
-            imported.append(Self.normalized(image, to: CGSize(width: width, height: height)))
+            imported.append(Self.positioned(image, on: CGSize(width: width, height: height), x: layer.x, y: layer.y))
             opacities.append(layer.opacity)
             visibility.append(layer.visible)
         }
@@ -1044,6 +1053,8 @@ private final class ORAStackParser: NSObject, XMLParserDelegate {
         let source: String
         let opacity: CGFloat
         let visible: Bool
+        let x: Int
+        let y: Int
     }
 
     private struct GroupState {
@@ -1077,7 +1088,9 @@ private final class ORAStackParser: NSObject, XMLParserDelegate {
             layers.append(Layer(name: attributeDict["name"] ?? "Слой",
                                 source: source,
                                 opacity: CGFloat(parent.opacity * ownOpacity),
-                                visible: parent.visible && ownVisible))
+                                visible: parent.visible && ownVisible,
+                                x: Int(attributeDict["x"] ?? "") ?? 0,
+                                y: Int(attributeDict["y"] ?? "") ?? 0))
         default:
             break
         }
