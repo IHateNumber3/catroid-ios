@@ -1,6 +1,7 @@
 import UIKit
 import UniformTypeIdentifiers
 import CoreFoundation
+import CoreImage
 import ZIPFoundation
 
 /// Pocket Paint-style editor for Catroid looks. The returned composite keeps alpha.
@@ -70,6 +71,7 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
     private var selectionStart: CGPoint?
     private var selectionEnd: CGPoint?
     private var selectedRect: CGRect?
+    private var clipboardImage: UIImage?
     private var changed = false
 
     private let scroll = UIScrollView()
@@ -956,9 +958,13 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
         sheet.addAction(UIAlertAction(title: "Настройки текста", style: .default) { [weak self] _ in self?.toggleTextWeight() })
         sheet.addAction(UIAlertAction(title: "Очистить активный слой", style: .destructive) { [weak self] _ in self?.clearActiveLayer() })
         sheet.addAction(UIAlertAction(title: "Залить весь активный слой", style: .default) { [weak self] _ in self?.fillActiveLayer() })
+        sheet.addAction(UIAlertAction(title: "Фильтры и коррекция цвета", style: .default) { [weak self] _ in self?.showImageFilters() })
         sheet.addAction(UIAlertAction(title: "Обрезать по рисунку", style: .default) { [weak self] _ in self?.cropToArtwork() })
         sheet.addAction(UIAlertAction(title: "Изменить размер холста", style: .default) { [weak self] _ in self?.resizeCanvasPrompt() })
         if selectedRect != nil {
+            sheet.addAction(UIAlertAction(title: "Копировать выделение", style: .default) { [weak self] _ in self?.copySelection(cut: false) })
+            sheet.addAction(UIAlertAction(title: "Вырезать выделение", style: .default) { [weak self] _ in self?.copySelection(cut: true) })
+            sheet.addAction(UIAlertAction(title: "Вставить скопированное", style: .default) { [weak self] _ in self?.pasteSelection() })
             sheet.addAction(UIAlertAction(title: "Переместить выделенный фрагмент", style: .default) { [weak self] _ in self?.moveSelectionPrompt() })
             sheet.addAction(UIAlertAction(title: "Масштабировать фрагмент", style: .default) { [weak self] _ in self?.scaleSelectionPrompt() })
             sheet.addAction(UIAlertAction(title: "Повернуть фрагмент на 90°", style: .default) { [weak self] _ in self?.rotateSelection() })
@@ -1123,6 +1129,102 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
         }
         selectedRect = nil
         render()
+    }
+
+    private func copySelection(cut: Bool) {
+        guard let (patch, rect) = selectedPatch() else {
+            showError("Нет выделения", "Сначала выделите область для копирования.")
+            return
+        }
+        clipboardImage = patch
+        guard cut else { return }
+        snapshot()
+        layers[activeLayer] = renderLayer(layers[activeLayer]) { context in
+            context.setBlendMode(.clear)
+            context.fill(rect)
+        }
+        render()
+    }
+
+    private func pasteSelection() {
+        guard let patch = clipboardImage else {
+            showError("Буфер пуст", "Сначала скопируйте выделенную область.")
+            return
+        }
+        let origin = CGPoint(x: (canvasSize.width - patch.size.width) / 2,
+                             y: (canvasSize.height - patch.size.height) / 2)
+        let target = CGRect(origin: origin, size: patch.size)
+        snapshot()
+        layers[activeLayer] = renderLayer(layers[activeLayer]) { _ in
+            patch.draw(in: target)
+        }
+        selectedRect = target.intersection(CGRect(origin: .zero, size: canvasSize))
+        render()
+    }
+
+    private func showImageFilters() {
+        let sheet = UIAlertController(title: "Фильтры и коррекция", message: "Применяются к активному слою.", preferredStyle: .actionSheet)
+        sheet.addAction(UIAlertAction(title: "Чёрно-белый", style: .default) { [weak self] _ in self?.applyImageFilter("CIPhotoEffectNoir") })
+        sheet.addAction(UIAlertAction(title: "Тональный", style: .default) { [weak self] _ in self?.applyImageFilter("CIPhotoEffectTonal") })
+        sheet.addAction(UIAlertAction(title: "Сепия", style: .default) { [weak self] _ in self?.applyImageFilter("CISepiaTone") })
+        sheet.addAction(UIAlertAction(title: "Инвертировать цвета", style: .default) { [weak self] _ in self?.applyImageFilter("CIColorInvert") })
+        sheet.addAction(UIAlertAction(title: "Яркость и контраст", style: .default) { [weak self] _ in self?.adjustBrightnessContrast() })
+        sheet.addAction(UIAlertAction(title: "Отмена", style: .cancel))
+        if let pop = sheet.popoverPresentationController {
+            pop.sourceView = transformButton
+            pop.sourceRect = transformButton.bounds
+        }
+        present(sheet, animated: true)
+    }
+
+    private func applyImageFilter(_ name: String) {
+        guard layers.indices.contains(activeLayer), let source = layers[activeLayer].cgImage,
+              let filter = CIFilter(name: name) else { return }
+        filter.setValue(CIImage(cgImage: source), forKey: kCIInputImageKey)
+        if name == "CISepiaTone" { filter.setValue(0.85, forKey: kCIInputIntensityKey) }
+        guard let output = filter.outputImage,
+              let cg = CIContext(options: [.useSoftwareRenderer: false]).createCGImage(output, from: output.extent) else {
+            showError("Фильтр недоступен", "Не удалось обработать изображение.")
+            return
+        }
+        snapshot()
+        layers[activeLayer] = UIImage(cgImage: cg, scale: 1, orientation: .up)
+        render()
+    }
+
+    private func adjustBrightnessContrast() {
+        let alert = UIAlertController(title: "Яркость и контраст", message: "Яркость: от −1 до 1. Контраст: от 0 до 4.", preferredStyle: .alert)
+        alert.addTextField {
+            $0.placeholder = "Яркость (0)"
+            $0.keyboardType = .numbersAndPunctuation
+            $0.text = "0"
+        }
+        alert.addTextField {
+            $0.placeholder = "Контраст (1)"
+            $0.keyboardType = .numbersAndPunctuation
+            $0.text = "1"
+        }
+        alert.addAction(UIAlertAction(title: "Отмена", style: .cancel))
+        alert.addAction(UIAlertAction(title: "Применить", style: .default) { [weak self, weak alert] _ in
+            guard let self, let fields = alert?.textFields,
+                  let brightness = Double(fields[0].text ?? ""),
+                  let contrast = Double(fields[1].text ?? ""),
+                  brightness.isFinite, contrast.isFinite else { return }
+            guard let source = self.layers[self.activeLayer].cgImage,
+                  let filter = CIFilter(name: "CIColorControls") else { return }
+            filter.setValue(CIImage(cgImage: source), forKey: kCIInputImageKey)
+            filter.setValue(min(1, max(-1, brightness)), forKey: kCIInputBrightnessKey)
+            filter.setValue(min(4, max(0, contrast)), forKey: kCIInputContrastKey)
+            guard let output = filter.outputImage,
+                  let cg = CIContext(options: [.useSoftwareRenderer: false]).createCGImage(output, from: output.extent) else {
+                self.showError("Коррекция не выполнена", "Не удалось обработать активный слой.")
+                return
+            }
+            self.snapshot()
+            self.layers[self.activeLayer] = UIImage(cgImage: cg, scale: 1, orientation: .up)
+            self.render()
+        })
+        present(alert, animated: true)
     }
 
     private func setBrushOpacity() {
