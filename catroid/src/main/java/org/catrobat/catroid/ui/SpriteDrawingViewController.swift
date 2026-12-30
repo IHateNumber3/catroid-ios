@@ -841,13 +841,15 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
             visibility: layerVisibility, selectedIndex: activeLayer
         )
         manager.delegate = self
-        manager.modalPresentationStyle = .pageSheet
-        if let sheet = manager.sheetPresentationController {
+        let navigation = UINavigationController(rootViewController: manager)
+        navigation.modalPresentationStyle = .pageSheet
+        navigation.setToolbarHidden(false, animated: false)
+        if let sheet = navigation.sheetPresentationController {
             sheet.detents = [.medium(), .large()]
             sheet.prefersGrabberVisible = true
             sheet.preferredCornerRadius = 18
         }
-        present(manager, animated: true)
+        present(navigation, animated: true)
     }
 
     private func refreshLayerManager(_ manager: PocketPaintLayerManagerViewController) {
