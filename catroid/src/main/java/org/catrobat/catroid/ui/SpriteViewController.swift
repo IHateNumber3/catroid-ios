@@ -229,7 +229,6 @@ public final class SpriteViewController: UIViewController, UIDocumentPickerDeleg
                 look.setFile(destination)
                 look.invalidateThumbnailBitmap()
                 look.clearCollisionInformation()
-                look.collisionInformation.calculate()
                 guard let project = ProjectManager.shared.currentProject else { return }
                 if ProjectStore.save(project) {
                     try? FileManager.default.removeItem(at: oldFile)
@@ -466,6 +465,7 @@ extension SpriteViewController: UITableViewDataSource, UITableViewDelegate {
         cell.backgroundColor = .clear
         cell.contentView.backgroundColor = .clear
         cell.selectionStyle = .none
+        cell.accessoryView = nil
         var c = cell.defaultContentConfiguration()
         switch selectedTab {
         case 0:
