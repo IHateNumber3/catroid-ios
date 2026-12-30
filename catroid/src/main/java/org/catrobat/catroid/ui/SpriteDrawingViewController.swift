@@ -12,7 +12,7 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
         case star = "Звезда", heart = "Сердце", roundedRectangle = "Скруглённый прямоугольник", hexagon = "Шестиугольник", polygon = "Многоугольник"
         case fill = "Заливка", pipette = "Пипетка", text = "Текст"
         case linearGradient = "Линейный градиент", radialGradient = "Радиальный градиент"
-        case hand = "Перемещение", spray = "Распылитель", watercolor = "Акварель"
+        case hand = "Перемещение", cursor = "Курсор", spray = "Распылитель", watercolor = "Акварель"
         case smudge = "Размазывание", clip = "Выделение", crop = "Обрезка", stamp = "Штамп"
 
         var icon: String {
@@ -33,6 +33,7 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
             case .pipette: return "eyedropper"
             case .text: return "textformat"
             case .hand: return "hand.draw"
+            case .cursor: return "cursorarrow"
             case .spray: return "spraycan"
             case .watercolor: return "drop"
             case .smudge: return "scribble.variable"
@@ -95,6 +96,10 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
     private var undo: [Snapshot] = []
     private var redo: [Snapshot] = []
     private var strokePoint: CGPoint?
+    private var cursorPosition: CGPoint?
+    private var cursorDrawingActive = false
+    private var cursorGestureMoved = false
+    private var cursorGestureStart: CGPoint?
     private var selectionStart: CGPoint?
     private var selectionEnd: CGPoint?
     private var selectedRect: CGRect?
@@ -357,12 +362,16 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
         canvas.previewWidth = width
         canvas.previewKind = [.line, .rectangle, .ellipse, .star, .heart, .roundedRectangle, .hexagon, .polygon, .linearGradient, .radialGradient, .clip, .crop].contains(tool) ? tool.rawValue : nil
         canvas.selectionRect = selectedRect
+        canvas.cursorPosition = tool == .cursor ? cursorPosition : nil
+        canvas.cursorActiveColor = cursorDrawingActive ? color : UIColor(white: 0.7, alpha: 1)
+        canvas.cursorSquare = squareBrushTip
         canvas.previewDashed = dashedShapes
         canvas.setNeedsDisplay()
         widthLabel.text = "\(Int(width)) px"
         let activeName = layerNames.indices.contains(activeLayer) ? layerNames[activeLayer] : "Слой \(activeLayer + 1)"
         let lockMark = layerLocked.indices.contains(activeLayer) && layerLocked[activeLayer] ? " · 🔒" : ""
-        status.text = "\(tool.rawValue) · \(activeName) (\(activeLayer + 1)/\(layers.count))\(lockMark) · \(Int(canvasSize.width))×\(Int(canvasSize.height))"
+        let cursorState = tool == .cursor ? (cursorDrawingActive ? " · Рисование включено" : " · Нажмите для рисования") : ""
+        status.text = "\(tool.rawValue)\(cursorState) · \(activeName) (\(activeLayer + 1)/\(layers.count))\(lockMark) · \(Int(canvasSize.width))×\(Int(canvasSize.height))"
         for (index, item) in tools.arrangedSubviews.enumerated() {
             guard let button = item as? UIButton else { continue }
             button.backgroundColor = Tool.allCases[index] == tool ? CatroidMaterial3.surfaceElevated : CatroidMaterial3.surfaceContainer
@@ -382,6 +391,13 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
             return
         }
         switch tool {
+        case .cursor:
+            cursorPosition = p
+            cursorGestureStart = p
+            cursorGestureMoved = false
+            strokePoint = cursorDrawingActive ? p : nil
+            if cursorDrawingActive { snapshot() }
+            render()
         case .brush, .eraser, .spray, .watercolor, .smudge:
             snapshot()
             strokePoint = p
@@ -410,6 +426,16 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
 
     private func touchMoved(_ raw: CGPoint) {
         let p = point(raw)
+        if tool == .cursor {
+            cursorPosition = p
+            if let start = cursorGestureStart, hypot(p.x - start.x, p.y - start.y) > 3 { cursorGestureMoved = true }
+            if cursorDrawingActive, let previous = strokePoint {
+                stroke(from: previous, to: p)
+                strokePoint = p
+            }
+            render()
+            return
+        }
         if [.brush, .eraser, .spray, .watercolor, .smudge].contains(tool), let previous = strokePoint {
             stroke(from: previous, to: p)
             strokePoint = p
@@ -426,6 +452,21 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
 
     private func touchEnded(_ raw: CGPoint) {
         let p = point(raw)
+        if tool == .cursor {
+            cursorPosition = p
+            if cursorDrawingActive {
+                if cursorGestureMoved, let previous = strokePoint { stroke(from: previous, to: p) }
+                else if !cursorGestureMoved { cursorDrawingActive = false }
+            } else if !cursorGestureMoved {
+                snapshot()
+                stroke(from: p, to: p)
+                cursorDrawingActive = true
+            }
+            strokePoint = nil
+            cursorGestureStart = nil
+            render()
+            return
+        }
         if [.brush, .eraser, .spray, .watercolor, .smudge].contains(tool) {
             if let previous = strokePoint { stroke(from: previous, to: p) }
         } else if let start = selectionStart {
@@ -1827,6 +1868,9 @@ private final class PocketPaintCanvasView: UIView {
     var previewKind: String?
     var previewDashed = false
     var selectionRect: CGRect?
+    var cursorPosition: CGPoint?
+    var cursorActiveColor: UIColor = .systemBlue
+    var cursorSquare = false
     var onBegin: ((CGPoint) -> Void)?
     var onMove: ((CGPoint) -> Void)?
     var onEnd: ((CGPoint) -> Void)?
@@ -1857,6 +1901,27 @@ private final class PocketPaintCanvasView: UIView {
             context.setLineWidth(1.5)
             context.setLineDash(phase: 0, lengths: [5, 3])
             context.stroke(selected)
+            context.restoreGState()
+        }
+        if let cursor = cursorPosition {
+            let radius = max(9, previewWidth / 2 + 5)
+            context.saveGState()
+            context.setLineWidth(2)
+            context.setStrokeColor(UIColor(white: 0.18, alpha: 0.95).cgColor)
+            let frame = CGRect(x: cursor.x - radius, y: cursor.y - radius, width: radius * 2, height: radius * 2)
+            if cursorSquare { context.stroke(frame) } else { context.strokeEllipse(in: frame) }
+            context.setStrokeColor(UIColor.white.cgColor)
+            context.setLineWidth(1)
+            let inner = frame.insetBy(dx: 2, dy: 2)
+            if cursorSquare { context.stroke(inner) } else { context.strokeEllipse(in: inner) }
+            context.setStrokeColor(cursorActiveColor.cgColor)
+            context.setLineWidth(2)
+            let reach = radius + 7
+            for angle in [CGFloat(0), .pi / 2, .pi, .pi * 1.5] {
+                let p1 = CGPoint(x: cursor.x + cos(angle) * (radius + 3), y: cursor.y + sin(angle) * (radius + 3))
+                let p2 = CGPoint(x: cursor.x + cos(angle) * reach, y: cursor.y + sin(angle) * reach)
+                context.move(to: p1); context.addLine(to: p2); context.strokePath()
+            }
             context.restoreGState()
         }
         guard let a = previewStart, let b = previewEnd, let kind = previewKind else { return }
