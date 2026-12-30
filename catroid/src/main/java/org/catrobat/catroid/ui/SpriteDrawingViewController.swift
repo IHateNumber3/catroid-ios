@@ -477,6 +477,10 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
     private func floodFill(_ p: CGPoint) {
         guard let cgImage = layers[activeLayer].cgImage else { return }
         let w = cgImage.width, h = cgImage.height, row = cgImage.width * 4
+        guard w * h <= 4_000_000 else {
+            showError("Холст слишком большой", "Заливка ограничена холстами до 4 миллионов пикселей, чтобы не перегружать память.")
+            return
+        }
         let info = CGBitmapInfo.byteOrder32Big.union(CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue))
         var pixels = [UInt8](repeating: 0, count: h * row)
         let ok = pixels.withUnsafeMutableBytes { buffer -> Bool in
@@ -844,6 +848,7 @@ private final class PocketPaintCanvasView: UIView {
     override init(frame: CGRect) {
         super.init(frame: frame)
         backgroundColor = .clear
+        isOpaque = false
         isMultipleTouchEnabled = false
     }
 
