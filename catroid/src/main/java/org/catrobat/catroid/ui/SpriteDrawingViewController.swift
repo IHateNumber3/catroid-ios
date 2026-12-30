@@ -336,6 +336,7 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
         canvas.previewWidth = width
         canvas.previewKind = [.line, .rectangle, .ellipse, .star, .heart, .roundedRectangle, .hexagon, .polygon, .linearGradient, .radialGradient, .clip, .crop].contains(tool) ? tool.rawValue : nil
         canvas.selectionRect = selectedRect
+        canvas.previewDashed = dashedShapes
         canvas.setNeedsDisplay()
         widthLabel.text = "\(Int(width)) px"
         status.text = "\(tool.rawValue) · Слой \(activeLayer + 1)/\(layers.count) · \(Int(canvasSize.width))×\(Int(canvasSize.height))"
@@ -1306,27 +1307,21 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
         let sheet = UIAlertController(title: "Настройки текста", message: "Настройте начертание, контур, тень и выравнивание для следующей надписи.", preferredStyle: .actionSheet)
         sheet.addAction(UIAlertAction(title: "Начертание: \(boldText ? "полужирное" : "обычное")", style: .default) { [weak self] _ in
             self?.boldText.toggle()
-            self?.toggleTextWeight()
         })
         sheet.addAction(UIAlertAction(title: "Контур: \(outlinedText ? "вкл." : "выкл.")", style: .default) { [weak self] _ in
             self?.outlinedText.toggle()
-            self?.toggleTextWeight()
         })
         sheet.addAction(UIAlertAction(title: "Тень: \(shadowedText ? "вкл." : "выкл.")", style: .default) { [weak self] _ in
             self?.shadowedText.toggle()
-            self?.toggleTextWeight()
         })
         sheet.addAction(UIAlertAction(title: "Выравнивание: слева", style: .default) { [weak self] _ in
             self?.textAlignment = .left
-            self?.toggleTextWeight()
         })
         sheet.addAction(UIAlertAction(title: "Выравнивание: по центру", style: .default) { [weak self] _ in
             self?.textAlignment = .center
-            self?.toggleTextWeight()
         })
         sheet.addAction(UIAlertAction(title: "Выравнивание: справа", style: .default) { [weak self] _ in
             self?.textAlignment = .right
-            self?.toggleTextWeight()
         })
         sheet.addAction(UIAlertAction(title: "Готово", style: .cancel))
         if let pop = sheet.popoverPresentationController {
@@ -1633,6 +1628,7 @@ private final class PocketPaintCanvasView: UIView {
     var previewColor: UIColor = .black
     var previewWidth: CGFloat = 4
     var previewKind: String?
+    var previewDashed = false
     var selectionRect: CGRect?
     var onBegin: ((CGPoint) -> Void)?
     var onMove: ((CGPoint) -> Void)?
@@ -1669,6 +1665,7 @@ private final class PocketPaintCanvasView: UIView {
         guard let a = previewStart, let b = previewEnd, let kind = previewKind else { return }
         context.setStrokeColor(previewColor.cgColor)
         context.setLineWidth(previewWidth)
+        if previewDashed { context.setLineDash(phase: 0, lengths: [max(2, previewWidth * 2), max(2, previewWidth)]) }
         let box = CGRect(x: min(a.x, b.x), y: min(a.y, b.y), width: abs(b.x - a.x), height: abs(b.y - a.y))
         switch kind {
         case "Линия":
