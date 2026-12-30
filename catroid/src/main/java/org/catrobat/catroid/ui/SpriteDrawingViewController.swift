@@ -343,7 +343,7 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
             stroke(from: previous, to: p)
             strokePoint = p
             render()
-        } else if [.line, .rectangle, .ellipse, .clip, .crop].contains(tool) {
+        } else if [.line, .rectangle, .ellipse, .star, .heart, .clip, .crop].contains(tool) {
             selectionEnd = p
             render()
         } else if tool == .hand, let previous = strokePoint {
@@ -429,7 +429,7 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
             case .line:
                 context.move(to: a); context.addLine(to: b); context.strokePath()
             case .rectangle:
-                context.stroke(rect)
+                context.addRect(rect)
             case .ellipse:
                 context.addEllipse(in: rect)
             case .star:
@@ -442,7 +442,7 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
         }
     }
 
-    private static func starPath(in rect: CGRect) -> CGPath {
+    fileprivate static func starPath(in rect: CGRect) -> CGPath {
         let path = CGMutablePath()
         let center = CGPoint(x: rect.midX, y: rect.midY)
         let outer = min(rect.width, rect.height) / 2
@@ -457,7 +457,7 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
         return path
     }
 
-    private static func heartPath(in rect: CGRect) -> CGPath {
+    fileprivate static func heartPath(in rect: CGRect) -> CGPath {
         let path = CGMutablePath()
         let x = rect.minX, y = rect.minY, w = rect.width, h = rect.height
         path.move(to: CGPoint(x: x + w * 0.5, y: y + h * 0.92))
