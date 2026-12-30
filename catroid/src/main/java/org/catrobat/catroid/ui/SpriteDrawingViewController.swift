@@ -61,6 +61,7 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
     private var strokePoint: CGPoint?
     private var selectionStart: CGPoint?
     private var selectionEnd: CGPoint?
+    private var selectedRect: CGRect?
     private var changed = false
 
     private let scroll = UIScrollView()
@@ -317,6 +318,7 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
         canvas.previewColor = color
         canvas.previewWidth = width
         canvas.previewKind = [.line, .rectangle, .ellipse, .star, .heart, .clip, .crop].contains(tool) ? tool.rawValue : nil
+        canvas.selectionRect = selectedRect
         canvas.setNeedsDisplay()
         widthLabel.text = "\(Int(width)) px"
         status.text = "\(tool.rawValue) · Слой \(activeLayer + 1)/\(layers.count) · \(Int(canvasSize.width))×\(Int(canvasSize.height))"
@@ -388,7 +390,8 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
                 snapshot()
                 drawShape(start, p)
             case .clip:
-                clipLayer(start, p)
+                let rect = CGRect(x: min(start.x, p.x), y: min(start.y, p.y), width: abs(p.x - start.x), height: abs(p.y - start.y)).integral
+                if rect.width > 1, rect.height > 1 { selectedRect = rect }
             case .crop:
                 cropCanvas(start, p)
             default: break
@@ -503,15 +506,8 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
     private func clipLayer(_ a: CGPoint, _ b: CGPoint) {
         let rect = CGRect(x: min(a.x, b.x), y: min(a.y, b.y), width: abs(b.x - a.x), height: abs(b.y - a.y)).integral
         guard rect.width > 1, rect.height > 1 else { return }
-        snapshot()
-        let source = layers[activeLayer]
-        layers[activeLayer] = renderLayer(Self.transparent(canvasSize)) { context in
-            context.saveGState()
-            context.addRect(rect)
-            context.clip()
-            source.draw(in: CGRect(origin: .zero, size: canvasSize))
-            context.restoreGState()
-        }
+        selectedRect = rect
+        render()
     }
 
     private func cropCanvas(_ a: CGPoint, _ b: CGPoint) {
@@ -883,9 +879,160 @@ public final class SpriteDrawingViewController: UIViewController, UIScrollViewDe
         })
         sheet.addAction(UIAlertAction(title: "Чувствительность заливки: \(fillTolerance)", style: .default) { [weak self] _ in self?.setFillTolerance() })
         sheet.addAction(UIAlertAction(title: "Обрезать по рисунку", style: .default) { [weak self] _ in self?.cropToArtwork() })
+        if selectedRect != nil {
+            sheet.addAction(UIAlertAction(title: "Переместить выделенный фрагмент", style: .default) { [weak self] _ in self?.moveSelectionPrompt() })
+            sheet.addAction(UIAlertAction(title: "Масштабировать фрагмент", style: .default) { [weak self] _ in self?.scaleSelectionPrompt() })
+            sheet.addAction(UIAlertAction(title: "Повернуть фрагмент на 90°", style: .default) { [weak self] _ in self?.rotateSelection() })
+            sheet.addAction(UIAlertAction(title: "Отразить фрагмент", style: .default) { [weak self] _ in self?.flipSelection() })
+            sheet.addAction(UIAlertAction(title: "Удалить содержимое выделения", style: .destructive) { [weak self] _ in self?.deleteSelection() })
+            sheet.addAction(UIAlertAction(title: "Обрезать холст по выделению", style: .default) { [weak self] _ in
+                guard let rect = self?.selectedRect else { return }
+                self?.cropCanvas(rect.origin, CGPoint(x: rect.maxX, y: rect.maxY))
+                self?.selectedRect = nil
+                self?.render()
+            })
+            sheet.addAction(UIAlertAction(title: "Снять выделение", style: .default) { [weak self] _ in self?.selectedRect = nil; self?.render() })
+        }
         sheet.addAction(UIAlertAction(title: "Отмена", style: .cancel))
         if let pop = sheet.popoverPresentationController { pop.sourceView = transformButton; pop.sourceRect = transformButton.bounds }
         present(sheet, animated: true)
+    }
+
+    private func moveSelectionPrompt() {
+        selectionNumberPrompt(title: "Переместить фрагмент", message: "Смещение в пикселях. Можно вводить отрицательные значения.",
+                              fields: [("По X", "0"), ("По Y", "0")]) { values in
+            self.transformSelectedFragment { rect in
+                rect.offsetBy(dx: CGFloat(values[0]), dy: CGFloat(values[1]))
+            }
+        }
+    }
+
+    private func scaleSelectionPrompt() {
+        selectionNumberPrompt(title: "Масштабировать фрагмент", message: "Размер в процентах от исходного. Например, 150 увеличит фрагмент в полтора раза.",
+                              fields: [("Масштаб, %", "100")]) { values in
+            let factor = CGFloat(min(800, max(5, values[0]))) / 100
+            self.transformSelectedFragment { rect in
+                let size = CGSize(width: max(1, rect.width * factor), height: max(1, rect.height * factor))
+                return CGRect(x: rect.midX - size.width / 2, y: rect.midY - size.height / 2,
+                              width: size.width, height: size.height)
+            }
+        }
+    }
+
+    private func selectionNumberPrompt(title: String, message: String, fields: [(String, String)],
+                                       apply: @escaping ([Double]) -> Void) {
+        let alert = UIAlertController(title: title, message: message, preferredStyle: .alert)
+        for (placeholder, value) in fields {
+            alert.addTextField {
+                $0.placeholder = placeholder
+                $0.text = value
+                $0.keyboardType = .numbersAndPunctuation
+            }
+        }
+        alert.addAction(UIAlertAction(title: "Отмена", style: .cancel))
+        alert.addAction(UIAlertAction(title: "Применить", style: .default) { [weak self, weak alert] _ in
+            guard let self, let fields = alert?.textFields else { return }
+            let values = fields.compactMap { Double(($0.text ?? "").replacingOccurrences(of: ",", with: ".")) }
+            guard values.count == fields.count, values.allSatisfy({ $0.isFinite }) else {
+                self.showError("Некорректное значение", "Введите числа для всех параметров.")
+                return
+            }
+            apply(values)
+        })
+        present(alert, animated: true)
+    }
+
+    private func selectedPatch() -> (UIImage, CGRect)? {
+        guard let rect = selectedRect, layers.indices.contains(activeLayer),
+              let image = layers[activeLayer].cgImage else { return nil }
+        let bounds = CGRect(origin: .zero, size: canvasSize)
+        let clipped = rect.integral.intersection(bounds)
+        guard clipped.width > 1, clipped.height > 1,
+              let cgPatch = image.cropping(to: CGRect(x: clipped.minX, y: CGFloat(image.height) - clipped.maxY,
+                                                       width: clipped.width, height: clipped.height)) else { return nil }
+        return (UIImage(cgImage: cgPatch, scale: 1, orientation: .up), clipped)
+    }
+
+    private func transformSelectedFragment(destination: (CGRect) -> CGRect) {
+        guard let (patch, sourceRect) = selectedPatch() else {
+            showError("Нет выделенного фрагмента", "Сначала выделите область на активном слое.")
+            return
+        }
+        let target = destination(sourceRect).standardized
+        guard target.width > 0, target.height > 0,
+              target.width <= canvasSize.width * 8, target.height <= canvasSize.height * 8 else {
+            showError("Недопустимый размер", "Новый размер фрагмента слишком велик.")
+            return
+        }
+        snapshot()
+        let base = layers[activeLayer]
+        layers[activeLayer] = renderLayer(base) { context in
+            context.setBlendMode(.clear)
+            context.fill(sourceRect)
+            context.setBlendMode(.normal)
+            patch.draw(in: target)
+        }
+        selectedRect = target.intersection(CGRect(origin: .zero, size: canvasSize))
+        render()
+    }
+
+    private func rotateSelection() {
+        guard let (patch, rect) = selectedPatch() else { return }
+        let rotatedSize = CGSize(width: patch.size.height, height: patch.size.width)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = false
+        let rotated = UIGraphicsImageRenderer(size: rotatedSize, format: format).image { context in
+            context.cgContext.translateBy(x: rotatedSize.width, y: 0)
+            context.cgContext.rotate(by: .pi / 2)
+            patch.draw(in: CGRect(origin: .zero, size: patch.size))
+        }
+        let target = CGRect(x: rect.midX - rotatedSize.width / 2, y: rect.midY - rotatedSize.height / 2,
+                            width: rotatedSize.width, height: rotatedSize.height)
+        snapshot()
+        let base = layers[activeLayer]
+        layers[activeLayer] = renderLayer(base) { context in
+            context.setBlendMode(.clear)
+            context.fill(rect)
+            context.setBlendMode(.normal)
+            rotated.draw(in: target)
+        }
+        selectedRect = target.intersection(CGRect(origin: .zero, size: canvasSize))
+        render()
+    }
+
+    private func flipSelection() {
+        guard let (patch, rect) = selectedPatch() else { return }
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = false
+        let flipped = UIGraphicsImageRenderer(size: patch.size, format: format).image { context in
+            context.cgContext.translateBy(x: patch.size.width, y: 0)
+            context.cgContext.scaleBy(x: -1, y: 1)
+            patch.draw(in: CGRect(origin: .zero, size: patch.size))
+        }
+        snapshot()
+        let base = layers[activeLayer]
+        layers[activeLayer] = renderLayer(base) { context in
+            context.setBlendMode(.clear)
+            context.fill(rect)
+            context.setBlendMode(.normal)
+            flipped.draw(in: rect)
+        }
+        selectedRect = rect
+        render()
+    }
+
+    private func deleteSelection() {
+        guard let (_, rect) = selectedPatch() else { return }
+        snapshot()
+        let base = layers[activeLayer]
+        layers[activeLayer] = renderLayer(base) { context in
+            context.setBlendMode(.clear)
+            context.fill(rect)
+        }
+        selectedRect = nil
+        render()
     }
 
     private func setFillTolerance() {
@@ -1118,6 +1265,7 @@ private final class PocketPaintCanvasView: UIView {
     var previewColor: UIColor = .black
     var previewWidth: CGFloat = 4
     var previewKind: String?
+    var selectionRect: CGRect?
     var onBegin: ((CGPoint) -> Void)?
     var onMove: ((CGPoint) -> Void)?
     var onEnd: ((CGPoint) -> Void)?
@@ -1142,6 +1290,14 @@ private final class PocketPaintCanvasView: UIView {
             }
         }
         image?.draw(in: bounds)
+        if let selected = selectionRect {
+            context.saveGState()
+            context.setStrokeColor(UIColor.systemBlue.cgColor)
+            context.setLineWidth(1.5)
+            context.setLineDash(phase: 0, lengths: [5, 3])
+            context.stroke(selected)
+            context.restoreGState()
+        }
         guard let a = previewStart, let b = previewEnd, let kind = previewKind else { return }
         context.setStrokeColor(previewColor.cgColor)
         context.setLineWidth(previewWidth)
